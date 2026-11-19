@@ -244,7 +244,7 @@ def report(run: Path) -> str:
         if key.startswith(_MEAN_METRICS):
             # a mean over items that only some repetitions have (e.g. accepted chains):
             # averaged over the repetitions that have it, never filled with 0
-            vals = [m[key] for m in ms if key in m]
+            vals = [float(m[key]) for m in ms if key in m]
             note = f" (in {len(vals)} of {len(ms)} repetitions)" if len(vals) < len(ms) else ""
             lines.append(f"| {key} | {spread(vals)}{note} |")
         else:  # a count: absent in a repetition means none there
