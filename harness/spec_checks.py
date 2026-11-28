@@ -52,7 +52,7 @@ COMPUTE_VERBS = ("validate", "verify", "check", "calculate", "compute", "determi
 CONDITION = re.compile(r"\b(if|when|whenever|unless|only|except|until|unique|at (?:most|least)|"
                        r"maximum|minimum|within|no more than|not (?:exceed|more|less)|shall not|must not|"
                        r"cannot|never|before|after)\b|\d", re.IGNORECASE)
-REALIZABILITY = os.getenv("CF_REALIZABILITY", "0") == "1"
+REALIZABILITY = os.getenv("CF_REALIZABILITY", "1") == "1"
 MAX_REAL_INPUTS = 3      # inputs (besides the example's) for the realizability search
 MAX_REAL_OUTPUTS = 120   # output candidates tried per input
 
