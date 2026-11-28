@@ -4,6 +4,13 @@ A running log of where ContractForge stands, why things are the way they are,
 and what comes next. Update it whenever you finish a piece of work or make a
 decision someone else would need to know.
 
+## Status (2026-11-28)
+
+**2026-11-28 (PR #3 `fix/po3-tactics-skeleton`, Lean-only verified):** P1 PO3 improvements across `framework/ContractForge/Tactics.lean` (`discharge_po3_list` + List/Option lemmas, `lake build` clean), `harness/agents/chain_coder.py` (`CF_CEX_FEEDBACK=1` and `CF_PO3_TACTICS=2` on by default, fast closers + `Option` splits + 1-field extensionality in `po3_proofs`, counterexample retention in `strategy_hint`), `harness/skeleton.py` (`_neq_val`/`_neq_all`/`_default_expr` for `↔`, guarded `=` splitting, `List.filter`/`List.map` refinements, safe disjunctive equalities, `isNone`/`isEmpty`/non-empty list handling, pending substitution), and `harness/config.py` (optional `QWEN_API_KEY`).
+- **Stored strict PO3 benchmark (`runs/*/qwen-chain-v5`, 303 failures / 162 distinct → `docs/analysis/po3_experiments.md`):** resolved **77 / 303 (25.4%, 40 / 162 distinct)** (`proved_tactics` 18 → 43, `proved_skeleton` 21 → 59); **0 / 20** regressions on historical passes; `python -m unittest tests.test_v11_fixes -v` **28 / 28 OK**.
+- **Strict suite impact (Lean-only on 522.0 components/rep):** PO3 failures `101.0` → **`75.3`**, total L2 failures `113.3` → **`87.7`** (`85.9%` PO3), components proved `408.7` (`78.3%`) → **`434.3` (`83.2%`)**.
+- **Next:** merge PR #3, then run GPU / live model L2 re-run with `CF_CEX_FEEDBACK=1` + `CF_PO3_TACTICS=2` for the remaining `wrong-code` failures and add L0.5 realizability rejection for `unsatisfiable-spec`.
+
 ## Status (2026-11-19)
 
 **2026-11-19 (no model run, uncommitted):** P1 PO3 triage done (`evaluation/po3_triage.py`, job 92324 →
