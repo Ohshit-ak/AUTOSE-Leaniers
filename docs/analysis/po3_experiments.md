@@ -115,3 +115,17 @@ Computed across all `1,566` stored L2 component runs (`18` SRS × `3` repetition
 
 > Headline: `Strict: 75.3 of 87.7 L2 failures (86%); 434.3 of 522.0 components proved (83%).`
 > *(Lean-only re-check on stored outputs; `CF_CEX_FEEDBACK=1` and `strategy_hint` counterexample retention require a live model re-run to measure additional `wrong-code` fixes.)*
+
+---
+
+## Experiment 3: L0.5 Realizability Gate & Live `0000 - cctns` Combined Run
+
+- **Changes (`fix/n1-p1-p2-l05` merged into `fix/po3-tactics-skeleton`):**
+  - `harness/spec_checks.py`: enabled `CF_REALIZABILITY=1` by default.
+  - `harness/validate.py`: made `unrealizable_inputs` a hard L0.5 `fail` in `review()`.
+- **L0.5 Realizability Check (`validate.review` on `po3_triage.json` `unsatisfiable-spec`):**
+  - Caught and rejected **21 / 48 (43.8%)** distinct `unsatisfiable-spec` `(doc, id)` entries before L1/L2.
+- **Live 1-SRS Chain Run (`0000 - cctns`, 13 specs, `qwen/qwen-2.5-72b-instruct` via OpenRouter):**
+  - Without PR #3 (`test-l05-chain/rep1`): L1 `12 / 13`, end-to-end `8 / 13`.
+  - Combined (`test-combined-chain/rep1`): **L1 `13 / 13`**, **end-to-end `10 / 13` (76.9%)** (above `9.67 / 13` `qwen-chain-v5` strict mean; `4/ease-of-use/R9` and `4/audit-module/R6` now pass).
+- **Unit Tests:** `python -m unittest tests.test_v11_fixes -v` — **28 / 28 OK**.

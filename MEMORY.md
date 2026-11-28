@@ -6,10 +6,12 @@ decision someone else would need to know.
 
 ## Status (2026-11-28)
 
-**2026-11-28 (PR #3 `fix/po3-tactics-skeleton`, Lean-only verified):** P1 PO3 improvements across `framework/ContractForge/Tactics.lean` (`discharge_po3_list` + List/Option lemmas, `lake build` clean), `harness/agents/chain_coder.py` (`CF_CEX_FEEDBACK=1` and `CF_PO3_TACTICS=2` on by default, fast closers + `Option` splits + 1-field extensionality in `po3_proofs`, counterexample retention in `strategy_hint`), `harness/skeleton.py` (`_neq_val`/`_neq_all`/`_default_expr` for `↔`, guarded `=` splitting, `List.filter`/`List.map` refinements, safe disjunctive equalities, `isNone`/`isEmpty`/non-empty list handling, pending substitution), and `harness/config.py` (optional `QWEN_API_KEY`).
+**2026-11-28 (PR #3 `fix/po3-tactics-skeleton` + merged `fix/n1-p1-p2-l05`):** P1 PO3 + L0.5 improvements across `framework/ContractForge/Tactics.lean` (`discharge_po3_list` + List/Option lemmas, `lake build` clean), `harness/agents/chain_coder.py` (`CF_CEX_FEEDBACK=1` and `CF_PO3_TACTICS=2` on by default, fast closers + `Option` splits + 1-field extensionality in `po3_proofs`, counterexample retention in `strategy_hint`), `harness/skeleton.py` (`_neq_val`/`_neq_all`/`_default_expr` for `↔`, guarded `=` splitting, `List.filter`/`List.map` refinements, safe disjunctive equalities, `isNone`/`isEmpty`/non-empty list handling, pending substitution), `harness/spec_checks.py` (`CF_REALIZABILITY=1` on by default), `harness/validate.py` (hard L0.5 `fail` on `unrealizable_inputs`), and `harness/config.py` (optional `QWEN_API_KEY`).
 - **Stored strict PO3 benchmark (`runs/*/qwen-chain-v5`, 303 failures / 162 distinct → `docs/analysis/po3_experiments.md`):** resolved **77 / 303 (25.4%, 40 / 162 distinct)** (`proved_tactics` 18 → 43, `proved_skeleton` 21 → 59); **0 / 20** regressions on historical passes; `python -m unittest tests.test_v11_fixes -v` **28 / 28 OK**.
+- **L0.5 realizability (`validate.review`, `CF_REALIZABILITY=1`):** caught **21 / 48 (43.8%)** distinct `unsatisfiable-spec` entries from `docs/analysis/po3_triage.json`.
+- **Live 1-SRS chain run (`0000 - cctns`, `qwen/qwen-2.5-72b-instruct` via OpenRouter):** **L1 13 / 13**, **end-to-end 10 / 13 (76.9%)** (up from `8 / 13` without PR #3 fixes, and above `9.67 / 13` `qwen-chain-v5` strict mean).
 - **Strict suite impact (Lean-only on 522.0 components/rep):** PO3 failures `101.0` → **`75.3`**, total L2 failures `113.3` → **`87.7`** (`85.9%` PO3), components proved `408.7` (`78.3%`) → **`434.3` (`83.2%`)**.
-- **Next:** merge PR #3, then run GPU / live model L2 re-run with `CF_CEX_FEEDBACK=1` + `CF_PO3_TACTICS=2` for the remaining `wrong-code` failures and add L0.5 realizability rejection for `unsatisfiable-spec`.
+- **Next:** merge PR #3, then run GPU / live model L0 + L1/L2 re-run (`--until spec` → `--until chain`) with `CF_WEAK_ROUNDS=2` so L0.5 realizability and L2 PO3 fixes apply together.
 
 ## Status (2026-11-19)
 
