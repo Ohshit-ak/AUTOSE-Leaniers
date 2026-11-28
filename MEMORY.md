@@ -4,6 +4,35 @@ A running log of where ContractForge stands, why things are the way they are,
 and what comes next. Update it whenever you finish a piece of work or make a
 decision someone else would need to know.
 
+## Status (2026-11-28)
+
+**2026-11-28 (branch `bavya/reverify`, no model run):** `harness/reverify.py` built: it re-checks the stored chain-path
+results from scratch (Lean only, no model). For every spec whose file claims `system_ok` it checks (1) no loophole
+(`sorry`/`admit`/`native_decide`/`axiom` outside comments; exactly one `def Spec` and one `theorem system_ok`), (2) the
+L0 section of `l1l2/<id>.lean` equals the spec in the L0 run's `specs.json`, (3) the final claim equals
+`chain_pipeline.system_theorem(contracts)` and the PO1/PO2/PO3 statements have the harness's form, (4) the file
+compiles again with `#print axioms system_ok` appended and only `propext`, `Classical.choice`, `Quot.sound` appear. It
+then compares with the stored `full_check`: `confirmed`, `regression`, `unexpected-pass`, `still-failing`,
+`not-claimed` (no `system_ok`: L1 or L2 failed), `missing-file`. Text after the final claim or a second `def Spec` is
+flagged on purpose.
+Run (from `harness/`): `python reverify.py "../runs/<doc>/qwen-chain-v5-fallback" --jobs 8` (a run folder with `rep*/`, or one
+rep folder; `--l0-run` if `chain_meta.json` has no `l0_run`; `--only ID…`; `--out DIR`). Output per run folder:
+`reverify/reverify.json` and `reverify.md` (one record per spec, totals, Lean version, a fingerprint of
+`framework/ContractForge/*.lean`, git commit). Exit status 0 / 1 (regression or missing file) / 2 (nothing readable).
+**Result on the best published setting** (`qwen-chain-v5-fallback`, 16 SRS × 3 seeds, 1,551 specs): **1,202 stored as
+verified, 1,202 confirmed, 0 regressions**, 349 not claimed; per-seed mean 400.7 = the published headline. Lean 4.29.1,
+framework fingerprint `0f79b534ec9b93a4`, about 1–2 s per file (23 min of Lean time, about 4 min wall-clock with 8 jobs).
+Reports: `runs/<doc>/qwen-chain-v5-fallback/reverify/`, `runs/2009 - video search/qwen-chain-v5/rep1/reverify/` (first
+smoke test), log `runs/reverify-fallback-all.log`. The strict run (`qwen-chain-v5`) and the older chain-v3/v4 runs were
+not re-verified at scale.
+Tests: `harness/tests/test_reverify.py`, 41 tests (37 text-only, 4 with real Lean: a real result is confirmed, and an
+added `sorry`, a wrong program and a changed spec are caught). Run with `python -m unittest tests.test_reverify`; the
+pytest `conftest.py` needs `hypothesis`, which `~/venvs/contractforge-py310` does not have.
+**Limits:** chain path only (the graph path has no L2 output to re-verify yet); the same Lean binary does the re-check,
+so this shows reproducibility, not an independent proof checker; it says nothing about whether a spec matches its
+requirement. Re-run it after any change to `framework/` (the fingerprint in the report shows what changed).
+Next: `evaluation/metrics.py`, then a second benchmark, then Lean → Python.
+
 ## Status (2026-11-19)
 
 **2026-11-19 (no model run, uncommitted):** P1 PO3 triage done (`evaluation/po3_triage.py`, job 92324 →
@@ -47,7 +76,7 @@ GPU follow-up (P9 L0 ×3 paired, CF_SKELETON=0 ablation, counterexample feedback
 | `harness/agents/chain_architect.py`, `chain_coder.py` (per-spec L1/L2) | **chain-v5 (2026-11-13), run with Qwen 2026-11-14 on all 18 SRS** (3 seeds, strict + fallback + ablation on L0 v10.1; see *v11 / chain-v5 → Qwen results* and `results.md`). chain-v3 and chain-v4 were run on 2026-11-13. The model writes definitions only; the harness states and proves PO1/PO2/PO3. v2 was run end to end 2026-11-06 (see *L1/L2 end-to-end*). |
 | `harness/chain_checks.py`, `chain_failures.py`, `po.py`, `skeleton.py` | Done (chain-v3; chain-v4: routing by intermediate result, constant-result check, PO1 repair, weak-spec flag; chain-v5: `Mid` carrying, not-decomposable mode, spec-directed L2 skeleton; see *chain-v4*, *v11*). Static checks + strength record + PO diagnosis; failure classes; PO code shared by both L1/L2 paths. |
 | `harness/chain_pipeline.py`, `main.py --until chain` | Done (chain-v3). The chain path is a `main.py` stage with `--repeat`; `e2e_l1l2.py` is a thin CLI over the same code (shards). Job files: `runs/qwen-chain-v3.sbatch`, `runs/qwen-chain-v4.sbatch`, `runs/qwen-v11.sbatch` (L0 v11 + chain-v5; all run). |
-| `harness/reverify.py` | Not started. |
+| `harness/reverify.py` | **Done (2026-11-28).** Re-checks stored chain-path results with fresh Lean, no model; 1,202 of 1,202 stored results of `qwen-chain-v5-fallback` confirmed. Tests: `tests/test_reverify.py`. See *Status (2026-11-28)*. |
 | `benchmark/gammaj/` | `GammaJ_L0.lean`: hand-written gold L0 (25 specs `Spec_<id>` (16 data dictionary, 3 cart, 4 use case, 1 business rule, 1 security), all with `_sat` witnesses, ambiguities marked), compiles. `Domain.lean`: **DRAFT, needs human review**, extracted from it (`Product`, `CartLine`, `Cart`, `Account`, `Order`, `qtyOf`, `itemCount`, `totalCost`; adds `deriving DecidableEq, Repr`). |
 | `evaluation/compare_runs.py` | Done (v10; arch mode L1-v1). Compares two runs over repetitions, mean (min–max), verdict only beyond the spread. L1 folders get the arch report (now with `accepted-degraded` and degraded operations). |
 | `evaluation/summarize_e2e.py` | Rewritten 2026-11-12. Chain runs: results by mode, failure classes for L1 and L2, the cause of every "one of two components" spec, mean (min–max) over `rep*/`. Works on the v2 runs too. 2026-11-18 (H2): rows are the union over repetitions; "strength of chain architectures" is averaged only over repetitions that have chains ("in k of 3 repetitions"), never filled with 0. |
@@ -682,5 +711,5 @@ Done and removed from this list: chain-v3, chain-v4 and L0 v11 + chain-v5 Qwen r
 
 **Not built**
 14. Lean implementation → Python (last step of the pipeline).
-15. `harness/reverify.py`, a benchmark system (`benchmark/bank_ledger/`), `evaluation/metrics.py`.
+15. ~~`harness/reverify.py`~~ (done 2026-11-28), a benchmark system (`benchmark/bank_ledger/`), `evaluation/metrics.py`.
 16. A truly held-out SRS for L0 (video search was seen during v9; the other 16 were not used for design).

@@ -135,6 +135,7 @@ AUTOSE-Leaniers/
 │   ├── chain_checks.py     # chain L1 checks: routing, shape, field visibility, identity/copy/constant, strength, PO1 (repair)/PO2 + diagnosis, weak-spec flag
 │   ├── chain_failures.py   # failure classes of chain L1/L2 results; root cause of an unimplementable contract
 │   ├── po.py               # PO code shared by both L1/L2 paths: forbidden words, statements, batched proving
+│   ├── reverify.py         # re-checks stored chain-path results from scratch (Lean only, no model); reports in <run>/reverify/
 │   ├── e2e_l1l2.py         # older CLI of the chain path (one run folder, shardable)
 │   ├── req_graph.py        # L1: deterministic requirements graph (no LLM)
 │   ├── arch_lean.py        # L1: harness-written Lean (message type, SystemSpec, PO statements)
@@ -186,8 +187,8 @@ AUTOSE-Leaniers/
     └── logs/               # sbatch files of the e2e runs (logs themselves are not committed)
 ```
 
-Planned, not yet created: `harness/reverify.py` and the
-contents of `benchmark/` and the rest of `evaluation/` (see [MEMORY.md](MEMORY.md)).
+Planned, not yet created: the contents of `benchmark/` and the rest of `evaluation/`
+(see [MEMORY.md](MEMORY.md)). `harness/reverify.py` exists since 2026-11-28.
 
 ### Where to look for…
 
@@ -210,6 +211,7 @@ contents of `benchmark/` and the rest of `evaluation/` (see [MEMORY.md](MEMORY.m
 | Change how PO statements are written or checked in batches (both paths) | [harness/po.py](harness/po.py) |
 | Change how failures are classified, or the run summary | [harness/chain_failures.py](harness/chain_failures.py), [evaluation/summarize_e2e.py](evaluation/summarize_e2e.py) |
 | Change the generic proof scripts for model-written theorems | [harness/agents/autoprove.py](harness/agents/autoprove.py) |
+| Check that stored "verified" results still hold (fresh Lean, no model) | `python reverify.py "../runs/<doc>/qwen-chain-v5-fallback"` ([harness/reverify.py](harness/reverify.py)) |
 | See every known problem and what to do about it | [docs/issues.tex](docs/issues.tex) |
 | Find out why PO3 failed for a stored component | `python evaluation/po3_triage.py "runs/*/qwen-chain-v5" -o docs/analysis/po3_triage.md` (CPU only; job file `runs/po3-triage.sbatch`) → [docs/analysis/po3_triage.md](docs/analysis/po3_triage.md) |
 | Turn on counterexample feedback / stronger PO3 tactics / more weak-spec rounds | `CF_CEX_FEEDBACK=1`, `CF_PO3_TACTICS=2`, `CF_WEAK_ROUNDS=n` ([harness/agents/chain_coder.py](harness/agents/chain_coder.py), [harness/spec_checks.py](harness/spec_checks.py)); every run records the `CF_*` switches it used in its metadata |
