@@ -49,10 +49,10 @@ BASE_URLS = {
     "qwen": os.getenv("CF_QWEN_BASE_URL", "http://127.0.0.1:8082/v1"),
 }
 
-# None = no key needed (local server).
+# None = no key needed (local server), or QWEN_API_KEY when pointing CF_QWEN_BASE_URL at an online API.
 API_KEY_VARS = {
     "deepseek": "DEEPSEEK_API_KEY",
     "groq": "GROQ_API_KEY",
     "gemma": "GEMINI_API_KEY",
-    "qwen": None,
+    "qwen": "QWEN_API_KEY" if os.getenv("QWEN_API_KEY") else None,
 }
