@@ -167,6 +167,7 @@ AUTOSE-Leaniers/
 │   ├── compare_runs.py       # compare two runs over repetitions (rep1..N): mean (min–max), verdict only beyond the spread
 │   ├── summarize_e2e.py      # chain runs: results by mode, failure classes, 1-of-2 causes, spread over repetitions
 │   ├── funnel.py             # L0 → end-to-end funnel over all L0 entries (P6) → docs/analysis/funnel.md
+│   ├── metrics.py            # headline numbers of the latest runs only (L0 v11, chain-v5 strict / fallback, reverify after PO3) → docs/analysis/metrics.md
 │   ├── po3_triage.py         # P1: classify stored PO3 failures (wrong code / unsatisfiable / tactics), Lean only
 │   ├── analyze_p3_p4_p5_p6.py # P3–P6 tables from stored l1l2.json → docs/analysis/p4_p3_split.md, p5_*, p6_*
 │   ├── p8_grounding.py       # P8: constants not taken from the requirement; builds the fidelity review CSV
@@ -187,8 +188,8 @@ AUTOSE-Leaniers/
     └── logs/               # sbatch files of the e2e runs (logs themselves are not committed)
 ```
 
-Planned, not yet created: the contents of `benchmark/` and the rest of `evaluation/`
-(see [MEMORY.md](MEMORY.md)). `harness/reverify.py` exists since 2026-11-28: it re-checked all 1,202 verified
+Planned, not yet created: the contents of `benchmark/` (see [MEMORY.md](MEMORY.md)).
+`evaluation/metrics.py` exists since 2026-11-29 (report: [docs/analysis/metrics.md](docs/analysis/metrics.md)). `harness/reverify.py` exists since 2026-11-28: it re-checked all 1,202 verified
 `qwen-chain-v5-fallback` results, before and after the PO3 tactics merge (see [MEMORY.md](MEMORY.md)).
 
 ### Where to look for…
@@ -212,6 +213,7 @@ Planned, not yet created: the contents of `benchmark/` and the rest of `evaluati
 | Change how PO statements are written or checked in batches (both paths) | [harness/po.py](harness/po.py) |
 | Change how failures are classified, or the run summary | [harness/chain_failures.py](harness/chain_failures.py), [evaluation/summarize_e2e.py](evaluation/summarize_e2e.py) |
 | Change the generic proof scripts for model-written theorems | [harness/agents/autoprove.py](harness/agents/autoprove.py) |
+| Get the headline numbers of the latest runs (what is real, what is noise) | `python evaluation/metrics.py` ([evaluation/metrics.py](evaluation/metrics.py) → [docs/analysis/metrics.md](docs/analysis/metrics.md)) |
 | Check that stored "verified" results still hold (fresh Lean, no model) | `python reverify.py "../runs/<doc>/qwen-chain-v5-fallback"` ([harness/reverify.py](harness/reverify.py)) |
 | See every known problem and what to do about it | [docs/issues.tex](docs/issues.tex) |
 | Find out why PO3 failed for a stored component | `python evaluation/po3_triage.py "runs/*/qwen-chain-v5" -o docs/analysis/po3_triage.md` (CPU only; job file `runs/po3-triage.sbatch`) → [docs/analysis/po3_triage.md](docs/analysis/po3_triage.md) |

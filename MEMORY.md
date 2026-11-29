@@ -4,6 +4,32 @@ A running log of where ContractForge stands, why things are the way they are,
 and what comes next. Update it whenever you finish a piece of work or make a
 decision someone else would need to know.
 
+## Status (2026-11-29)
+
+**2026-11-29 (branch `metrics-impl`, no model run):** `evaluation/metrics.py` built: the headline numbers of the **latest runs
+only** (L0 v11, chain-v5 strict, chain-v5 fallback, and the re-verification after the PO3 merge). Older runs (chain-v3/v4, L0
+v1–v10.1, the v10.1 ablation, the graph path, the CEX experiment) are left out on purpose. It reuses `summarize_e2e.metrics` /
+`failures` and `funnel.doc_row`, so the counts are the published ones. Run (from the repo root, harness venv, because it imports
+`summarize_e2e`): `python evaluation/metrics.py [--runs runs] [--out-dir docs/analysis]` → `docs/analysis/metrics.md` and
+`metrics.json`; stored runs only (no model, no Lean, no GPU) and deterministic.
+How it counts: each seed's total over the 16 projects, then mean (min–max) over the 3 seeds. A difference between strict and
+fallback is **real** only if the seed ranges do not overlap (the rule of `compare_runs.py`); otherwise it is noise, and per
+project only the real ones are listed. L0 v11 is a single run per project, so it has no spread.
+**Result:** verified end to end, strict 390.33 (388–393) against fallback 400.67 (398–403), **real**, +10.3 (75.5 % against
+77.5 % of 517 specs); non-trivial 193.33 against 200.00 (real, +6.7); model wrote code 64.00 against 70.67 (real, +6.7; these
+are the corrected figures, the 63.0 / 69.6 in `results.md` were wrong); weak specs 215 in both. Two-component splits and every
+L2 failure class (po3 101 against 105, syntax, unknown-field, type-error, unknown-name) are noise; the L1 "fell back to single"
+classes exist only in fallback by construction. Only 3 of 16 projects differ beyond the spread: gemini +2.0, tcs +2.3,
+eirene sys 15 +3.0. L0 v11: 718 entries, 609 compile, 517 pass L0.5 (64 flagged, 137 failed).
+**Re-verification after PO3** (framework fingerprint `12206ab9a4d4b124` for both settings): strict **1,171 of 1,171** stored
+verified results confirmed, fallback **1,202 of 1,202**, 0 regressions. The strict reports were made for this
+(`runs/<doc>/qwen-chain-v5/reverify-after-po3/`); the fallback ones date from 2026-11-28.
+Tests: `harness/tests/test_metrics.py`, 25 tests (synthetic runs for the sums, the spread and the real-or-noise rule; the
+re-verification section; the CLI; and a class that recomputes the published totals, 390.33 / 400.67 / 193.33 / 200.0 and
+718 → 609 → 517, from the real runs). Run with `python -m unittest tests.test_metrics`.
+Next: a second benchmark (`benchmark/bank_ledger/`), then Lean → Python. Still open on the graph branch: the L2 context fix
+(`run_op_coder` puts the whole `Arch.lean`, about 143,000 tokens, in the prompt; the model window is 16,384).
+
 ## Status (2026-11-28)
 
 **2026-11-28 (PR #3 `fix/po3-tactics-skeleton` + merged `fix/n1-p1-p2-l05`):** P1 PO3 + L0.5 improvements across `framework/ContractForge/Tactics.lean` (`discharge_po3_list` + List/Option lemmas, `lake build` clean), `harness/agents/chain_coder.py` (`CF_CEX_FEEDBACK=1` and `CF_PO3_TACTICS=2` on by default, fast closers + `Option` splits + 1-field extensionality in `po3_proofs`, counterexample retention in `strategy_hint`), `harness/skeleton.py` (`_neq_val`/`_neq_all`/`_default_expr` for `↔`, guarded `=` splitting, `List.filter`/`List.map` refinements, safe disjunctive equalities, `isNone`/`isEmpty`/non-empty list handling, pending substitution), `harness/spec_checks.py` (`CF_REALIZABILITY=1` on by default), `harness/validate.py` (hard L0.5 `fail` on `unrealizable_inputs`), and `harness/config.py` (optional `QWEN_API_KEY`).
@@ -45,7 +71,7 @@ pytest `conftest.py` needs `hypothesis`, which `~/venvs/contractforge-py310` doe
 **Limits:** chain path only (the graph path has no L2 output to re-verify yet); the same Lean binary does the re-check,
 so this shows reproducibility, not an independent proof checker; it says nothing about whether a spec matches its
 requirement. Re-run it after any change to `framework/` (the fingerprint in the report shows what changed).
-Next: `evaluation/metrics.py`, then a second benchmark, then Lean → Python.
+Next: a second benchmark, then Lean → Python (`evaluation/metrics.py` done 2026-11-29).
 
 ## Status (2026-11-19)
 
@@ -95,6 +121,7 @@ GPU follow-up (P9 L0 ×3 paired, CF_SKELETON=0 ablation, counterexample feedback
 | `evaluation/compare_runs.py` | Done (v10; arch mode L1-v1). Compares two runs over repetitions, mean (min–max), verdict only beyond the spread. L1 folders get the arch report (now with `accepted-degraded` and degraded operations). |
 | `evaluation/summarize_e2e.py` | Rewritten 2026-11-12. Chain runs: results by mode, failure classes for L1 and L2, the cause of every "one of two components" spec, mean (min–max) over `rep*/`. Works on the v2 runs too. 2026-11-18 (H2): rows are the union over repetitions; "strength of chain architectures" is averaged only over repetitions that have chains ("in k of 3 repetitions"), never filled with 0. |
 | `evaluation/funnel.py` | Added 2026-11-18 (P6). L0 → end-to-end funnel with all L0 entries as denominator, per SRS → `docs/analysis/funnel.md`. |
+| `evaluation/metrics.py` | **Added 2026-11-29.** Headline numbers of the latest runs only (L0 v11, chain-v5 strict / fallback, reverify after PO3), with the real-or-noise rule, → `docs/analysis/metrics.md` and `metrics.json`. Tests: `tests/test_metrics.py`. See *Status (2026-11-29)*. |
 | `evaluation/po3_triage.py` | Added 2026-11-19 (P1). Stored PO3 failures → wrong-code / unsatisfiable-spec / tactics / unevaluable, Lean only (`harness/counterexample.py`). CPU job `runs/po3-triage.sbatch`. |
 | `evaluation/analyze_p3_p4_p5_p6.py`, `p8_grounding.py`, `p8_gold_compare.py`, `kappa.py`, `strength_score.py` | Added 2026-11-19. P3–P6, P8, P11 analyses over stored runs → `docs/analysis/`. `strength_score.py` gamma j output is suspect (N1). |
 | `framework/ContractForge/Strings.lean` | Done (v10), frozen. String-format helpers over `List Char`. |
@@ -725,5 +752,5 @@ Done and removed from this list: chain-v3, chain-v4 and L0 v11 + chain-v5 Qwen r
 
 **Not built**
 14. Lean implementation → Python (last step of the pipeline).
-15. ~~`harness/reverify.py`~~ (done 2026-11-28), a benchmark system (`benchmark/bank_ledger/`), `evaluation/metrics.py`.
+15. ~~`harness/reverify.py`~~ (done 2026-11-28), ~~`evaluation/metrics.py`~~ (done 2026-11-29), a benchmark system (`benchmark/bank_ledger/`).
 16. A truly held-out SRS for L0 (video search was seen during v9; the other 16 were not used for design).
