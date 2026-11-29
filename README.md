@@ -49,7 +49,7 @@ design and history in [MEMORY.md](MEMORY.md) (*chain-v4*, *v11 / chain-v5*) and 
   failures (`docs/analysis/po3_triage.md`): 80 wrong code, 77 apparently unsatisfiable specs, 55 tactics (12 proved
   by stronger tactics), 2 unevaluable.
 - **The headline overstates the model:** 42 % of specs are weak; of 193.3 non-trivial e2e specs, 129.3 are verified
-  with the harness skeleton alone and 64.0 with model code (the "63.0" correction in `results.md` is wrong, P3).
+  with the harness skeleton alone and 64.0 with model code.
 - **24 % of accepted specs use constants the requirement does not contain** (P8); the human fidelity review is
   ready but unrated.
 - **peering and get real 0.2 reach no L1 at all** (parser keeps 1 requirement each), so all chain analyses cover 16 SRS.

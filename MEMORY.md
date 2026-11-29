@@ -13,7 +13,7 @@ Also P3–P6, P8 (grounding, gold, 60-spec rater CSV, raters blank) and P11 (str
 `docs/analysis/`. Harness switches added, default off, **not yet run with a model**: `CF_CEX_FEEDBACK=1`
 (`harness/counterexample.py`), `CF_PO3_TACTICS=2`, `CF_WEAK_ROUNDS=n`; P10 trace proof unfolds L0 helpers
 (fixes the free-variables error), graph rebuilt on every L1 run, `--with-graph`; run meta records `CF_*` switches.
-**Corrections:** the H1 "63.0 / 69.6" figure is wrong. The right value is 64.0 / 70.7 (P3 in `docs/issues.tex`).
+**Corrections:** the H1 "63.0 / 69.6" figure was wrong (CI-1 was already `harness_only`); 64.0 / 70.7 is right, now fixed in results.md.
 gamma j strength scores look broken (N1). `docs/issues.tex` is updated but `issues.pdf` is not rebuilt (no LaTeX on the node).
 **Gotcha:** `evaluation/*` scripts that `os.chdir(harness/)` must resolve CLI paths first (fixed in po3_triage.py
 after the first triage job crashed writing its output).
@@ -24,7 +24,7 @@ graph L1, L0 ×3 (P9); fill P8 rater columns (humans only).
 
 **2026-11-18 (no model run):** harness defects H1–H7 from the property-based/metamorphic suite fixed (see
 `docs/issues.tex`, section "Fixed on 18 November"); parser P7 change; P6 funnel (`evaluation/funnel.py`);
-H1-corrected "model wrote code" 63.0 / 69.6; per-SRS `summary.md` regenerated (H2). All open issues: `docs/issues.tex`.
+"model wrote code" unchanged by H1 (64.0 / 70.7, see 2026-11-19); per-SRS `summary.md` regenerated (H2). All open issues: `docs/issues.tex`.
 GPU follow-up (P9 L0 ×3 paired, CF_SKELETON=0 ablation, counterexample feedback, graph L1, escalation) not run yet.
 
 
@@ -629,8 +629,8 @@ flagged at L0.5, so 0 specs reach the chain (their summary step exits 1). Per SR
 | chain-v4 strict (v10.1 L0) | 483 | 343.3 | 149.7 | – |
 | chain-v4 fallback | 483 | 365.0 | 157.3 | – |
 | chain-v5 strict on v10.1 L0 (ablation) | 483 | 372.0 | 163.7 | 56.3 |
-| **L0 v11 + chain-v5 strict** | 517 | **390.3** | **193.3** | 63.0 (64.0 before the H1 fix) |
-| **L0 v11 + chain-v5 fallback** | 517 | **400.7** | **200.0** | 69.6 (70.6 before the H1 fix) |
+| **L0 v11 + chain-v5 strict** | 517 | **390.3** | **193.3** | 64.0 |
+| **L0 v11 + chain-v5 fallback** | 517 | **400.7** | **200.0** | 70.7 |
 
 Funnel over all 718 L0 entries (P6): 609 compile (the stored `summary.compiles` = 615 is stale after
 `--on-l0-fail loop` reruns), 517 pass L0.5, end to end 54 % / 56 % of 718 (75 % / 77 % of the 517),

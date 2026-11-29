@@ -20,11 +20,10 @@ Settings:
 | chain-v4 strict | 483 | 343.3 | 71.1 % | 149.7 | 58 % | – |
 | chain-v4 fallback | 483 | 365.0 | 75.6 % | 157.3 | 61 % | – |
 | chain-v5 on v10.1 L0 (ablation) | 483 | 372.0 | 77.0 % | 163.7 | 64 % | 56.3 |
-| L0 v11 + chain-v5 strict | 517 | 390.3 | 75.5 % | 193.3 | 64 % | 63.0 |
-| **L0 v11 + chain-v5 fallback** | 517 | **400.7** | **77.5 %** | **200.0** | **66 %** | 69.6 |
+| L0 v11 + chain-v5 strict | 517 | 390.3 | 75.5 % | 193.3 | 64 % | 64.0 |
+| **L0 v11 + chain-v5 fallback** | 517 | **400.7** | **77.5 %** | **200.0** | **66 %** | 70.7 |
 
-"Model wrote code" is corrected for harness defect H1 (2026-11-18): gamma j CI-1 is harness-only but was credited
-to the model in all 6 repetitions (64.0 → 63.0 strict, 70.6 → 69.6 fallback). Strict and fallback are both reported;
+"Model wrote code" counts specs where some L2 component was not `harness_only`; the H1 fix (2026-11-18) changes only the per-field credit, not this count (CI-1 was already `harness_only`). Strict and fallback are both reported;
 neither is the default, so pick the one that fits your use.
 
 ### Funnel over all 718 L0 entries (P6; `python evaluation/funnel.py`, full table in `docs/analysis/funnel.md`)
