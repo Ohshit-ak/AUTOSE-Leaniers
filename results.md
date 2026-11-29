@@ -15,13 +15,24 @@ Settings:
 
 ## Headline (sum over the 18 SRS)
 
-| Run | L0 specs | end to end | rate | non-trivial end to end | non-trivial rate | non-trivial, model wrote code |
-|---|---|---|---|---|---|---|
-| chain-v4 strict | 483 | 343.3 | 71.1 % | 149.7 | 58 % | – |
-| chain-v4 fallback | 483 | 365.0 | 75.6 % | 157.3 | 61 % | – |
-| chain-v5 on v10.1 L0 (ablation) | 483 | 372.0 | 77.0 % | 163.7 | 64 % | 56.3 |
-| L0 v11 + chain-v5 strict | 517 | 390.3 | 75.5 % | 193.3 | 64 % | 64.0 |
-| **L0 v11 + chain-v5 fallback** | 517 | **400.7** | **77.5 %** | **200.0** | **66 %** | 70.7 |
+**Verified** = end to end on a spec that no copy-and-constants implementation satisfies (non-trivial) **or** whose
+requirement only passes data through (copy-ok: main-verb rule `spec_checks.copy_ok`, recomputed from the stored
+requirement text; 8 of the v11 specs). Code verified against the other weak specs is its own column and is **not** in the
+headline, so the headline never counts code that need not do anything (2026-11-30; `evaluation/summarize_e2e.py`).
+
+| Run | L0 specs | end to end (all) | **verified: non-trivial or copy-ok** | rate | verified against a weak spec | **verified, model wrote code** | weak spec, model wrote code |
+|---|---|---|---|---|---|---|---|
+| chain-v4 strict | 483 | 343.3 | **157.7** | 32.6 % | 185.7 | – | – |
+| chain-v4 fallback | 483 | 365.0 | **165.3** | 34.2 % | 199.7 | – | – |
+| chain-v5 on v10.1 L0 (ablation) | 483 | 372.0 | **171.7** | 35.5 % | 200.3 | 57.3 | 63.3 |
+| L0 v11 + chain-v5 strict | 517 | 390.3 | **201.3** (200–203) | 38.9 % | 189.0 | **67.0** (65–69) | 55.7 |
+| **L0 v11 + chain-v5 fallback** | 517 | 400.7 | **208.0** (206–211) | **40.2 %** | 192.7 | **73.7** (71–77) | 59.0 |
+
+Earlier definition, kept for comparison: "non-trivial end to end" (copy-ok specs excluded too) = 149.7 / 157.3 / 163.7 /
+193.3 / 200.0, model wrote code – / – / 56.3 / 64.0 / 70.7. With the old copy-ok verb rule (stored tags, 12 copy-ok)
+the v11 headline would be 205.3 / 211.7; the main-verb rule drops 7 old tags that were not copies ("will be
+transferred … and choose the language") and adds 3 ("must record the score", "should capture", "shall save").
+Every chain record carries `requirement_text`, so the chain-v4 rows use the same rule (peering excluded, as before).
 
 "Model wrote code" counts specs where some L2 component was not `harness_only`; the H1 fix (2026-11-18) changes only the per-field credit, not this count (CI-1 was already `harness_only`). Strict and fallback are both reported;
 neither is the default, so pick the one that fits your use.

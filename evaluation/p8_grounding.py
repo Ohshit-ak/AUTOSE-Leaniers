@@ -194,7 +194,10 @@ def v11_runs(run_name: str = "qwen-v11") -> List[Tuple[str, Path]]:
 
 FIDELITY_QUOTA = {"weak": 24, "strong": 33, "copy-ok": 3}   # 60 specs, at least 20 weak
 FIDELITY_COLUMNS = ["n", "doc", "id", "kind", "strength_class", "requirement_text", "lean_types",
-                    "lean_pre", "lean_post", "auto_hint", "rater1", "rater2"]
+                    "lean_pre", "lean_post", "auto_hint", "rater1", "rater2", "weak_r1", "weak_r2"]
+# weak_r1 / weak_r2: for weak and copy-ok rows only (strong rows say n/a), is the weak spec
+# under-specified, or is the requirement legitimately simple? (rubric: p8_fidelity.md)
+WEAK_CLASSES = ("weak", "copy-ok")
 
 
 def _key(doc: str, sid: str) -> str:
@@ -252,7 +255,8 @@ def write_fidelity_csv(path: Path, run_name: str = "qwen-v11") -> List[dict]:
         rows.append({"n": n, "doc": d, "id": r["id"], "kind": r["kind"], "strength_class": x["cls"],
                      "requirement_text": _one(r.get("requirement_text")), "lean_types": types,
                      "lean_pre": _one(s.pre) if s else "", "lean_post": _one(s.post) if s else _one(code),
-                     "auto_hint": " | ".join(hints), "rater1": "", "rater2": ""})
+                     "auto_hint": " | ".join(hints), "rater1": "", "rater2": "",
+                     **{k: "" if x["cls"] in WEAK_CLASSES else "n/a" for k in ("weak_r1", "weak_r2")}})
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=FIDELITY_COLUMNS)
         w.writeheader()

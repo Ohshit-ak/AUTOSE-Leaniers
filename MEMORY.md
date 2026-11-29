@@ -4,6 +4,22 @@ A running log of where ContractForge stands, why things are the way they are,
 and what comes next. Update it whenever you finish a piece of work or make a
 decision someone else would need to know.
 
+## Status (2026-11-30)
+
+**2026-11-30 (branch `weak-spec-headline`, no model run):** weak vs legitimately simple specs.
+(1) `spec_checks.copy_ok` now decides by the **main verb** (first word after the modal, skipping "be able to",
+"allow X to"; copy verbs = `COPY_VERBS` + "capture"; no coordinated compute verb, no condition/number/bound). On the
+235 copy-satisfiable v11 specs (215 accepted) it tags 8 copy-ok (old verb rule: 12; 7 dropped were not copies,
+3 added). Widening the verbs does not find many more: most weak specs really are under-specified. P8 sheet has new
+columns `weak_r1`/`weak_r2` (under-specified | simple; `n/a` on strong rows), `kappa.py --weak` estimates over 215.
+(2) `CF_WEAK_ROUNDS` default **2** (was 1); feedback shows the witness in the spec's own names and asks "State how
+`o.<f>` depends on the input"; `spec_agent` weak fallback re-checks until the rounds are used up. Not evaluated with
+the model: job `runs/qwen-weak2.sbatch` (new folders `qwen-v11-weak2`, `qwen-chain-v5-weak2`).
+(3) Headline = "end to end, non-trivial or copy-ok spec": **201.3 strict / 208.0 fallback** (model wrote code
+67.0 / 73.7); "verified against a weak spec" is its own row (189.0 / 192.7). See `results.md`. `metrics.py` on the
+unmerged `metrics-impl` branch has its own headline and is not changed.
+Pre-existing test failure on `main`: `test_mr_e3_the_strength_row_does_not_depend_on_which_repetition_has_a_chain`.
+
 ## Status (2026-11-19)
 
 **2026-11-19 (no model run, uncommitted):** P1 PO3 triage done (`evaluation/po3_triage.py`, job 92324 →

@@ -40,6 +40,20 @@ an invented measurable threshold is `adds`.
 observed agreement and the confusion matrix (accepts `F/A/O/W`). With the columns blank it prints "not yet rated".
 Report the faithful rate per strength class (weak / strong) next to κ; settle disagreements after κ is computed.
 
+**Second question, weak and copy-ok rows only (`weak_r1`, `weak_r2`; strong rows say `n/a`).** These specs are
+satisfied by an implementation made only of copied input fields and fixed values (shown in `auto_hint`). Is that a
+defect of the spec, or is the requirement simply a copy? Pick one label, independently, as above:
+
+| label | meaning | example |
+|---|---|---|
+| `under-specified` | The requirement asks for something the copy implementation does not do: a computation, a decision, a change of state, a bound. `post` should have said it. | "The initial inventory will be 100 items." with `post` accepting `{ items := i.items }`; "remove items" accepted by a copy |
+| `simple` | The requirement only asks to show, store, record or pass data through, so a copy is the correct implementation. | "The system shall display the customer's name."; "The product must record the score of a play." |
+
+`python evaluation/kappa.py --weak` prints κ for this question and, per strength class, the share each rater calls
+`under-specified`, scaled to the class's population (203 weak + 12 copy-ok = 215 accepted specs of `qwen-v11/rep1`;
+the sample has 24 + 3 of them). That is the estimate of how many of the 215 weak specs are really under-specified.
+The strata are the stored L0.5 tags (old copy-ok verb rule), not the main-verb rule `spec_checks.copy_ok` now uses.
+
 ## 1. Grounding
 
 `grounded(spec_code, entry, text)` in `evaluation/p8_grounding.py` is also the P11 grounding test

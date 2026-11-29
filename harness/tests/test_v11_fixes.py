@@ -76,6 +76,47 @@ class CopyOk(unittest.TestCase):
     def test_data_constraint_never_copy_ok(self):
         self.assertFalse(SC.copy_ok({"kind": "data_constraint", "text": "display name"}))
 
+    def test_main_verb_decides(self):
+        """The main verb (after the modal) decides; a compute verb elsewhere in the sentence does
+        not, but one coordinated with the main verb does."""
+        for text in ("The product must record the score of a play associated with the name of a user.",
+                     "The system shall allow the user to view the order.",
+                     "The system shall be able to capture, store and display the log.",
+                     "Systems should capture information such as the activity type."):
+            self.assertTrue(SC.copy_ok({"kind": "requirement", "text": text}), text)
+        for text in ("Customer profiles will also include the ability to store card details.",   # main verb: include
+                     "The system shall store and update the order.",
+                     "The system shall display the last 5 orders."):                          # a number
+            self.assertFalse(SC.copy_ok({"kind": "requirement", "text": text}), text)
+
+    def test_stored_records_use_requirement_text(self):
+        self.assertTrue(SC.copy_ok({"kind": "requirement", "requirement_text": "The system shall show the name."}))
+
+
+class WeakFeedback(unittest.TestCase):
+    CODE = """structure Input where
+  items : List Nat
+structure Output where
+  result : List Nat
+  sent : Bool
+def Spec : Contract Input Output where
+  pre := fun inp => True
+  post := fun inp out => out.result = inp.items
+"""
+
+    def test_witness_in_the_specs_names_and_each_field_asked_for(self):
+        text = SC.weak_spec_problem("{ result := x.items, sent := true }",
+                                    {"kind": "requirement", "text": "The system shall sort the items."}, self.CODE)
+        self.assertIn("`{ result := inp.items, sent := true }`", text)
+        self.assertIn("returns fixed values", text)                      # not "only copies"
+        self.assertIn('The requirement says: "The system shall sort the items".', text)
+        self.assertIn("`out.result`, `out.sent` depend on the input", text)
+
+    def test_pure_copy(self):
+        text = SC.weak_spec_problem("{ result := x.items }", None, self.CODE)
+        self.assertIn("only copies the input: `{ result := inp.items }`", text)
+        self.assertIn("`out.result` depends on the input", text)
+
 
 class OutputMention(unittest.TestCase):
     def test_input_only_conjunct_textual(self):
@@ -109,11 +150,14 @@ class OutputMention(unittest.TestCase):
     @unittest.skipUnless(HAS_LEAN, "needs lake")
     def test_loop_checks_report_weak_once(self):
         code = ITEMS.format(post="∀ t ∈ o.items, t ∈ i.items")        # a copy satisfies it
+        with mock.patch.object(SC, "WEAK_ROUNDS", 1):
+            check = SC.loop_checks({"kind": "requirement", "text": "The system shall remove items."})
+            first = check(code)
+            self.assertEqual(len(first), 1)
+            self.assertIn("too weak", first[0])
+            self.assertEqual(check(code), [])                           # accepted the second time
         check = SC.loop_checks({"kind": "requirement", "text": "The system shall remove items."})
-        first = check(code)
-        self.assertEqual(len(first), 1)
-        self.assertIn("too weak", first[0])
-        self.assertEqual(check(code), [])                               # accepted the second time
+        self.assertEqual([len(check(code)) for _ in range(3)], [1, 1, 0])   # default: 2 rounds, then accepted
         echo = SC.loop_checks({"kind": "requirement", "text": "The system shall display the items."})
         self.assertEqual(echo(code), [])                                # copy-ok: never reported
 

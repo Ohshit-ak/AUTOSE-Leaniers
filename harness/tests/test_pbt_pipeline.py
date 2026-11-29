@@ -159,6 +159,13 @@ def test_metrics_obey_the_accounting_identities(d):
         assert m["end to end, non-trivial spec"] + sum(
             e["spec_check"]["trivial"] and e.get("full_check") is True for e in d) == m["end to end"]
         assert m["end to end, copy-ok spec"] <= m["weak specs that only pass data through (copy-ok)"]
+        assert m["end to end, non-trivial or copy-ok spec (headline)"] + m["end to end, verified against a weak spec"] \
+            == m["end to end"]
+        assert m["end to end, non-trivial spec"] <= m["end to end, non-trivial or copy-ok spec (headline)"]
+        if any(e["l2"] for e in d):
+            assert m["end to end, non-trivial or copy-ok spec, model wrote code (headline)"] \
+                + m["end to end, verified against a weak spec, model wrote code"] \
+                <= m["end to end, non-trivial or copy-ok spec (headline)"] + m["end to end, verified against a weak spec"]
         if any(e["l2"] for e in d):
             assert m["end to end, non-trivial spec, model wrote code"] <= m["end to end, non-trivial spec"]
         assert sum(v for k, v in m.items() if k.startswith("specs, ")) == n

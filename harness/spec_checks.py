@@ -18,9 +18,10 @@ written, and their findings go back into the L0 repair loop:
     copy-satisfiable   the harness builds implementations made only of copied input fields
                        and constants (`chain_checks.trivial_witness`); if `post` accepts
                        one, the spec is *weak*: verified code for it can be a stub. Fed
-                       back once; then the spec is accepted and recorded as weak.    (record)
+                       back CF_WEAK_ROUNDS times (default 2); then the spec is accepted
+                       and recorded as weak.                                         (record)
                        A requirement that genuinely echoes data ("display the user's name")
-                       is tagged `copy-ok` from its verb and reported separately.
+                       is tagged `copy-ok` from its main verb and reported separately.
 
 `spec_strength(code, entry)` is the record stored with each spec (`l05.strength`).
 None of this names a field, function or requirement of any particular SRS.
@@ -38,6 +39,14 @@ from validate import (_check_examples, _literal, _pool, code_defs_only, example_
 # A copy implementation is the right answer for these, so a copy witness is not a defect.
 COPY_VERBS = ("display", "show", "view", "list", "print", "present", "echo", "retrieve", "store",
               "save", "record", "retain", "keep", "archive", "export", "copy", "forward")
+# Main verbs that make a requirement copy-ok (`copy_ok`): the copy verbs plus "capture"
+# ("shall capture the date and time of an activity").
+MAIN_COPY_VERBS = COPY_VERBS + ("capture",)
+MODAL = re.compile(r"\b(?:shall|must|will|should|can|may|needs? to|is to|are to)\b", re.IGNORECASE)
+# Words between the modal and the main verb that are not the main verb.
+LEAD = re.compile(r"^(?:(?:not|also|then|\w+ly|be able to|be|"
+                  r"(?:allow|enable|let|permit)(?:\s+\w+){0,3}?\s+to|"
+                  r"provide (?:the |a )?(?:ability|capability|functionality|means) to)\s+)*", re.IGNORECASE)
 # Verbs that ask for a decision or a computation; when one is present the spec is not copy-ok
 # even if a copy verb also appears ("validate and display …").
 COMPUTE_VERBS = ("validate", "verify", "check", "calculate", "compute", "determine", "decide",
@@ -72,17 +81,40 @@ def requirement_text(entry: Optional[dict]) -> str:
     if entry.get("kind") == "use_case":
         return " ".join([entry.get("name") or "", entry.get("goal") or ""]
                         + list(entry.get("postconditions") or []))
-    return entry.get("text") or entry.get("description") or ""
+    return entry.get("text") or entry.get("description") or entry.get("requirement_text") or ""
+
+
+def main_verbs(text: str) -> Optional[List[str]]:
+    """The main verb of a requirement sentence and the verbs coordinated with it: the first
+    word after the first modal ("shall", "must", "will" …), after skipping "be able to",
+    "allow <someone> to", "provide the capability to" and adverbs. "The system shall be able
+    to capture, store and display X" → ["capture", "store", "display"]. None if no modal."""
+    m = MODAL.search(text or "")
+    if not m:
+        return None
+    rest = LEAD.sub("", text[m.end():].lstrip(), count=1)
+    head = re.match(r"([A-Za-z]+)((?:\s*(?:,|\band\b|\bor\b)\s*(?:(?:and|or)\s+)?[A-Za-z]+)*)", rest)
+    if not head:
+        return None
+    return [head.group(1).lower()] + [w.lower() for w in re.findall(r"[A-Za-z]+", head.group(2))
+                                      if w.lower() not in ("and", "or")]
 
 
 def copy_ok(entry: Optional[dict]) -> bool:
-    """True when the requirement's verbs say it passes data through (and nothing asks for a
-    decision or a computation), so a copy implementation is what it asks for."""
+    """True when the requirement only asks to pass data through, so a copy implementation is
+    what it asks for: its main verb is a copy verb (display, show, store, record, retrieve,
+    list …; `COPY_VERBS`), no verb coordinated with it asks for a decision or a computation
+    ("validate and display"), and the text has no condition, number or bound. A sentence
+    with no modal verb falls back to: some copy verb and no compute verb anywhere."""
     if (entry or {}).get("kind") == "data_constraint":
         return False
     text = requirement_text(entry)
-    return (bool(_verbs(text, COPY_VERBS)) and not _verbs(text, COMPUTE_VERBS)
-            and not CONDITION.search(text))
+    if not text or CONDITION.search(text):
+        return False
+    verbs = main_verbs(text)
+    if verbs is None:
+        return bool(_verbs(text, COPY_VERBS)) and not _verbs(text, COMPUTE_VERBS)
+    return bool(_verbs(verbs[0], MAIN_COPY_VERBS)) and not any(_verbs(v, COMPUTE_VERBS) for v in verbs)
 
 
 # ---------------------------------------------------------------------------
@@ -257,23 +289,43 @@ def copy_witness(code: str) -> Optional[str]:
     return C.trivial_witness(code_defs_only(code))
 
 
-# P2: how many times a weak (copy-satisfiable) spec is sent back before it is accepted as weak.
-WEAK_ROUNDS = int(os.getenv("CF_WEAK_ROUNDS", "1"))
+# P2: how many times a weak (copy-satisfiable) spec is sent back before it is accepted and
+# recorded as weak. Default 2; CF_WEAK_ROUNDS=1 is the v11 behaviour.
+WEAK_ROUNDS = int(os.getenv("CF_WEAK_ROUNDS", "2"))
 
 
-def weak_spec_problem(witness: str, entry: Optional[dict] = None) -> str:
-    """Feedback for a weak spec: the actual copy implementation Lean accepted, and the
-    requirement it should be checked against (P2)."""
+def witness_fields(witness: str) -> List[Tuple[str, str]]:
+    """[(output field, value)] of a `trivial_witness` body `{ f := x.g, h := true }`."""
+    body = witness.strip()
+    if body.startswith("{") and body.endswith("}"):
+        body = body[1:-1]
+    return [(f, v.strip()) for f, v in re.findall(r"([\w']+)\s*:=\s*((?:[^,(\[]|\([^)]*\)|\[[^\]]*\])+)", body)]
+
+
+def weak_spec_problem(witness: str, entry: Optional[dict] = None, code: Optional[str] = None) -> str:
+    """Feedback for a weak spec (P2): the copy implementation Lean accepted, written with the
+    spec's own input/output names, the requirement, and for each output field the witness only
+    copies or fixes, the request to state how it depends on the input."""
+    s = C.spec_contract(code_defs_only(code)) if code else None
+    i = s.in_var if s and s.in_var != "_" else "i"
+    o = s.out_var if s and s.out_var != "_" else "o"
+    fields = witness_fields(witness)
+    shown = ("{ " + ", ".join(f"{f} := " + re.sub(r"\bx\.", f"{i}.", v) for f, v in fields) + " }"
+             if fields else witness)
+    const = any(not re.match(r"x\.", v) for _, v in fields)
+    what = "copies input fields and returns fixed values" if const else "only copies the input"
     req = " ".join(requirement_text(entry).split())
-    text = ("`post` is too weak. The harness found this implementation, made only of copied input fields "
-            "and fixed values, and Lean proved that it satisfies your spec:\n```lean\n"
-            f"def Trivial (x : Input) : Output :=\n  {witness}\n```\n"
-            "So code verified against this spec need not do anything the requirement asks.")
+    text = (f"`post` is too weak. This implementation {what}: `{shown}`. Lean proved that your `post` accepts "
+            "it, so code verified against this spec need not do anything the requirement asks.")
     if req:
-        text += f" The requirement says: \"{req}\"."
-    return text + (" Add the conditions that tie each output field to the rule in the requirement (what it must "
-                   "be computed from, and when it differs from the input), so that `Trivial` no longer "
-                   "satisfies `post`. Do not drop the conditions you already have.")
+        text += f" The requirement says: \"{req.rstrip('.')}\"."
+    if fields:
+        text += " State how " + ", ".join(f"`{o}.{f}`" for f, _ in fields) + \
+            " depend" + ("s" if len(fields) == 1 else "") + " on the input"
+    else:
+        text += " State how each output field depends on the input"
+    return text + (" (what it is computed from, and when it differs from the input or the fixed value), so that "
+                   "this implementation no longer satisfies `post`. Do not drop the conditions you already have.")
 
 
 def spec_strength(code: str, entry: Optional[dict] = None, realizability: Optional[bool] = None) -> dict:
@@ -298,7 +350,7 @@ def loop_checks(entry: Optional[dict]):
 
     Output-mention problems are always reported. The weak-spec finding (and the realizability
     miss, when CF_REALIZABILITY=1) is a judgement about strength / an incomplete search, so it is
-    reported at most once per entry (the weak finding: CF_WEAK_ROUNDS times, default 1): if the
+    reported at most once per entry (the weak finding: CF_WEAK_ROUNDS times, default 2): if the
     model cannot fix it, the spec is accepted and recorded as weak instead of burning every attempt."""
     told: Dict[str, int] = {}
     ok = copy_ok(entry)
@@ -316,6 +368,6 @@ def loop_checks(entry: Optional[dict]):
             w = copy_witness(code)
             if w:
                 told["weak"] = told.get("weak", 0) + 1
-                return [weak_spec_problem(w, entry)]
+                return [weak_spec_problem(w, entry, code)]
         return []
     return check

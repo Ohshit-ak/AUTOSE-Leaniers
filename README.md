@@ -29,16 +29,17 @@ the verified Lean implementation into Python, is not built yet.
 **18 SRS documents**. Current versions: L0 **v11**, per-spec L1/L2 **chain-v5** (`--until chain`). Specs verified
 end to end, sum over the 18 SRS of the mean over 3 seeds (42–44):
 
-| Run | L0 specs | **end to end** | rate | non-trivial specs end to end |
+| Run | L0 specs | end to end (all) | **verified: non-trivial or copy-ok** | verified against a weak spec |
 |-----|---|---|---|---|
-| chain-v4 strict (L0 v10.1) | 483 | 343.3 | 71.1 % | 149.7 (58 %) |
-| chain-v5 strict on L0 v10.1 (ablation) | 483 | 372.0 | 77.0 % | 163.7 (64 %) |
-| L0 v11 + chain-v5 strict | 517 | 390.3 | 75.5 % | 193.3 (64 %) |
-| **L0 v11 + chain-v5 `--fallback-single`** | 517 | **400.7** | **77.5 %** | **200.0 (66 %)** |
+| chain-v4 strict (L0 v10.1) | 483 | 343.3 | 157.7 (33 %) | 185.7 |
+| chain-v5 strict on L0 v10.1 (ablation) | 483 | 372.0 | 171.7 (36 %) | 200.3 |
+| L0 v11 + chain-v5 strict | 517 | 390.3 | 201.3 (39 %) | 189.0 |
+| **L0 v11 + chain-v5 `--fallback-single`** | 517 | 400.7 | **208.0 (40 %)** | 192.7 |
 
 "End to end" means that Lean re-checks the spec, the architecture, PO1, PO2, the implementations and their PO3
-proofs together in one file, ending in `theorem system_ok : Spec.Satisfies (…)`. "Non-trivial" leaves out weak specs
-(satisfiable by copied inputs and constants). The L1/L2 changes are a clear gain (same specs, 71 % → 77 %, no SRS
+proofs together in one file, ending in `theorem system_ok : Spec.Satisfies (…)`. The headline ("verified") counts
+only specs that copied inputs and constants do not satisfy, or whose requirement only passes data through (copy-ok);
+code verified against the other weak specs is reported separately and not in the headline (2026-11-30). The L1/L2 changes are a clear gain (same specs, 71 % → 77 %, no SRS
 worse); L0 v11 adds specs but not pass rate, and loses some on gamma j, ertms and dii (not yet investigated).
 Real two-component decompositions remain rare with a 7B model; most specs are verified as one component.
 Full write-up and per-SRS table: **[results.md](results.md)**; per-run tables in `runs/<doc>/qwen-chain-v5/summary.md`;
@@ -48,8 +49,8 @@ design and history in [MEMORY.md](MEMORY.md) (*chain-v4*, *v11 / chain-v5*) and 
 - **PO3 is ~89 % of L2 failures, and mostly not a tactics problem.** Lean-only triage of the 214 distinct stored
   failures (`docs/analysis/po3_triage.md`): 80 wrong code, 77 apparently unsatisfiable specs, 55 tactics (12 proved
   by stronger tactics), 2 unevaluable.
-- **The headline overstates the model:** 42 % of specs are weak; of 193.3 non-trivial e2e specs, 129.3 are verified
-  with the harness skeleton alone and 64.0 with model code.
+- **The headline overstates the model:** 42 % of specs are weak (now excluded from the headline unless copy-ok);
+  of 201.3 verified strict specs, 67.0 contain model code; the rest the harness skeleton implements alone.
 - **24 % of accepted specs use constants the requirement does not contain** (P8); the human fidelity review is
   ready but unrated.
 - **peering and get real 0.2 reach no L1 at all** (parser keeps 1 requirement each), so all chain analyses cover 16 SRS.
@@ -212,7 +213,7 @@ contents of `benchmark/` and the rest of `evaluation/` (see [MEMORY.md](MEMORY.m
 | Change the generic proof scripts for model-written theorems | [harness/agents/autoprove.py](harness/agents/autoprove.py) |
 | See every known problem and what to do about it | [docs/issues.tex](docs/issues.tex) |
 | Find out why PO3 failed for a stored component | `python evaluation/po3_triage.py "runs/*/qwen-chain-v5" -o docs/analysis/po3_triage.md` (CPU only; job file `runs/po3-triage.sbatch`) → [docs/analysis/po3_triage.md](docs/analysis/po3_triage.md) |
-| Turn on counterexample feedback / stronger PO3 tactics / more weak-spec rounds | `CF_CEX_FEEDBACK=1`, `CF_PO3_TACTICS=2`, `CF_WEAK_ROUNDS=n` ([harness/agents/chain_coder.py](harness/agents/chain_coder.py), [harness/spec_checks.py](harness/spec_checks.py)); every run records the `CF_*` switches it used in its metadata |
+| Turn on counterexample feedback / stronger PO3 tactics / more weak-spec rounds | `CF_CEX_FEEDBACK=1`, `CF_PO3_TACTICS=2`, `CF_WEAK_ROUNDS=n` (default 2 since 2026-11-30; 1 = v11) ([harness/agents/chain_coder.py](harness/agents/chain_coder.py), [harness/spec_checks.py](harness/spec_checks.py)); every run records the `CF_*` switches it used in its metadata |
 
 ### Proof obligations
 

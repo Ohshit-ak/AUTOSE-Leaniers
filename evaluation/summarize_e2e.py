@@ -18,7 +18,12 @@ What is counted:
     v11            copy-ok (weak, but the requirement only passes data through), L2
                    components the harness skeleton implemented without the model, result
                    fields written by the harness vs the model, loops stopped early.
-                   Headline: "end to end, non-trivial spec" (and "…, model wrote code")
+                   Headline: "end to end, non-trivial or copy-ok spec" (and "…, model
+                   wrote code"): verified code whose spec no copy implementation satisfies,
+                   or whose requirement only passes data through (copy-ok; main-verb rule,
+                   recomputed from the stored text). Verified code for the other weak specs
+                   is its own row, "end to end, verified against a weak spec", so the
+                   headline never counts code that need not do anything.
     weak specs     (chain-v4 runs) specs that an implementation made only of copied input
                    fields and constants satisfies (`spec_check.trivial`). Code verified
                    against such a spec can be a stub, so "end to end, non-trivial spec" is
@@ -45,6 +50,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "harness"))
 import chain_checks as C  # noqa: E402
 from chain_failures import classify, root_cause  # noqa: E402
+import spec_checks as SC  # noqa: E402
 
 
 def load_rep(folder: Path) -> list:
@@ -76,6 +82,15 @@ def _spec_of(e: dict, specs: dict):
     return (specs.get(e["id"]) or {}).get("lean_predicate") or ""
 
 
+def copy_ok_now(e: dict) -> bool:
+    """Copy-ok under the current rule (`spec_checks.copy_ok`, main verb), recomputed from the
+    stored requirement text, so runs made with the older verb rule are counted the same way.
+    Records without the text keep their stored flag."""
+    if e.get("requirement_text"):
+        return SC.copy_ok({"kind": e.get("kind"), "requirement_text": e["requirement_text"]})
+    return (e.get("spec_check") or {}).get("copy_ok") is True
+
+
 def metrics(d: list, specs: dict) -> dict:
     n = len(d)
     l1 = [e.get("l1") or {} for e in d]
@@ -100,12 +115,16 @@ def metrics(d: list, specs: dict) -> dict:
                                        if chain_tried else 0.0),
         "minutes": sum(e.get("seconds", 0) for e in d) / 60,
     }
-    if any("spec_check" in e for e in d):
-        weak = lambda e: (e.get("spec_check") or {}).get("trivial") is True  # noqa: E731
-        copy_ok = lambda e: weak(e) and (e.get("spec_check") or {}).get("copy_ok") is True  # noqa: E731
+    has_check = any("spec_check" in e for e in d)
+    weak = lambda e: (e.get("spec_check") or {}).get("trivial") is True  # noqa: E731
+    copy_ok = lambda e: weak(e) and copy_ok_now(e)  # noqa: E731
+    weak_only = lambda e: weak(e) and not copy_ok_now(e)  # noqa: E731
+    if has_check:
         m["weak specs (satisfied by copies and constants)"] = sum(weak(e) for e in d)
+        m["end to end, non-trivial or copy-ok spec (headline)"] = sum(not weak_only(e) for e in full)
+        m["end to end, verified against a weak spec"] = sum(weak_only(e) for e in full)
         m["end to end, non-trivial spec"] = sum(not weak(e) for e in full)
-        if any("copy_ok" in (e.get("spec_check") or {}) for e in d):     # v11
+        if any("copy_ok" in (e.get("spec_check") or {}) or e.get("requirement_text") for e in d):     # v11
             m["weak specs that only pass data through (copy-ok)"] = sum(copy_ok(e) for e in d)
             m["end to end, copy-ok spec"] = sum(copy_ok(e) for e in full)
     if any("harness_only" in x for x in l2):                              # v11 skeleton
@@ -115,8 +134,12 @@ def metrics(d: list, specs: dict) -> dict:
         m["L2 result fields written by the harness"] = sum(len((x.get("fields") or {}).get("harness", [])) for x in done)
         m["L2 result fields written by the model"] = sum(len((x.get("fields") or {}).get("model", [])) for x in done)
         full_model = [e for e in full if not all(x.get("harness_only") for x in e.get("l2", []))]
+        if has_check:
+            m["end to end, non-trivial or copy-ok spec, model wrote code (headline)"] = \
+                sum(not weak_only(e) for e in full_model)
+            m["end to end, verified against a weak spec, model wrote code"] = sum(weak_only(e) for e in full_model)
         m["end to end, non-trivial spec, model wrote code"] = sum(not weak(e) for e in full_model) \
-            if any("spec_check" in e for e in d) else len(full_model)
+            if has_check else len(full_model)
         m["repair loops stopped early (L1 + L2)"] = sum(bool(x.get("stopped")) for x in l1 + l2)
     m["L1 chain with a repaired second `pre`"] = sum(bool(x.get("repairs")) for x in ok if mode(x) == "chain")
     chains = [x for x in ok if mode(x) == "chain" and x.get("strength")]

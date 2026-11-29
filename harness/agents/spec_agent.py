@@ -308,6 +308,17 @@ def prompt_hash() -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
+def _until_silent(check, code: str, tries: int) -> List[str]:
+    """Run `check` up to `tries` times; the problems of the last run ([] as soon as one is clean).
+    Findings that are reported a limited number of times fall silent; the others repeat."""
+    problems: List[str] = []
+    for _ in range(max(1, tries)):
+        problems = check(code)
+        if not problems:
+            break
+    return problems
+
+
 def run_spec(requirement: str, model: str, validate=None, entry=None) -> dict:
     """Generate a checked spec. With CF_NEGATIVE_CHECK on, a spec that passes `validate`
     must also reject an output the requirement forbids (agents/negative.py); for a
@@ -326,11 +337,13 @@ def run_spec(requirement: str, model: str, validate=None, entry=None) -> dict:
                           find_witness=find_witness)
     # v11: a finding that is reported only once (a weak spec) must not cost the spec when the
     # model's "stronger" retries then fail: the best attempt compiled, so check it again; the
-    # once-only finding stays silent now, and everything else must still pass.
+    # once-only finding stays silent now, and everything else must still pass. A finding reported
+    # up to CF_WEAK_ROUNDS times may not have used all its rounds yet: re-check until it has.
     if (not r["success"] and r.get("code") and (validate or checker)
             and (r.get("error") or "").startswith("L0.5:")):
         from lean_runner import check_lean
-        if check_lean(r["code"])["success"] and not full_check(r["code"]):
+        from spec_checks import WEAK_ROUNDS
+        if check_lean(r["code"])["success"] and not _until_silent(full_check, r["code"], WEAK_ROUNDS + 2):
             r.update(success=True, weak_fallback=True)
             r["log"] = r.get("log", []) + [{"attempt": r.get("attempts"), "stage": "ok",
                                              "fixups": ["accepted after a once-only finding"]}]
