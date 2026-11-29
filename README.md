@@ -135,7 +135,7 @@ AUTOSE-Leaniers/
 │   ├── chain_checks.py     # chain L1 checks: routing, shape, field visibility, identity/copy/constant, strength, PO1 (repair)/PO2 + diagnosis, weak-spec flag
 │   ├── chain_failures.py   # failure classes of chain L1/L2 results; root cause of an unimplementable contract
 │   ├── po.py               # PO code shared by both L1/L2 paths: forbidden words, statements, batched proving
-│   ├── reverify.py         # re-checks stored chain-path results from scratch (Lean only, no model); reports in <run>/reverify/
+│   ├── reverify.py         # re-checks stored chain-path results from scratch (Lean only, no model); reports in <run>/reverify/ (and reverify-after-po3/)
 │   ├── e2e_l1l2.py         # older CLI of the chain path (one run folder, shardable)
 │   ├── req_graph.py        # L1: deterministic requirements graph (no LLM)
 │   ├── arch_lean.py        # L1: harness-written Lean (message type, SystemSpec, PO statements)
@@ -188,7 +188,8 @@ AUTOSE-Leaniers/
 ```
 
 Planned, not yet created: the contents of `benchmark/` and the rest of `evaluation/`
-(see [MEMORY.md](MEMORY.md)). `harness/reverify.py` exists since 2026-11-28.
+(see [MEMORY.md](MEMORY.md)). `harness/reverify.py` exists since 2026-11-28: it re-checked all 1,202 verified
+`qwen-chain-v5-fallback` results, before and after the PO3 tactics merge (see [MEMORY.md](MEMORY.md)).
 
 ### Where to look for…
 

@@ -32,6 +32,13 @@ framework fingerprint `0f79b534ec9b93a4`, about 1–2 s per file (23 min of Lean
 Reports: `runs/<doc>/qwen-chain-v5-fallback/reverify/`, `runs/2009 - video search/qwen-chain-v5/rep1/reverify/` (first
 smoke test), log `runs/reverify-fallback-all.log`. The strict run (`qwen-chain-v5`) and the older chain-v3/v4 runs were
 not re-verified at scale.
+**Re-checked after merging PR #3 (branch `main-plus-po3`, merge commit `45a0f40`, new `Tactics.lean`; no model run):** all 16
+projects of `qwen-chain-v5-fallback` again, **1,202 of 1,202 stored results still confirmed, 0 regressions**, 349 not claimed
+(per-seed mean 400.7). The framework fingerprint changed from `0f79b534ec9b93a4` to `12206ab9a4d4b124` (so the library really was
+different), Lean 4.29.1, git `45a0f40` (clean). `lake build` was rerun first; the 41 `test_reverify` tests and Vivek's 28
+`test_v11_fixes` tests also pass on the merged branch. Reports: `runs/<doc>/qwen-chain-v5-fallback/reverify-after-po3/` (the
+pre-merge ones stay in `reverify/`). This checks that old proofs still hold under the new proof scripts; it does not measure
+whether PR #3 verifies more specs in a new run.
 Tests: `harness/tests/test_reverify.py`, 41 tests (37 text-only, 4 with real Lean: a real result is confirmed, and an
 added `sorry`, a wrong program and a changed spec are caught). Run with `python -m unittest tests.test_reverify`; the
 pytest `conftest.py` needs `hypothesis`, which `~/venvs/contractforge-py310` does not have.
@@ -83,7 +90,7 @@ GPU follow-up (P9 L0 ×3 paired, CF_SKELETON=0 ablation, counterexample feedback
 | `harness/agents/chain_architect.py`, `chain_coder.py` (per-spec L1/L2) | **chain-v5 (2026-11-13), run with Qwen 2026-11-14 on all 18 SRS** (3 seeds, strict + fallback + ablation on L0 v10.1; see *v11 / chain-v5 → Qwen results* and `results.md`). chain-v3 and chain-v4 were run on 2026-11-13. The model writes definitions only; the harness states and proves PO1/PO2/PO3. v2 was run end to end 2026-11-06 (see *L1/L2 end-to-end*). |
 | `harness/chain_checks.py`, `chain_failures.py`, `po.py`, `skeleton.py` | Done (chain-v3; chain-v4: routing by intermediate result, constant-result check, PO1 repair, weak-spec flag; chain-v5: `Mid` carrying, not-decomposable mode, spec-directed L2 skeleton; see *chain-v4*, *v11*). Static checks + strength record + PO diagnosis; failure classes; PO code shared by both L1/L2 paths. |
 | `harness/chain_pipeline.py`, `main.py --until chain` | Done (chain-v3). The chain path is a `main.py` stage with `--repeat`; `e2e_l1l2.py` is a thin CLI over the same code (shards). Job files: `runs/qwen-chain-v3.sbatch`, `runs/qwen-chain-v4.sbatch`, `runs/qwen-v11.sbatch` (L0 v11 + chain-v5; all run). |
-| `harness/reverify.py` | **Done (2026-11-28).** Re-checks stored chain-path results with fresh Lean, no model; 1,202 of 1,202 stored results of `qwen-chain-v5-fallback` confirmed. Tests: `tests/test_reverify.py`. See *Status (2026-11-28)*. |
+| `harness/reverify.py` | **Done (2026-11-28).** Re-checks stored chain-path results with fresh Lean, no model; 1,202 of 1,202 stored results of `qwen-chain-v5-fallback` confirmed, before and after merging PR #3. Tests: `tests/test_reverify.py`. See *Status (2026-11-28)*. |
 | `benchmark/gammaj/` | `GammaJ_L0.lean`: hand-written gold L0 (25 specs `Spec_<id>` (16 data dictionary, 3 cart, 4 use case, 1 business rule, 1 security), all with `_sat` witnesses, ambiguities marked), compiles. `Domain.lean`: **DRAFT, needs human review**, extracted from it (`Product`, `CartLine`, `Cart`, `Account`, `Order`, `qtyOf`, `itemCount`, `totalCost`; adds `deriving DecidableEq, Repr`). |
 | `evaluation/compare_runs.py` | Done (v10; arch mode L1-v1). Compares two runs over repetitions, mean (min–max), verdict only beyond the spread. L1 folders get the arch report (now with `accepted-degraded` and degraded operations). |
 | `evaluation/summarize_e2e.py` | Rewritten 2026-11-12. Chain runs: results by mode, failure classes for L1 and L2, the cause of every "one of two components" spec, mean (min–max) over `rep*/`. Works on the v2 runs too. 2026-11-18 (H2): rows are the union over repetitions; "strength of chain architectures" is averaged only over repetitions that have chains ("in k of 3 repetitions"), never filled with 0. |
