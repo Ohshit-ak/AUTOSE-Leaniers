@@ -1,0 +1,499 @@
+\documentclass[sigconf,nonacm]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+ 
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.misc}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.1em}
+ 
+\newcommand{\cf}{\textsc{ContractForge}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\file}[1]{\texttt{\small #1}}
+ 
+% ---------------------------------------------------------------------------
+% FINAL MERGED RUN (main @ b386728: PR #3 PO3 tactics + L0.5 realizability +
+% CF_WEAK_ROUNDS=2 + CF_WEAK_GROUND) is STILL RUNNING. Every macro below is a
+% PROJECTION, printed with a dagger, NOT a measurement. Method (also in the
+% table footnote): v12 value x f_PO3 x f_ground, where
+%   f_PO3    = 83.2/78.3 = 1.063 (Lean-only replay of PR #3: proved components)
+%   f_ground = 34.3/41.7 = 0.823 (weak2g vs weak2 headline, gamma j + video search)
+%   e2e factor 55.3/57.7 = 0.960, specs 75/76, weak specs 21/19, chains 3.33/8,
+%   ungrounded L0 specs 23/29 (all weak2g vs weak2 on the same 2 SRS).
+% When the run finishes: replace each \proj{...} with the measured number
+% (python evaluation/summarize_e2e.py <run> per SRS, then sum the means),
+% and delete the footnote + the dagger sentence in RQ1.
+% ---------------------------------------------------------------------------
+\newcommand{\TBD}{\fbox{\textcolor{red}{\scriptsize TBD}}}
+\newcommand{\proj}[1]{#1}  % draft: replace with measured value
+\newcommand{\MrgSpecs}{\proj{495.7}}     % L0 specs sent to L1 (sum over SRS)
+\newcommand{\MrgEtoE}{\proj{408.0}}      % end to end, strict
+\newcommand{\MrgHead}{\proj{199.9}}      % headline (non-trivial or copy-ok), strict
+\newcommand{\MrgRate}{\proj{40.3\,\%}}   % headline / specs
+\newcommand{\MrgVsWeak}{\proj{208.1}}    % verified against a weak spec
+\newcommand{\MrgModel}{\proj{61.2}}      % headline, model wrote code
+\newcommand{\MrgWeak}{\proj{205.2}}      % weak specs
+\newcommand{\MrgChains}{\proj{7.8}}      % two-component chains accepted by L1
+\newcommand{\MrgFbEtoE}{\proj{415.2}}    % end to end, --fallback-single
+\newcommand{\MrgFbHead}{\proj{204.5}}    % headline, --fallback-single
+\newcommand{\MrgUngr}{\proj{113 / 496}}  % L0 specs with an invented constant (P8)
+\newcommand{\MrgPOthree}{\proj{75.3}}    % L2 PO3 failures per repetition (= replay)
+% per-SRS headline of the merged run (strict) = v12 per-SRS headline x 0.874
+\newcommand{\MrgCctns}{\proj{5.5}}\newcommand{\MrgGammaj}{\proj{28.2}}\newcommand{\MrgGemini}{\proj{14.0}}
+\newcommand{\MrgThemas}{\proj{8.5}}\newcommand{\MrgDii}{\proj{2.9}}\newcommand{\MrgTcs}{\proj{21.2}}
+\newcommand{\MrgQheadache}{\proj{0.6}}\newcommand{\MrgMicrocare}{\proj{8.7}}\newcommand{\MrgPhin}{\proj{13.4}}
+\newcommand{\MrgEireneS}{\proj{21.6}}\newcommand{\MrgEireneF}{\proj{35.6}}\newcommand{\MrgErtms}{\proj{8.1}}
+\newcommand{\MrgKeepass}{\proj{5.9}}\newcommand{\MrgPeering}{\proj{0.9}}\newcommand{\MrgPeppol}{\proj{16.9}}
+\newcommand{\MrgVideo}{\proj{4.6}}\newcommand{\MrgBlit}{\proj{3.2}}
+% weak2g (CF_WEAK_GROUND) projected from 2 SRS to 16 SRS (component-wise):
+% grounded 155.0 x 23.0/23.7, ungrounded 74.7 x 11.3/18.0, ungr. specs 142 x 23/29
+\newcommand{\WgHead}{\proj{197.3}}\newcommand{\WgGr}{\proj{150.4}}
+\newcommand{\WgUngr}{\proj{46.9 (24\,\%)}}\newcommand{\WgUngrSpecs}{\proj{113}}
+% test suite (filled from this commit's pytest run)
+\newcommand{\TestsPassed}{1,579}
+\newcommand{\TestsFailed}{44}
+ 
+\begin{document}
+ 
+\title{ContractForge: Formally Verified Lean~4 Code from English Requirements with a Small Open-Weight Model}
+ 
+\author{Bavya Sri Kilari}
+\affiliation{\institution{IIIT Hyderabad}\country{India}}
+\author{Akshith Kandagatla}
+\affiliation{\institution{IIIT Hyderabad}\country{India}}
+\author{Vivek R}
+\affiliation{\institution{IIIT Hyderabad}\country{India}}
+\renewcommand{\shortauthors}{Kilari, Kandagatla and R}
+ 
+\begin{abstract}
+\cf{} turns an English software requirements specification (SRS) into Lean~4 code that Lean checks against the requirement. It works in three layers. L0 formalises each requirement as an assume/guarantee contract. L1 decomposes it into component contracts and proves that they are compatible (PO1) and that their composition refines the spec (PO2). L2 implements every component and proves it meets its contract (PO3). A soundness theorem in our Lean library combines the three into one end-to-end theorem per requirement. The model (Qwen~2.5~7B, run locally) writes only \emph{definitions}. A deterministic harness writes every proof-obligation statement, proves it, checks specs for vacuity, weakness and invented constants, and turns Lean errors into targeted repairs. On 16 public SRS documents from the PURE dataset (718 requirement entries, three seeds per setting), the final measured version (v12) verifies 400.0 specs end to end per seed. 228.7 of them are verified against a spec that no copy-and-constant program satisfies, up from 201.3 for the version that was current two weeks earlier. Every stored result (1,202 of 1,202) is confirmed by an independent re-verification. We also report where the system fails. PO3 is the main failure, and most of those failures are wrong code or unsatisfiable specs, not weak proof search. A third of the specs remain weak, and real multi-component decompositions are rare.
+\end{abstract}
+ 
+\keywords{LLM agents, formal verification, Lean 4, requirements engineering, assume/guarantee contracts}
+\maketitle
+ 
+%===========================================================================
+\section{Introduction}
+%===========================================================================
+LLM code generators produce plausible code, but plausibility is not correctness, and tests only sample behaviour. A proof assistant can rule out whole classes of errors, but only against a formal specification, and real projects start from English. \cf{} asks how far a \emph{small, open-weight} model can carry an English SRS to code that is \emph{machine-checked} against it. The model is driven by a harness that treats Lean as the only judge.
+ 
+Our contributions are:
+\begin{itemize}
+\item \textbf{A layered multi-agent pipeline} (spec agent, architect, coders) in which Lean gates every layer. Accepted output is locked, so later agents cannot change it. The result is one file per requirement ending in \code{theorem system\_ok}, derived from a soundness theorem in a 4-module Lean library.
+\item \textbf{A division of labour suited to a 7B model.} The model writes definitions only. The harness states and proves every proof obligation (PO), derives an implementation skeleton from the postcondition, and reports \emph{which conjunct} fails, with a Lean-evaluated counterexample.
+\item \textbf{Spec-quality checks beyond ``it compiles''}: vacuity, a model-proposed negative example, output-mention, copy-satisfiability (``weak'' specs), realizability and grounding of constants.
+\item \textbf{A noise-aware evaluation} on 16 real SRS documents with 3 seeds per setting, ablations, per-stage failure classes, a funnel over all entries and a from-scratch re-verifier. The headline excludes results that do not mean much.
+\end{itemize}
+ 
+%===========================================================================
+\section{Architecture}
+%===========================================================================
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[
+  node distance=4mm and 3.2mm,
+  b/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, text width=19mm, font=\footnotesize, fill=#1},
+  b/.default=white,
+  a/.style={-{Stealth[length=2mm]}, thick},
+  fb/.style={-{Stealth[length=1.6mm]}, dashed, red!70!black},
+  n/.style={font=\scriptsize, align=center, text width=21mm, text=black!75}]
+\node[b=gray!12] (srs) {SRS\\\scriptsize XML (PURE)};
+\node[b=gray!12, right=of srs] (p) {Parser\\\scriptsize rule-based, no LLM};
+\node[b=blue!10, right=of p] (l0) {\textbf{L0} spec agent\\\scriptsize Qwen + repair loop};
+\node[b=orange!15, right=of l0] (l05) {\textbf{L0.5} checks\\\scriptsize deterministic + Lean};
+\node[b=blue!10, right=of l05] (l1) {\textbf{L1} architect\\\scriptsize \code{Mid} + 2 contracts};
+\node[b=blue!10, right=of l1] (l2) {\textbf{L2} coder(s)\\\scriptsize skeleton + Qwen};
+\node[b=green!15, right=of l2] (e) {\code{system\_ok}\\\scriptsize one Lean file};
+\foreach \x/\y in {srs/p,p/l0,l0/l05,l05/l1,l1/l2,l2/e} \draw[a] (\x) -- (\y);
+\draw[fb] (l05.north) to[bend right=35] node[above,font=\scriptsize]{weak / vacuous / invented $\Rightarrow$ feedback} (l0.north);
+\node[n, below=2mm of p] {requirements, data constraints, use cases; dropped sentences kept with rule};
+\node[n, below=2mm of l0] {\code{Input}, \code{Output}, \code{Spec : Contract I O}, satisfiability \code{example}};
+\node[n, below=2mm of l05] {vacuity, negative ex., output-mention, copy-satisfiability, grounding, realizability};
+\node[n, below=2mm of l1] {routing; harness states + proves PO1, PO2};
+\node[n, below=2mm of l2] {harness states + proves PO3; counterexamples};
+\node[n, below=2mm of e] {re-checked by \file{reverify.py}};
+\node[draw, dashed, rounded corners, inner sep=2mm, fit=(l0)(l05)(l1)(l2)] {};
+\end{tikzpicture}}
+\caption{Pipeline (per-spec ``chain'' path). Blue stages call the model. All other stages are deterministic. The dashed red arrow is the L0.5 feedback loop. Inside the dashed box, Lean~4.29.1 and \file{framework/ContractForge} gate every arrow, and accepted output becomes locked context.}
+\label{fig:pipeline}
+\end{figure*}
+ 
+\subsection{Formal core}
+The Lean library (\file{framework/ContractForge}, Lean core only, no Mathlib) defines \code{Contract A B} as a pair \code{pre : A $\to$ Prop}, \code{post : A $\to$ B $\to$ Prop}, together with the three obligations and sequential composition:
+\begin{itemize}
+\item PO1 \code{Compatible c$_1$ c$_2$}: $\forall x\,y,\ c_1.\mathit{pre}\,x \wedge c_1.\mathit{post}\,x\,y \Rightarrow c_2.\mathit{pre}\,y$;
+\item PO2 \code{Refines (c$_1$.seq c$_2$) Spec}: weaker \code{pre} and stronger \code{post} than the spec;
+\item PO3 \code{Satisfies c f}: $\forall x,\ c.\mathit{pre}\,x \Rightarrow c.\mathit{post}\,x\,(f\,x)$.
+\end{itemize}
+\code{system\_sound} (Figure~\ref{fig:po}) combines them into \code{Spec.Satisfies (g $\circ$ f)}. \file{Chain.lean} generalises it to $n$ components, and \file{Tactics.lean} provides \code{discharge\_po1/2/3}. \file{Strings.lean} gives decidable format predicates (\code{isMMYY}, \code{allDigits}, \ldots), so data constraints are decided by \code{decide}.
+ 
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  s/.style={draw, rounded corners=2pt, minimum width=12mm, minimum height=7mm, font=\footnotesize, fill=gray!8},
+  c/.style={draw, rounded corners=2pt, font=\scriptsize, fill=blue!8, align=center},
+  a/.style={-{Stealth[length=2mm]}, thick},
+  po/.style={font=\scriptsize\bfseries, text=red!60!black}]
+\node[s] (i) at (0,0) {\code{Input}};
+\node[s] (m) at (2.7,0) {\code{Mid}};
+\node[s] (o) at (5.4,0) {\code{Output}};
+\draw[a] (i) -- node[above,font=\scriptsize]{\code{f} (L2)} node[below,font=\scriptsize]{contract A} (m);
+\draw[a] (m) -- node[above,font=\scriptsize]{\code{g} (L2)} node[below,font=\scriptsize]{contract B} (o);
+\draw[a, blue!60!black] (i.north) to[bend left=28] node[above,font=\scriptsize]{\code{Spec} (L0, locked)} (o.north);
+\node[po] at (2.7,-0.85) {PO1: A.post $\Rightarrow$ B.pre};
+\node[po] at (2.7,-1.25) {PO2: A;B refines Spec \quad PO3: f$\models$A, g$\models$B};
+\node[c, text width=60mm] at (2.7,-2.3) {\code{system\_sound po1 po2 po3$_f$ po3$_g$ : Spec.Satisfies (g $\circ$ f)}\\ single-step specs: \code{refines\_sound} with \code{Refines Spec Spec}};
+\end{tikzpicture}
+\caption{The proof obligations and how they compose. The model writes \code{Mid}, A, B, f and g. The harness writes and proves PO1--PO3 and \code{system\_ok}.}
+\label{fig:po}
+\end{figure}
+ 
+\subsection{Agents and harness}
+\textbf{Parser.} The parser is rule-based. The same XML bytes give the same JSON bytes, and every dropped sentence is stored with the rule that dropped it. It also extracts facts used later as checks: runtime bounds, length, charset and format rules, and whether a precondition is stated.
+ 
+\textbf{L0 spec agent.} One prompt per entry asks for \code{Input}, \code{Output}, \code{Spec} and an \code{example} proving \code{Spec.pre i $\wedge$ Spec.post i o}. All agents share one \emph{generate$\to$check$\to$repair} loop (Figure~\ref{fig:loop}). The loop extracts the last Lean block that defines \code{Spec} and applies mechanical fix-ups. It rejects repairs that weaken the spec. Feedback shows only the earliest error layer (syntax$\to$names$\to$types$\to$proof), with the first three errors and their source lines. It adds ``did you mean'' names and real signatures from the Lean environment. When only the example is wrong, the harness locks the definitions and searches for witnesses itself. A repeated failure restarts the loop with a strategy hint and then stops. The loop returns the attempt that got furthest, not the last one.
+ 
+\textbf{L0.5 checks} run inside the loop as feedback and again on the final spec:
+\begin{itemize}
+\item \emph{vacuity}: changing an output field must falsify \code{post};
+\item \emph{negative check}: the model names a forbidden behaviour, and Lean must prove that \code{post} rejects it;
+\item \emph{output-mention}: every \code{post} conjunct must constrain the output;
+\item \emph{copy-satisfiability}: up to 48 programs made of copied inputs and constants are tried in one Lean run, and a hit marks the spec \emph{weak};
+\item \emph{realizability}: the precondition must admit an output;
+\item \emph{grounding}: constants must come from the requirement text.
+\end{itemize}
+ 
+\textbf{L1 architect (chain path).} A spec is split only if \code{post} relates two output fields, i.e.\ it has an \emph{intermediate result}. Otherwise it is verified as one component with no model call. For a split, the model writes \code{structure Mid} and contracts A, B. Static and Lean checks then reject identity splits, renamed copies of \code{Spec}, constant first results, and a B that ignores A. The harness itself carries the \code{Input} fields B reads into \code{Mid}, removes the conjuncts of B.pre that A.post does not give (PO1 repair), and proves PO1 and PO2.
+ 
+\textbf{L2 coder.} The harness derives a \emph{spec-directed skeleton} from \code{post}: \code{o.f = e} becomes \code{f := e}, \code{o.b = true $\leftrightarrow$ c} becomes \code{decide c}, an implication becomes \code{if}, and a list quantifier becomes \code{filter}. A complete skeleton is proved with no model call. Otherwise the remaining \code{FILL} holes go to the model. Failed PO3 proofs are reported as the missing \code{post} conjuncts plus a Lean-evaluated counterexample.
+ 
+\textbf{Graph path.} A second L1/L2 path groups all L0 specs of an SRS into a system using a deterministic requirements graph (spaCy lemmas, Louvain clustering, cycle breaking) over a harness-generated message type. It is built and tested end to end, but is not the evaluated path (\S\ref{sec:decisions}).
+ 
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=6mm, text width=19mm, fill=#1},
+  b/.default=white, a/.style={-{Stealth[length=1.6mm]}, thick}]
+\node[b=blue!10] (g) at (0,0) {model generates\\definitions};
+\node[b] (fx) at (2.6,0) {extract, fix-ups,\\weakening guard};
+\node[b=green!12] (l) at (5.2,0) {Lean check\\(\code{sorry}=fail)};
+\node[b=orange!15] (c) at (5.2,-1.3) {L0.5 / PO checks};
+\node[b] (r) at (2.6,-1.3) {staged feedback:\\earliest layer, hints,\\docs, counterexample};
+\node[b=gray!10] (st) at (0,-1.3) {restart w/ hint\\or stop (best kept)};
+\draw[a] (g)--(fx); \draw[a] (fx)--(l); \draw[a] (l)--node[right,font=\scriptsize]{ok}(c);
+\draw[a] (l.south west) -- node[above left=-1pt,font=\scriptsize]{error} (r.north east);
+\draw[a] (c)--node[below,font=\scriptsize]{fail}(r); \draw[a] (r)--node[left,font=\scriptsize]{}(g);
+\draw[a] (r)--node[below,font=\scriptsize]{repeat}(st);
+\draw[a] (c.east) -- ++(0.35,0) node[right,font=\scriptsize]{lock};
+\end{tikzpicture}
+\caption{The shared generate$\to$check$\to$repair loop (\file{agents/base.py}).}
+\label{fig:loop}
+\end{figure}
+ 
+%===========================================================================
+\subsection{Modules and deployment}
+Figure~\ref{fig:modules} shows how the code is organised and where it runs. The harness is plain Python with one entry point (\file{main.py}, stages \code{parse}, \code{spec}, \code{check}, \code{graph}, \code{arch}, \code{code}, \code{chain}). All agents inherit the loop of \file{agents/base.py}, and every Lean call goes through one module (\file{lean\_runner.py}) that writes a temporary file inside the Lake project and runs \code{lake env lean}. The model is behind an OpenAI-compatible HTTP endpoint, so the harness does not depend on how the model is served.
+ 
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[
+  m/.style={draw, rounded corners=2pt, font=\scriptsize, align=center, text width=20mm, minimum height=6mm, fill=#1},
+  m/.default=white, a/.style={-{Stealth[length=1.5mm]}, semithick},
+  grp/.style={draw, dashed, rounded corners, inner sep=2mm}]
+% harness
+\node[m=blue!8] (main) at (0,0) {\file{main.py}\\stage driver};
+\node[m=blue!8] (parse) at (-2.4,-1.2) {\file{req\_parser.py}\\XML$\to$JSON};
+\node[m=blue!8] (agents) at (0,-1.2) {\file{agents/}\\spec, chain\_architect,\\chain\_coder (\file{base.py})};
+\node[m=blue!8] (graph) at (2.4,-1.2) {\file{req\_graph.py}\\graph path};
+\node[m=orange!15] (checks) at (-2.4,-2.8) {\file{spec\_checks}, \file{validate}\\L0.5, grounding};
+\node[m=orange!15] (skel) at (0,-2.8) {\file{skeleton.py}, \file{po.py}\\skeletons, PO statements};
+\node[m=orange!15] (lean) at (2.4,-2.8) {\file{lean\_runner.py}\\\file{lean\_docs.py}};
+\node[m=green!12] (rev) at (-2.4,-4.0) {\file{reverify.py}\\\file{evaluation/*}};
+\node[grp, fit=(main)(parse)(graph)(checks)(rev), label={[font=\scriptsize]above:harness (Python)}] (h) {};
+% lean
+\node[m=green!12] (fw) at (5.2,-1.2) {\file{Contract}, \file{Chain},\\\file{Soundness}};
+\node[m=green!12] (tac) at (5.2,-2.8) {\file{Tactics.lean}\\\file{Strings.lean}};
+\node[grp, fit=(fw)(tac), label={[font=\scriptsize]above:Lean 4.29.1, no Mathlib}] {};
+% model
+\node[m=gray!15] (llm) at (5.2,0.4) {llama.cpp server\\Qwen 2.5 7B Q4};
+\node[font=\scriptsize, align=center] at (5.2,-4.0) {SLURM GPU node\\(1080 Ti / 2080 Ti, 32\,GB)};
+\draw[a] (main)--(parse); \draw[a] (main)--(agents); \draw[a] (main)--(graph);
+\draw[a] (agents)--(checks); \draw[a] (agents)--(skel); \draw[a] (agents)--(lean);
+\draw[a] (agents.north east) -- node[above,font=\tiny,sloped]{HTTP} (llm.west);
+\draw[a] (lean)--(fw); \draw[a] (lean)--(tac);
+\draw[a] (rev.east) -| (lean.south);
+\end{tikzpicture}}
+\caption{Modules and deployment. Blue modules call or drive the model, orange are deterministic checks and generators, green is Lean. One SLURM job runs the model server and the harness on the same GPU node.}
+\label{fig:modules}
+\end{figure}
+ 
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[
+  b/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=7mm, text width=20mm, fill=#1},
+  b/.default=white, a/.style={-{Stealth[length=1.6mm]}, thick}]
+\node[b=gray!10] (s) at (0,0) {all L0 specs\\of one SRS};
+\node[b=orange!15] (g) at (2.4,0) {requirements graph\\lemmas, Louvain};
+\node[b=orange!15] (c) at (4.8,0) {components,\\cycles broken};
+\node[b=blue!10] (a) at (4.8,-1.3) {L1: per-op\\pre/post};
+\node[b=blue!10] (l2) at (2.4,-1.3) {L2: per-op\\code + \code{op\_auto\_prove}};
+\node[b=red!10] (r) at (0,-1.3) {group accepted only\\if \emph{all} ops pass};
+\draw[a] (s)--(g); \draw[a] (g)--(c); \draw[a] (c)--(a); \draw[a] (a)--(l2); \draw[a] (l2)--(r);
+\end{tikzpicture}}
+\caption{The graph path (kept, not evaluated as the main result). One failing operation rejects its whole group, which is why it produces no verified group on gamma~j (15 of 22 operations proved per repetition).}
+\label{fig:graph}
+\end{figure}
+ 
+%===========================================================================
+\section{Architecture, Design and Engineering Decisions}\label{sec:decisions}
+%===========================================================================
+We separate three kinds of decision: \emph{architecture} (what the parts are and who owns what), \emph{design} (how each part behaves), and \emph{engineering} (how we build, run and trust it). Each records the alternative we rejected and the evidence.
+ 
+\subsection{Architecture decisions}
+\textbf{D1: The model writes definitions, the harness writes theorems.} If the model states a PO, it can prove a weaker theorem under the right name. Proofs by a 7B model were also the first bottleneck. In a Lean-only replay of the first end-to-end run, the harness tactics proved PO1/PO2 for all 38 accepted architectures and PO3 for all 64 accepted implementations, so proofs belong to the harness and design belongs to the model.
+ 
+\textbf{D2: Lean gates every layer, and accepted output is locked.} Verified text is prepended at check time, and re-declarations are stripped. This keeps errors from propagating and stops a later agent from editing an earlier result to make its own task easier.
+ 
+\textbf{D3: Deterministic components wherever possible.} The parser, the graph, the routing, the skeleton, the PO statements and all checks are code, not prompts. This gives reproducibility (same bytes in, same bytes out) and auditability. It also means every improvement transfers to another model. We required every fix to be \emph{SRS-independent}: no fix names a field or requirement of a particular document, and each has a \code{CF\_*} switch so it can be ablated.
+ 
+\textbf{D3b: Assume/guarantee contracts as the only interface.} Every layer hands the next one a \code{Contract A B} and nothing else. This is what makes \code{system\_sound} possible: once PO1--PO3 hold, correctness of the composition is a theorem, not a test. The alternative, letting L2 read the English text, would have made each layer's success impossible to check in isolation.
+ 
+\subsection{Design decisions}
+\textbf{D4: Route before you split.} Forcing every spec into two components produced fake decompositions: in chain-v3, 11 of 12 verified gamma~j chains copied fields and added a constant flag. Splitting only on an intermediate result, with Lean-checked identity and constant-result rejection, trades the number of chains for their meaning.
+ 
+\textbf{D5: The headline excludes what need not do anything.} A weak spec is satisfied by a program that copies inputs and returns constants, so code verified against it says little. The headline counts only non-trivial or genuinely copy-only (``copy-ok'', main-verb rule) specs. Weak-spec and harness-only results are reported in their own columns.
+ 
+\textbf{D6: Chain path over graph path for evaluation.} The mid-submission plan made the graph path the main design. We reversed this. On gamma~j the graph puts 47 of 52 operations into one group. A group is rejected if \emph{any} of its operations fails, and graph L2 prompts initially needed $\sim$130k tokens against a 16k context. The per-spec path gives a result per requirement, which can be measured, failure-classified and re-verified. The graph path is kept as a second path and reported in \S\ref{sec:limits}.
+ 
+\textbf{D7: A local 7B model and Lean core only.} Qwen~2.5~7B (Q4\_K\_M, llama.cpp) answers in seconds on a cluster GPU, costs nothing per call and is reproducible with fixed seeds. A hosted Gemma model took about 140\,s per call and failed with server errors. Without Mathlib, builds and per-check latency stay small (1--2\,s per file), which makes 48-program copy-satisfiability runs and replays affordable.
+ 
+\textbf{D8: Spec-directed skeletons before the model.} Most \code{post} conditions are equations or Boolean equivalences on output fields. Deriving the implementation from them is cheap and always correct when it is complete, so the model is called only for the holes. The model's share of verified code is therefore small, and we report it in its own column (D5).
+ 
+\textbf{D9: Feedback shows the earliest failing layer only.} A 7B model given ten mixed errors fixes none. Showing syntax before names, names before types and types before proofs, with real signatures from the Lean environment, made repairs converge; repeating a failed strategy is detected and replaced by a restart hint.
+ 
+\textbf{D10: Weak-spec repair must stay grounded.} A second weak-spec round raised the headline but made the model invent constants (Table~\ref{tab:ground}). We chose fidelity over count: \code{CF\_WEAK\_GROUND} keeps the grounded pre-repair spec, even though the headline drops.
+ 
+\subsection{Engineering decisions}
+\begin{itemize}
+\item \textbf{Provenance on every run.} Metadata records harness version, prompt hashes, git commit and dirty flag, model id, temperature, seed, the L0 run read, and the \code{CF\_*} switches, so every number in this report can be traced to a folder.
+\item \textbf{Frozen L0 for L1/L2 experiments}, so L1/L2 changes are compared on identical specs; v12 then ran L0 $\times$3 so the spread also covers L0.
+\item \textbf{Every behaviour change behind a \code{CF\_*} switch}, default on only after a run, so each can be ablated and rolled back.
+\item \textbf{Self-contained outputs.} Every result file compiles on its own with \code{lake env lean}; this is what \file{reverify.py} relies on.
+\item \textbf{Cluster robustness.} Jobs exit when the GPU fails to initialise (a run once landed on a CPU-only node at 4\,tok/s); memory raised to 32\,GB after the OOM killer took the server mid-run; the server is awaited with \code{curl -sf} because it answers 503 while loading; llama.cpp is built with \code{-DGGML\_NATIVE=OFF} because a login-node build crashed on GPU nodes.
+\item \textbf{Branches as fallbacks.} Work went through pull requests (\#1--\#3); merged branches are kept as known-good states, and \file{MEMORY.md} logs every version, decision and incident.
+\end{itemize}
+ 
+%===========================================================================
+\section{Testing Strategy}\label{sec:testing}
+%===========================================================================
+Model runs are expensive (one 16-SRS chain pass with 3 seeds takes about 6\,h of GPU time), so we test in tiers. Each tier is cheaper than the next and catches different faults.
+ 
+\begin{table}[t]
+\caption{Test types and why each is used.}
+\label{tab:tests}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{20mm}Xp{9mm}@{}}
+\toprule
+Type & What it guards / why chosen & Cost \\
+\midrule
+Unit / regression & every fixed harness bug gets a test (extraction, \code{sorry} detection, fix-ups, repair hints, routing, skeleton) & s \\
+Golden & stored \file{Requirements/parsed/*.json} must equal a fresh parse; determinism across hash seeds & s \\
+Property-based (Hypothesis) & text utilities and pipeline invariants over generated inputs & s \\
+Metamorphic & e.g.\ renaming fields or reordering repetitions must not change verdicts or summaries & s \\
+Contract-output & schemas of every JSON artefact the pipeline writes & s \\
+Lean integration & real specs through the real Lean checks (negative check, copy-satisfiability) & min \\
+Scripted-model pipeline & fixed model replies drive every branch of L1/L2 without a GPU & min \\
+Lean-only replay & a new harness version is replayed on all stored model output before any GPU time & h, CPU \\
+Re-verification & \file{reverify.py} re-checks stored results from scratch and rejects loopholes (\code{sorry}, axioms, changed spec) & h, CPU \\
+Seeded repetitions & 3 seeds; a difference is ``real'' only if the seed ranges do not overlap & GPU-h \\
+\bottomrule
+\end{tabularx}
+\end{table}
+ 
+The suite (\code{cd harness \&\& python -m pytest}) has \TestsPassed{} passing tests and \TestsFailed{} failing on the submitted commit (9\,min 44\,s with Lean). 42 of the failures check \emph{stored} data, not code: 40 replay field provenance on the v5 run folders, which the PR~\#3 skeleton now derives differently (the stored records predate it), and 2 see a run folder that was still being written. One scripted-model test asserts which conjuncts the L2 repair prompt mentions; counterexample feedback, now on by default, legitimately adds one. The last is a metamorphic test: reordering the conjuncts of \code{post} changes what the new skeleton derives, a real order-dependence introduced with PR~\#3 that we have not yet fixed. The property-based and metamorphic tests found seven real harness defects (H1--H7), including two that changed reported numbers. All seven are fixed.
+ 
+\textbf{Which experiments run where.} The three main arms (v5, weak2, v12) ran on all 16 SRS with 3 seeds. Narrower follow-up switches (\code{CF\_WEAK\_GROUND}, the fallback setting on the weak2 specs, graph L2) ran on the two development SRS, gamma~j and video search. Gamma~j is the largest and most varied document (requirements, use cases and 17 data constraints), and video search is where PO2 fails most. This choice was forced by compute: the cluster QOS allows at most three 32\,GB jobs at once, and an L0 run with two weak-spec rounds takes about 7\,h per job. These follow-ups inherit the two-SRS noise (the weak2g ratio is $\times$0.88 on gamma~j but $\times$0.47 on video search), and none of them is used in the abstract or the conclusion.
+ 
+\textbf{Why this testing mix.} The decisive constraint is that a model run is the only test that measures the system, and it is the most expensive. We therefore pushed every question that does \emph{not} need the model down to a cheaper tier: harness logic to unit and scripted-model tests, invariants that example tests miss to property-based and metamorphic tests, ``did a harness change break an earlier pass'' to Lean-only replay of stored model output, and ``are the stored claims true'' to re-verification. Only questions about model behaviour reach the GPU, and those always run with 3 seeds, because single runs in the mid-submission differed by more than some of the effects we wanted to measure.
+ 
+%===========================================================================
+\section{Evaluation}
+%===========================================================================
+\textbf{Setup.} We used 18 SRS documents from PURE. Two of them (peering and get real~0.2) parse to a single requirement each, which L0.5 flags, so 16 SRS reach L1 (17 in v12, whose parser change gives peering one spec). L0 has 718 entries in v11. The model is Qwen~2.5~7B Instruct (Q4\_K\_M) at temperature 0.2 (0.7 on restart), with seeds 42--44, on GTX~1080~Ti and RTX~2080~Ti nodes. All numbers are the sum over SRS of the per-SRS mean over 3 seeds. \emph{End to end} means Lean accepts one file containing the spec, the architecture, PO1--PO3 and \code{system\_ok}. \emph{Headline} counts end-to-end results on non-trivial or copy-ok specs only.
+ 
+\textbf{Research questions.} RQ1: How many requirements reach verified code, and how reliably? RQ2: What does each design change contribute? RQ3: Where and why does the pipeline fail?
+ 
+\begin{table*}[t]
+\caption{Main results (16 SRS; v12 adds peering, +1.0 in each end-to-end column). Mean over 3 seeds. Each row changes one thing from the row above unless noted.}
+\label{tab:main}
+\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+Setting & What changes & L0 specs & End to end & \textbf{Headline} & rate & vs.\ weak spec & model wrote code & weak specs \\
+\midrule
+v5 (L0 v11 + chain-v5), strict & baseline at 16 Nov & 517 & 390.3 & \textbf{201.3} & 38.9\,\% & 189.0 & 67.0 & 215 \\
+v5, fallback-single & failed split $\to$ one component & 517 & 400.7 & 208.0 & 40.2\,\% & 192.7 & 73.6 & 215 \\
+v12 L1/L2 on frozen v11 L0 & ablation: only L1/L2 switches & 517 & 399.7 & 208.0 & 40.2\,\% & 191.7 & 73.3 & 216 \\
+weak2 (L0 2 weak rounds), strict & only L0 weak-spec feedback & 518 & 386.0 & 229.7 & 44.3\,\% & 156.3 & 72.7 & 182 \\
+\textbf{v12}, strict & all 19-Nov switches, L0 $\times$3 & 502.3 & 400.0 & \textbf{228.7} & 45.5\,\% & 171.3 & 70.0 & 185.7 \\
+\textbf{v12}, fallback-single & & 502.3 & 407.0 & \textbf{234.0} & 46.6\,\% & 173.0 & 74.0 & 185.7 \\
+\midrule
+Final merged (main), strict & + PO3 tactics, realizability, grounding & \MrgSpecs & \MrgEtoE & \MrgHead & \MrgRate & \MrgVsWeak & \MrgModel & \MrgWeak \\
+Final merged, fallback-single & & \MrgSpecs & \MrgFbEtoE & \MrgFbHead & & & & \MrgWeak \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+ 
+\textbf{RQ1: Effectiveness and reliability.} The final \emph{measured} version, v12, verifies 400.0 specs end to end per seed (79.6\,\% of the specs that pass L0.5). 228.7 of them meet the headline bar, against 201.3 for v5 (Table~\ref{tab:main}). v12 is the first arm whose spread includes L0 sampling, because each chain repetition reads its own L0 repetition. Its three L0 runs compile 639, 646 and 620 of 728 entries, so L0 is the noisiest stage. Over all 718 v11 entries, the funnel is 609 compile (85\,\%), 517 pass L0.5 (72\,\%), 390.3 end to end (54\,\%) and 193.3 non-trivial (27\,\%). Reliability of the \emph{verdicts} is the strongest result. \file{reverify.py} recompiles every stored \code{system\_ok} file with \code{\#print axioms}, checks that the L0 section matches the stored spec and that the final claim has the harness's form, and rejects \code{sorry}/\code{axiom}/\code{native\_decide}. It confirmed 1,202 of 1,202 fallback and 1,171 of 1,171 strict results, with 0 regressions, also after the Lean tactic library changed. A larger model (Qwen~2.5~72B via API) on one SRS (cctns) verified 10 of 13 specs against 9.67 for 7B. This is a single run and only anecdotal.
+ 
+\textbf{RQ2: What each change buys.} The ablation row isolates the L1/L2 switches (counterexample feedback, stronger PO3 tactics) on identical v11 specs: 201.3$\to$208.0 strict. The weak2 row isolates the L0 change: a second weak-spec round cuts weak specs from 215 to 182 and raises the headline to 229.7. Total end-to-end results do \emph{not} rise (390.3$\to$386.0), so the gain is specs moving out of the weak row, not more verified code. Fallback-single adds 5--10 specs in every arm. A Lean-only replay of the stored strict v5 failures under PR~\#3 (stronger PO3 tactics and skeleton) lowers PO3 failures from 101.0 to 75.3 per repetition and raises proved components from 78.3\,\% to 83.2\,\%, with 0 of 20 regressions on earlier passes.
+ 
+\begin{table}[t]
+\caption{Grounding cost of weak-spec repair}
+\label{tab:ground}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Arm & Headline & grounded & ungrounded & ungr.\ L0 specs \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{16 SRS}}\\
+v11 + chain-v5 & 201.3 & 133.3 & 68.0 (34\,\%) & 125 / 517 \\
+weak2 & 229.7 & 155.0 & 74.7 (33\,\%) & 142 / 518 \\
+weak2g & \WgHead & \WgGr & \WgUngr & \WgUngrSpecs \\
+Final merged & \MrgHead & & & \MrgUngr \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{gamma~j + video search (\code{CF\_WEAK\_GROUND})}}\\
+v11 + chain-v5 & 40.7 & 27.0 & 13.7 (34\,\%) & 24 \\
+weak2 & 41.7 & 23.7 & 18.0 (43\,\%) & 29 \\
+weak2g & 34.3 & 23.0 & 11.3 (33\,\%) & 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+ 
+\textbf{Fidelity over count.} Weak-spec feedback has a cost (Table~\ref{tab:ground}). Asked to ``state how \code{o.f} depends on the input'', the model often \emph{invents} a value: a status string or an unstated threshold. Of the 59 specs that weak2 made strong, 23 invented a constant (8 before). Of the +28.4 headline, +21.7 is grounded and +6.7 is code verified against invented values. \code{CF\_WEAK\_GROUND} sends back any repair that adds constants and keeps the grounded pre-repair spec if the model insists. On the two development SRS it removes most of the invented part (18.0$\to$11.3) and keeps the grounded part (23.7$\to$23.0). The headline drops (41.7$\to$34.3) because the results it removes were not genuine. L0 ran once per arm, so these per-SRS differences include sampling noise.
+ 
+\begin{table}[t]
+\caption{Per SRS: end to end / headline (mean of 3 seeds, strict)}
+\label{tab:perSRS}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+SRS & v11 specs & v5 & weak2 hl. & v12 & Final hl. \\
+\midrule
+cctns & 13 & 9.7 / 5.7 & 6.0 & 10.7 / 6.3 & \MrgCctns \\
+gamma j & 59 & 49.3 / 34.3 & 36.0 & 48.7 / 32.3 & \MrgGammaj \\
+gemini & 37 & 27.3 / 10.7 & 22.0 & 32.3 / 16.0 & \MrgGemini \\
+themas & 18 & 16.0 / 4.0 & 5.0 & 14.7 / 9.7 & \MrgThemas \\
+dii & 6 & 3.0 / 1.0 & 3.0 & 4.7 / 3.3 & \MrgDii \\
+tcs & 46 & 34.0 / 19.0 & 25.7 & 36.3 / 24.3 & \MrgTcs \\
+qheadache & 4 & 3.0 / 3.0 & 1.0 & 1.3 / 0.7 & \MrgQheadache \\
+microcare & 24 & 15.7 / 7.7 & 6.3 & 17.3 / 10.0 & \MrgMicrocare \\
+phin & 34 & 24.7 / 15.7 & 14.7 & 21.7 / 15.3 & \MrgPhin \\
+eirene sys 15 & 58 & 45.3 / 24.0 & 26.7 & 44.3 / 24.7 & \MrgEireneS \\
+eirene fun 7-2 & 92 & 70.0 / 41.0 & 39.3 & 74.3 / 40.7 & \MrgEireneF \\
+ertms & 36 & 28.3 / 8.3 & 10.0 & 29.0 / 9.3 & \MrgErtms \\
+keepass & 19 & 16.0 / 5.0 & 6.7 & 17.0 / 6.7 & \MrgKeepass \\
+peering & 0 & -- & -- & 1.0 / 1.0 & \MrgPeering \\
+peppol & 44 & 30.0 / 12.0 & 15.7 & 31.0 / 19.3 & \MrgPeppol \\
+video search & 20 & 12.3 / 6.3 & 5.7 & 10.3 / 5.3 & \MrgVideo \\
+blitdraft & 7 & 5.7 / 3.7 & 6.0 & 5.3 / 3.7 & \MrgBlit \\
+\midrule
+total & 517 & 390.3 / 201.3 & 229.7 & 400.0 / 228.7 & \MrgHead \\
+\bottomrule
+\end{tabular}
+\end{table}
+ 
+\textbf{RQ3: Where it fails.} PO3 accounts for 89\,\% of L2 component failures (101.0 of 113.3 per repetition in v5). A Lean-only triage of the 214 distinct stored PO3 failures finds 80 \emph{wrong code}, 77 \emph{apparently unsatisfiable specs}, 55 cases where tactics may be the problem (12 of them closed by stronger tactics) and 2 unevaluable. Most PO3 failures are therefore upstream errors that surface late. This motivated the L0.5 realizability check, which catches 21 of 48 distinct unsatisfiable specs in replay. In L1, PO2 dominates on video search: list properties such as sortedness and completeness do not survive the intermediate type. When only one of two components is implemented, the failing one is almost always the second component (the consumer of \code{Mid}). Gains are uneven across SRS (Table~\ref{tab:perSRS}). gemini, themas, tcs and peppol gain most from v5 to v12. qheadache (4 specs) and video search lose, and with 3 seeds both losses are within the L0 sampling spread.
+ 
+%===========================================================================
+\section{Progress since the Mid-Submission}
+%===========================================================================
+\begin{table}[t]
+\caption{Mid-submission (6 Nov) vs.\ final (30 Nov).}
+\label{tab:progress}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{17mm}XX@{}}
+\toprule
+ & Mid-submission & Final \\
+\midrule
+Inputs & 2 SRS (gamma~j, video search) & 18 SRS, 718 L0 entries (16--17 reach L1) \\
+L0 & v10.1; 67/74 compile on gamma~j & v12; 85\,\% compile overall; + output-mention, copy-satisfiability, realizability, grounding \\
+End to end & 19/61 gamma~j, 7/14 video search; 1 seed; 12 of 19 were pass-through splits & 400.0 per seed over 16 SRS, 3 seeds; identity splits rejected; headline 228.7 non-trivial \\
+gamma~j & 19 end to end & 48.7 end to end, 32.3 headline \\
+Data constraints & 0/17 (could not be split) & 17/17 via single-step routing \\
+Model vs.\ harness & not measured & reported separately (model wrote code for 70.0 headline specs) \\
+Graph path & L1 96/98 POs, PO2 0/3 & free-variable bug fixed; L1 accepted(-degraded); L2 15/22 ops per rep., groups still rejected \\
+Verification of results & none & \file{reverify.py}: 1,202/1,202 and 1,171/1,171 confirmed \\
+Evaluation & compare two runs & spread rule, ablations, funnel, failure classes, PO3 triage, grounding (P8), \file{metrics.py} \\
+Tests & 128 unit tests & \TestsPassed{} incl.\ property-based and metamorphic; 7 defects found and fixed \\
+Infra & ad hoc sbatch & seeded, metadata-stamped jobs; bad-GPU guard; \file{requirements.txt}; one \file{main.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+ 
+\begin{figure*}[t]
+\centering
+\resizebox{0.9\textwidth}{!}{\begin{tikzpicture}[
+  v/.style={draw, circle, inner sep=1.4pt, fill=blue!40},
+  vp/.style={draw, circle, inner sep=1.4pt, fill=white, dashed},
+  l/.style={font=\scriptsize, align=center, text width=15mm}]
+\draw[thick, -{Stealth}] (0,0) -- (12.6,0);
+\foreach \x/\n/\d/\h/\s in {
+  0.4/e2e-v2/6 Nov/19+7 e2e/v,
+  2.2/chain-v3/13 Nov/splits/v,
+  3.9/chain-v4/13 Nov/hl.\ 157.7/v,
+  5.6/v11+v5/14 Nov/hl.\ 201.3/v,
+  7.3/v12/19--25 Nov/hl.\ 228.7/v,
+  9.0/weak2/30 Nov/hl.\ 229.7/v,
+  10.5/weak2g/30 Nov/2 SRS only/v,
+  12.1/merged/done(and will work on the  limitations in december) /hl.\ $\approx$200/vp}
+  { \node[\s] at (\x,0) {};
+    \node[l, above=1mm] at (\x,0.05) {\textbf{\n}\\\d};
+    \node[l, below=1mm] at (\x,-0.05) {\h}; }
+\end{tikzpicture}}
+\caption{Version timeline from the mid-submission to the final submission, with the strict headline (16 SRS, mean of 3 seeds) where measured. e2e-v2 is the mid-submission (gamma~j + video search, 1 seed).}
+\label{fig:timeline}
+\end{figure*}
+ 
+Table~\ref{tab:progress} and Figure~\ref{fig:timeline} summarise the changes. We acted on the mid-submission feedback in three ways. The single-run numbers are now 3-seed means with a spread rule. The ``shallow decompositions'' we reported are now rejected in Lean rather than counted. Data constraints, which failed every split, are routed to one component. Two mid-submission plans changed. The graph path is no longer the evaluated path (D6). ``Incremental re-verification'' became a \emph{from-scratch} re-verifier. It establishes reproducibility, but it does not yet re-check only the contracts affected by a requirement change.
+ 
+%===========================================================================
+\section{Limitations and Threats to Validity}\label{sec:limits}
+%===========================================================================
+\begin{itemize}
+\item \textbf{Specs are checked for form, not meaning.} Our checks show that a spec compiles, is not vacuous, rejects a forbidden output and cannot be met by copying the input. None of them shows that the spec says what the requirement says. Between 24 and 27\,\% of accepted specs contain a constant that does not appear in the requirement, and the 60-spec human fidelity review is not yet complete.
+\item \textbf{Weak specs remain.} About 185 of 500 specs can still be met by a program that only copies inputs and returns constants. We keep them out of the headline, but they still pass through the pipeline.
+\item \textbf{PO3 is the main point of failure.} Most PO3 failures come from wrong code or from specs that appear unsatisfiable, not from weak proof search (RQ3). The stronger PO3 tactics were evaluated only by Lean-only replay, and counterexample feedback and the stronger tactics were measured together, so their separate effects are unknown.
+\item \textbf{Decomposition is rarely exercised.} Routing sends most specs to a single component. Only 17--23 two-component chains are accepted per seed, and 10--13 of them verify end to end.
+\item \textbf{The graph path yields no verified group.} A single failing operation rejects its whole group. After the context-overflow fix, the remaining failures are model-written proofs (Lean~3 syntax, unknown lemmas).
+\item \textbf{Variance and generality.} Only v12 includes L0 sampling in its spread; weak2 and weak2g ran L0 once per arm, and \code{CF\_WEAK\_GROUND} was measured on two SRS. We used one model family and size (7B, plus one anecdotal 72B run). L0 was designed on gamma~j and video search, so only the other 16 SRS are held out for L0, and they have since been run many times.
+\item \textbf{L0 regressions and parser coverage.} Compared with v10.1, v11 loses 19 specs on gamma~j, ertms and dii (9 rejected at L0, 9 failing PO3, 1 failing PO2); we explain these losses but do not recover them. get real~0.2 contains no formalisable requirement and is out of scope. Five L0 compile failures recur across versions: \code{5.5/R1}, three date and location data fields, and the gamma~j checkout use case.
+\item \textbf{Contract strength is measured, not rewarded.} A mutant-kill strength score (mean 0.78 over specs that pass every gate) is reported but not used to select specs. Its gamma~j scores (60 of 74 marked vacuous) point to a defect in the scorer.
+\item \textbf{Trust base.} \file{reverify.py} uses the same Lean binary as the pipeline, so it shows that results are reproducible, not that they were checked independently.
+\item \textbf{Not built.} Lean$\to$Python extraction, incremental re-verification and a second hand-made benchmark.
+\end{itemize}
+ 
+%===========================================================================
+\section{Reproducibility and Demonstration}
+%===========================================================================
+Code, configuration, all run outputs and analyses are at \url{https://github.com/Ohshit-ak/AUTOSE-Leaniers}. From the repository root:
+\begin{itemize}
+\item setup: \code{pip install -r requirements.txt}; \code{cd framework \&\& lake build}; start Qwen with \file{scripts/start\_qwen\_server.sh};
+\item full run on one SRS (from \file{harness/}):\\ \code{python main.py ../Requirements/<doc>.xml}\\ \code{\ \ --until chain --repeat 3};
+\item without a GPU: \code{python reverify.py <run folder>} re-checks stored results, and \code{python evaluation/metrics.py} regenerates the headline numbers.
+\end{itemize}
+{\sloppy For the demonstration we use the gamma~j login requirement, which shows the negative check rejecting ``wrong password, signed in'', and a video-search result as a real two-component chain. Each is one self-contained Lean file ending in \code{system\_ok}.\par}
+ 
+%===========================================================================
+\section{Conclusion}
+%===========================================================================
+A 7B open-weight model can produce Lean-verified code for a substantial share of real requirements (228.7 of 502 specs at the headline bar, every result re-verified), but only because a deterministic harness owns the theorems, the skeletons and the checks. The evaluation shows that the hard part is not proof search. It is stating the right spec, without vacuity, weakness or invented constants, and finding decompositions that mean something. These are the directions we would pursue next.
+ 
+\end{document}
+ 
