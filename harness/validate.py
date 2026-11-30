@@ -681,9 +681,9 @@ def review(code: str, compiled: Optional[bool], entry: dict,
         from spec_checks import spec_strength  # imported here: spec_checks imports this module
         strength = spec_strength(code, entry)
         problems += strength["output_problems"]
-        # Weak (copy-satisfiable) and realizability misses do not change the status: weak specs
-        # still go to L1/L2 and are counted apart ("non-trivial verified"); the realizability
-        # search is incomplete. Both were already fed back once in the L0 loop.
+        if strength.get("unrealizable_inputs"):
+            problems.append("unrealizable `post` for input(s): " + ", ".join(strength["unrealizable_inputs"][:2]))
+        # Weak (copy-satisfiable) specs still go to L1/L2 and are counted apart ("non-trivial verified").
     status = "fail" if problems else "flag" if flags else "pass"
     out = {"status": status, "problems": problems, "flags": flags}
     if strength is not None:

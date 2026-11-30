@@ -21,10 +21,10 @@ from agents.base import generate_verified
 SKELETON = os.getenv("CF_SKELETON", "1") == "1"
 # P1: on a PO3 failure, evaluate the function on small inputs and put a concrete counterexample
 # ("for input X your function returns Y, but post needs Z") in the repair prompt.
-CEX_FEEDBACK = os.getenv("CF_CEX_FEEDBACK", "0") == "1"
+CEX_FEEDBACK = os.getenv("CF_CEX_FEEDBACK", "1") == "1"
 # P1: PO3 proof scripts. 1 = discharge_po3 / discharge_po (chain-v5); 2 = also case splits on
 # the Bool fields of the argument, repeated `split` and `decide` closers.
-PO3_TACTICS = int(os.getenv("CF_PO3_TACTICS", "1"))
+PO3_TACTICS = int(os.getenv("CF_PO3_TACTICS", "2"))
 
 SYSTEM_PROMPT_CODER = """\
 You are a coding agent for ContractForge (Lean 4).
@@ -143,7 +143,7 @@ def diagnose_po3(prefix: str, c: C.Contract, impl: str, unfold: str) -> list:
             rf"(?<![\w.']){re.escape(c.out_var)}(?![\w'])", f"({impl} {i})", part)
         thms.append(f"example : ∀ ({i} : {c.dom}), {c.name}.pre {i} → ({goal}) := by\n"
                     f"  intro {i} hpre\n  (try simp only [{c.name}] at hpre)\n  (try simp only [{unfold}])\n"
-                    f"  first | done | (simp_all; done) | omega | grind | (split <;> simp_all; done)")
+                    f"  first | done | (simp_all; done) | omega | grind | (split <;> simp_all; done) | discharge_po3_list")
     return [p for p, (ok, _) in zip(parts, po.run_theorems(prefix, thms)) if not ok]
 
 
@@ -153,9 +153,35 @@ def po3_proofs(unfold: str, contract=None, fields=None) -> list:
     if PO3_TACTICS < 2:
         return proofs
     head = f"simp only [Contract.Satisfies, {unfold}]; intro x hpre; (try simp only [{unfold}] at hpre ⊢); "
+    fast_close = "(first | done | (simp_all; done) | omega | decide)"
     close = "(first | done | (simp_all; done) | omega | grind | decide)"
-    alts = [head + f"(repeat' split) <;> simp_all <;> {close}"]
-    bools = [f for f, t in ((fields or {}).get(contract.dom, {}) if contract else {}).items() if t.strip() == "Bool"]
+    # Fast tactics (no `grind`) first so `grind` cannot time out before list/struct rules run.
+    alts = [head + f"(repeat' split) <;> simp_all <;> {fast_close}",
+            head + "discharge_po3_list"]
+    dom_fields = (fields or {}).get(contract.dom, {}) if contract else {}
+    bools = [f for f, t in dom_fields.items() if t.strip() == "Bool"]
+    for f in bools[:3]:
+        alts.append(head + f"cases hb : x.{f} <;> simp_all <;> (repeat' split) <;> simp_all <;> {fast_close}")
+    if len(bools) >= 2:
+        alts.append(head + " <;> ".join(f"cases hb{k} : x.{f}" for k, f in enumerate(bools[:3]))
+                    + f" <;> simp_all <;> {fast_close}")
+    opts = [f for f, t in dom_fields.items() if t.strip().startswith("Option ")]
+    for f in opts[:2]:
+        alts.append(head + f"cases ho : x.{f} <;> simp_all [Option.isNone_iff_eq_none, "
+                    f"Option.isSome_iff_ne_none, Option.getD_some, Option.getD_none] "
+                    f"<;> (repeat' split) <;> simp_all <;> {fast_close}")
+    single_structs = [(s, next(iter(fmap))) for s, fmap in (fields or {}).items()
+                      if len(fmap) == 1 and re.fullmatch(r"[A-Za-z_][\w']*", s)]
+    if single_structs:
+        ext_haves = "; ".join(
+            f"(try have hexts_{k} : ∀ a b : {s}, a = b ↔ a.{fld} = b.{fld} := fun ⟨_⟩ ⟨_⟩ => by simp)"
+            for k, (s, fld) in enumerate(single_structs))
+        ext_names = ", ".join(f"hexts_{k}" for k in range(len(single_structs)))
+        alts.append(head + ext_haves
+                    + f"; (try simp only [ne_eq, {ext_names}, decide_eq_true_eq, "
+                    f"← and_assoc, not_and_self_iff, false_and]); discharge_po3_list")
+    # `grind` fallbacks last.
+    alts.append(head + f"(repeat' split) <;> simp_all <;> {close}")
     for f in bools[:3]:
         alts.append(head + f"cases hb : x.{f} <;> simp_all <;> (repeat' split) <;> simp_all <;> {close}")
     if len(bools) >= 2:
@@ -241,6 +267,9 @@ def run_coder(contract_name: str, locked_code: str, model: str) -> dict:
         if state.get("bad"):
             text += ("\n\nEvery previous attempt failed on: " + "; ".join(f"`{c}`" for c in state["bad"][:3])
                      + ". " + " ".join(S.action_for(c, contract, fields) + "." for c in state["bad"][:3]))
+        cex_list = [c for c in state.get("cex", []) if c]
+        if cex_list:
+            text += "\n\nCounterexample (evaluated by Lean): " + cex_list[-1]
         return text.strip() or None
 
     # Nothing left to fill: the harness's own implementation (correct by construction for the

@@ -1,0 +1,54 @@
+# Re-verification report
+
+| setup | value |
+|---|---|
+| Lean | Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release) |
+| framework fingerprint | `12206ab9a4d4b124` |
+| git commit of this checkout | `78c477e` |
+| date | 2026-11-29 15:23:50 |
+
+## runs/2005 - phin/qwen-chain-v5/rep1
+
+L0 run: `runs/2005 - phin/qwen-v11/rep1` · stored run commit: `ed18e9b` · harness: `chain-v5`
+
+| status | specs |
+|---|---|
+| confirmed | 25 |
+| regression | 0 |
+| unexpected-pass | 0 |
+| still-failing | 0 |
+| not-claimed | 9 |
+| missing-file | 0 |
+
+Of 25 specs with a `system_ok` claim, **25** are confirmed and **0** are regressions.
+
+## runs/2005 - phin/qwen-chain-v5/rep2
+
+L0 run: `runs/2005 - phin/qwen-v11/rep1` · stored run commit: `ed18e9b` · harness: `chain-v5`
+
+| status | specs |
+|---|---|
+| confirmed | 24 |
+| regression | 0 |
+| unexpected-pass | 0 |
+| still-failing | 0 |
+| not-claimed | 10 |
+| missing-file | 0 |
+
+Of 24 specs with a `system_ok` claim, **24** are confirmed and **0** are regressions.
+
+## runs/2005 - phin/qwen-chain-v5/rep3
+
+L0 run: `runs/2005 - phin/qwen-v11/rep1` · stored run commit: `ed18e9b` · harness: `chain-v5`
+
+| status | specs |
+|---|---|
+| confirmed | 25 |
+| regression | 0 |
+| unexpected-pass | 0 |
+| still-failing | 0 |
+| not-claimed | 9 |
+| missing-file | 0 |
+
+Of 25 specs with a `system_ok` claim, **25** are confirmed and **0** are regressions.
+
