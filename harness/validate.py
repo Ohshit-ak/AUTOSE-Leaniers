@@ -654,6 +654,7 @@ def hard_checks(entry: dict):
         problems += check_parser_facts(code, entry)[0]
         problems += check_vacuity(code, entry, detail=True)[0]
         return problems or spec_level(code)
+    validate.spec_level = spec_level   # run_spec reads the weak-round state (CF_WEAK_GROUND)
     return validate
 
 

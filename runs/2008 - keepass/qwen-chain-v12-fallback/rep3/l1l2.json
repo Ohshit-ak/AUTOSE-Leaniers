@@ -1,0 +1,1078 @@
+[
+  {
+    "id": "2.5/I4",
+    "kind": "requirement",
+    "requirement_text": "When the KeePass is active, all passwords are stored encrypted in process memory so in order for them to be completely safe the ARC4 encryption algorithm is used, using a random 12 bytes long key.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ encryptedPasswords := x.passwords, key := x.key }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { encryptedPasswords := List.map (fun p => p) x.passwords,\n    key := x.key }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "key"
+          ],
+          "model": [
+            "encryptedPasswords"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 10.0
+  },
+  {
+    "id": "3.1.3/R1",
+    "kind": "requirement",
+    "requirement_text": "REQ-1: KeePass must be downloaded and installed",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { installationSuccessful := decide ((x.downloadUrl = \"https://keepass.info/download.php\" ∧\n     x.installationPath ≠ \"\")) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "installationSuccessful"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "3.3.1/S2",
+    "kind": "requirement",
+    "requirement_text": "But when it is time for the database to close or during his working on the database, he can save the changes made.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ databaseOpen := x.databaseOpen, changesSaved := x.changesSaved }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `UpdateDatabaseContract` is an identity: its `post` only copies `Input` fields, so `FinalizeChangesContract` does all the work of `Spec`. The first component must compute a result that is different for different inputs: give `Mid` a field for it and state it in the `post` of `UpdateDatabaseContract` in terms of `i`. A field that is always the same (`m.ok = true`) does not count.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  changesSaved : Bool\n  databaseOpen : Bool\n  deriving DecidableEq, Repr\n\ndef UpdateDatabaseContract : Contract Input Mid where\n  pre  := fun i => i.databaseOpen = true\n  post := fun i m => (m.changesSaved = i.changesSaved) ∧ m.databaseOpen = i.databaseOpen\n\ndef FinalizeChangesContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.databaseOpen = m.databaseOpen ∧\n                     o.changesSaved = m.changesSaved ∨\n                     (m.databaseOpen = true ∧ o.databaseOpen = true)\n\n"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { databaseOpen := x.databaseOpen,\n    changesSaved := x.changesSaved ∨ (x.databaseOpen = true ∧ x.databaseOpen = true) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "databaseOpen"
+          ],
+          "model": [
+            "changesSaved"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 12.1
+  },
+  {
+    "id": "3.4.1/S4",
+    "kind": "requirement",
+    "requirement_text": "More specifically fields that can be selected for printing are: Backup entries, which contain entries in the back up group, password groups, group tree, title, username, password, URL, notes, creation time, last access, last modification, expires, icon, UUID and attachment.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.selectedEntries ≠ []`. Change the function so that they hold (the contract is locked). What to do: (1) change `selectedEntries` so that `o.selectedEntries ≠ []` holds. Counterexample (evaluated by Lean): for input `{ entries := [] }` your function `SpecImpl` returns `{ selectedEntries := [] }`, which `Spec.post` rejects; false for this input: `o.selectedEntries ≠ []`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "syntax",
+          "names",
+          "syntax",
+          "syntax",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { selectedEntries := (x.entries.filter (fun e => decide (e ∈ x.entries ∧\n                      (e.passwordGroup ≠ \"\" ∨ e.groupTree ≠ \"\" ∨ e.title ≠ \"\" ∨ e.username ≠ \"\" ∨\n                       e.password ≠ \"\" ∨ e.url ≠ \"\" ∨ e.notes ≠ \"\" ∨\n                       0 < e.creationTime ∨ 0 < e.lastAccess ∨ 0 < e.lastModification ∨\n                       0 < e.expires ∨ e.icon ≠ \"\" ∨ e.uuid ≠ \"\" ∨ e.attachment.isSome)))).take x.entries.length }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ entries := [] }` your function `SpecImpl` returns `{ selectedEntries := [] }`, which `Spec.post` rejects; false for this input: `o.selectedEntries ≠ []`.",
+          "for input `{ entries := [] }` your function `SpecImpl` returns `{ selectedEntries := [] }`, which `Spec.post` rejects; false for this input: `o.selectedEntries ≠ []`."
+        ],
+        "cex_found": 2,
+        "cex_tried": 2
+      }
+    ],
+    "seconds": 67.4
+  },
+  {
+    "id": "3.6.3/R7",
+    "kind": "requirement",
+    "requirement_text": "A name is required in order for the new group/subgroup to be created",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ created := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { created := decide (x.name ≠ \"\") }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "created"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "3.6.3/R8",
+    "kind": "requirement",
+    "requirement_text": "A subgroup cannot be created when no group is selected",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { created := decide (¬ (x.selectedGroup.isNone)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "created"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.0
+  },
+  {
+    "id": "3.8.1/S1",
+    "kind": "requirement",
+    "requirement_text": "When a user wants to delete an existing group/subgroup he can do this by selecting Delete group/subgroup from the edit menu.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { groups := x.groups.filter (fun g => g.name ≠ x.selected),\n    succeeded := decide (∃ g ∈ x.groups, g.name = x.selected) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "groups",
+            "succeeded"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.4
+  },
+  {
+    "id": "3.9.1/S3",
+    "kind": "requirement",
+    "requirement_text": "After that a menu of options to choose from appears and the user can select to search for: title, user name, password, URL, notes, group name.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "chain",
+      "attempts": 1,
+      "contracts": [
+        "ComputeFoundContract",
+        "ProcessResultsContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 5,
+        "of": 6,
+        "first_result_depends_on_input": true
+      },
+      "error": "",
+      "error_class": null,
+      "stages": [
+        "ok"
+      ],
+      "code": "structure Mid where\n  found : List String\n  deriving DecidableEq, Repr\n\ndef ComputeFoundContract : Contract Input Mid where\n  pre  := fun _ => True\n  post := fun i m => ∀ r ∈ m.found, ∃ f ∈ [i.title, i.username, i.password, i.url, i.notes, i.groupName],\n                      f.isSome ∧ r = f.getD \"\"\n\ndef ProcessResultsContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.message = \"No results were found.\" ↔ o.results = []) ∧\n                     (∀ r ∈ o.results, r ∈ m.found)\n\ntheorem po1 : Contract.Compatible ComputeFoundContract ProcessResultsContract := by\n  discharge_po1 [ComputeFoundContract, ProcessResultsContract, Spec]\n\ntheorem po2 : Contract.Refines (ComputeFoundContract.seq ProcessResultsContract) Spec := by\n  discharge_po2 [ComputeFoundContract, ProcessResultsContract, Spec]"
+    },
+    "l2": [
+      {
+        "contract": "ComputeFoundContract",
+        "success": false,
+        "attempts": 5,
+        "error": "<generated>:51:22: error(lean.invalidField): Invalid field `getD?`: The environment does not contain `Option.getD?`, so it is not possible to project the field `getD?` from an expression\n  x.title\nof type `Option String`\n<generated>:51:40: error(lean.invalidField): Invalid field `getD?`: The environment does not contain `Option.getD?`, so it is not possible to project the field `getD?` from an expression\n  x.username\nof type `Option String`\n<generated>:51:58: error(lean.invalidField): Invalid field `getD?`: The environment does not contain `Option.getD?`, so it is not possible to project the field `getD?` from an expression\n  x.password\nof type `Option String`\n<generated>:51:71: error(lean.invalidField): Invalid field `getD?`: The environment does not contain `Option.getD?`, so it is not possible to project the field `getD?` from an expression\n  x.url\nof type `Option String`\n<generated>:51:86: error(lean.invalidField): Invalid field `getD?`: The environment does not contain `Option.getD?`, so it is not possible to project the field `getD?` from an expression\n  x.notes\nof type `Option String`\n<generated>:51:105: error(lean.invalidField): Invalid field `getD?`: The environment does not contain `Option.getD?`, so it is not possible to project the field `getD?` from an expression\n  x.groupName\nof type `Option String`\n",
+        "error_class": "unknown-field",
+        "stages": [
+          "names",
+          "names",
+          "types",
+          "names",
+          "names",
+          "returned"
+        ],
+        "code": "def ComputeFoundContractImpl (x : Input) : Mid :=\n  { found := [x.title.getD?, x.username.getD?, x.password.getD?, x.url.getD?, x.notes.getD?, x.groupName.getD?] }",
+        "harness_only": false
+      },
+      {
+        "contract": "ProcessResultsContract",
+        "success": true,
+        "attempts": 2,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "names",
+          "ok"
+        ],
+        "code": "def ProcessResultsContractImpl (x : Mid) : Output :=\n  { results := x.found.filter (fun r => decide (r ∈ x.found)),\n    message := if (x.found.filter (fun r => decide (r ∈ x.found))).isEmpty then \"No results were found.\" else \"\" }\n\ntheorem ProcessResultsContractImpl_ok : ProcessResultsContract.Satisfies ProcessResultsContractImpl := by\n  discharge_po3 [ProcessResultsContract, ProcessResultsContractImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "results"
+          ],
+          "model": [
+            "message"
+          ]
+        }
+      }
+    ],
+    "seconds": 31.0
+  },
+  {
+    "id": "3.10.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The user can add a new entry on the database by clicking add entry on the main menu.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ added := true, description := x.description }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { added := true,\n    description := x.description }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "added",
+            "description"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "3.10.1/S4",
+    "kind": "requirement",
+    "requirement_text": "He can fill in fields like: group where the entry will be added, title, user name, password, repeat password, URL, notes, expiration date and attachment file.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { success := x.password = x.repeatPassword,\n    message := if x.password = x.repeatPassword then \"Entry added successfully.\" else \"Passwords do not match.\",\n    group := x.group,\n    title := x.title,\n    username := x.username,\n    url := x.url,\n    notes := x.notes,\n    expirationDate := x.expirationDate,\n    attachmentFile := x.attachmentFile }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "success",
+            "message",
+            "group",
+            "title",
+            "username",
+            "url",
+            "notes",
+            "expirationDate",
+            "attachmentFile"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 12.5
+  },
+  {
+    "id": "3.10.1/S6",
+    "kind": "requirement",
+    "requirement_text": "In fact an entry can be added with no fields at all.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { added := decide (x.fields ≠ []) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "added"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "3.11.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The user can modify the context of an entry he already has added.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { entries := x.entries.map (fun e => if e.index = x.index then { e with context := x.newContext } else e) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "entries"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.1
+  },
+  {
+    "id": "3.11.1/S2",
+    "kind": "requirement",
+    "requirement_text": "This can be done by selecting view/edit entry.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ updatedDescription := x.description }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { updatedDescription := x.description }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "updatedDescription"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.7
+  },
+  {
+    "id": "3.11.1/S5",
+    "kind": "requirement",
+    "requirement_text": "Then the user can change the group, title, user name, password, URL, notes, expiration date and attachment file.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ group := x.group, title := x.title, username := x.username, password := x.password, url := x.url, notes := x.notes, expiration := x.expiration, attachment := x.attachment }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { group := x.group,\n    title := x.title,\n    username := x.username,\n    password := x.password,\n    url := x.url,\n    notes := x.notes,\n    expiration := x.expiration,\n    attachment := x.attachment }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "group",
+            "title",
+            "username",
+            "password",
+            "url",
+            "notes",
+            "expiration",
+            "attachment"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.3
+  },
+  {
+    "id": "3.11.3/R15",
+    "kind": "requirement",
+    "requirement_text": "ìWhen the password field is changed the repeat password field must be Changed and be identical with password field",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ password := x.repeatPassword, repeatPassword := x.repeatPassword }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `CheckPasswordsContract` is an identity: its `post` only copies `Input` fields, so `VerifyRepeatPasswordContract` does all the work of `Spec`. The first component must compute a result that is different for different inputs: give `Mid` a field for it and state it in the `post` of `CheckPasswordsContract` in terms of `i`. A field that is always the same (`m.ok = true`) does not count.; `VerifyRepeatPasswordContract` is an identity: its `post` only copies `Mid` fields to `Output`, so `CheckPasswordsContract` does all the work of `Spec`. Leave part of the work to `VerifyRepeatPasswordContract`: `CheckPasswordsContract` states an intermediate result in `Mid`, and `VerifyRepeatPasswordContract` states `o` in terms of it.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  password  : String\n  deriving DecidableEq, Repr\n\ndef CheckPasswordsContract : Contract Input Mid where\n  pre  := fun i => True\n  post := fun i m => m.password = i.repeatPassword ∧ m.password = i.password\n\ndef VerifyRepeatPasswordContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.repeatPassword = m.password ∧ o.password = m.password"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { password := x.repeatPassword,\n    repeatPassword := x.repeatPassword }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "repeatPassword"
+          ],
+          "model": [
+            "password"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 9.6
+  },
+  {
+    "id": "3.12.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The user can create an exact copy of an entry.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": true,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "<generated>:32:15: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  HAppend (List Entry) (List (x.entries ≠ [] → Entry)) ?m.6\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n",
+        "error_class": "type-error",
+        "stages": [
+          "types",
+          "types",
+          "names",
+          "names",
+          "names",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { entries := x.entries ++ [x.entries.head] }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 13.6
+  },
+  {
+    "id": "3.13.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The user can delete an existing entry by selecting it and then by clicking delete entry.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.entries.Nodup`; `o.entries.length = i.entries.length - 1`. Change the function so that they hold (the contract is locked). What to do: (1) change `entries` so that `o.entries.Nodup` holds. (2) compute `entries` from the input (count / compare / arithmetic) so that `o.entries.length = x.entries.length - 1` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ entries := [{ id := 0, name := \"\" }], selected := some 2 }` your function `SpecImpl` returns `{ entries := [{ id := 0, name := \"\" }], deleted := false }`, but `Spec.post` needs e.g. `{ entries := [], deleted := false }` (change `entries`); false for this input: `o.entries.length = i.entries.length - 1`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { entries := x.entries.filter (fun e => e.id ≠ x.selected.getD 0),\n    deleted := decide (∃ e ∈ x.entries, e.id = x.selected.getD 0) }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ entries := [{ id := 0, name := \"\" }], selected := some 2 }` your function `SpecImpl` returns `{ entries := [{ id := 0, name := \"\" }], deleted := false }`, but `Spec.post` needs e.g. `{ entries := [], deleted := false }` (change `entries`); false for this input: `o.entries.length = i.entries.length - 1`.",
+          "for input `{ entries := [{ id := 0, name := \"\" }], selected := some 2 }` your function `SpecImpl` returns `{ entries := [{ id := 0, name := \"\" }], deleted := false }`, but `Spec.post` needs e.g. `{ entries := [], deleted := false }` (change `entries`); false for this input: `o.entries.length = i.entries.length - 1`.",
+          "for input `{ entries := [{ id := 0, name := \"\" }], selected := some 2 }` your function `SpecImpl` returns `{ entries := [{ id := 0, name := \"\" }], deleted := false }`, but `Spec.post` needs e.g. `{ entries := [], deleted := false }` (change `entries`); false for this input: `o.entries.length = i.entries.length - 1`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 58.4
+  },
+  {
+    "id": "3.13.3/S1",
+    "kind": "requirement",
+    "requirement_text": "REQ-17: An entry must be selected to be deleted",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { deleted := true,\n    entries := x.entries.filter (fun e => e.id ≠ x.selected.getD 0),\n    selected := none }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "deleted",
+            "entries",
+            "selected"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.4
+  },
+  {
+    "id": "3.14.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The user can select between a number of translations that are available at KeePass website.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ selectedLanguage := x.selectedLanguage, availableLanguages := x.availableLanguages }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { selectedLanguage := x.selectedLanguage,\n    availableLanguages := x.availableLanguages }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "selectedLanguage",
+            "availableLanguages"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "3.18.2/R30",
+    "kind": "requirement",
+    "requirement_text": "REQ-30: File formats only specify a low-level layout of stored data",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ format := x.format }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { format := x.format }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "format"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.5
+  },
+  {
+    "id": "3.19.2/R31",
+    "kind": "requirement",
+    "requirement_text": "Global hot key cannot be changed",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ globalHotKey := x.globalHotKey }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { globalHotKey := x.globalHotKey }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "globalHotKey"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  }
+]

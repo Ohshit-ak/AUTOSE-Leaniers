@@ -1,0 +1,2021 @@
+{
+  "source": {
+    "file": "2005 - microcare.xml",
+    "sha256": "e4319634e40533862fa9c326941d5065ac0b046a88a02f48e6e06a2ec01c491c"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v11-weak2",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 42,
+    "repetition": 1,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "74e1eea",
+    "git_dirty": false,
+    "switches": {
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 34,
+    "compiles": 28,
+    "rejects_bad_example": 16,
+    "checked": 26,
+    "failed": 8,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "2.1.1/I1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The VMU will create the vouchers and sell it to clients through distributors",
+      "text_predicate": "Requirement 2.1.1/I1 (Overall Description > System Perspective > Outline of entire system):\nThe VMU will create the vouchers and sell it to clients through distributors",
+      "lean_predicate": "structure Input where\n  vouchersCreated : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  vouchersSold    : Nat\n  distributors    : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => 0 < i.vouchersCreated\n  post := fun i o => o.vouchersSold = i.vouchersCreated ∧\n                     o.distributors.Nodup ∧\n                     o.distributors.length > 0\n\nexample : Spec.pre { vouchersCreated := 10 } ∧\n          Spec.post { vouchersCreated := 10 }\n                    { vouchersSold := 10, distributors := [\"D1\", \"D2\", \"D3\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { vouchersCreated := 100 } ∧ ¬ Spec.post { vouchersCreated := 100 } { vouchersSold := 100, distributors := #[] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { vouchersCreated := 100 } ∧ ¬ Spec.post { vouchersCreated := 100 } { vouchersSold := 100, distributors := #[] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that vouchers must be sold to clients through distributors, so an empty list of distributors is forbidden.",
+          "outcome": "not usable: Type mismatch\n  #[]\nhas type\n  Array ?m.8\nbut is expected to have type\n  List String"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 12.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.1.1/I9",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The filed office will validate the claim form manually and through system,",
+      "text_predicate": "Requirement 2.1.1/I9 (Overall Description > System Perspective > Outline of entire system):\nThe filed office will validate the claim form manually and through system,",
+      "lean_predicate": "structure ClaimForm where\n  formNumber : String\n  patientName : String\n  amount : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  formNumber : String\n  patientName : String\n  amount : Nat\n  isValid : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  isValid : Bool\n  message : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.formNumber ≠ \"\" ∧ i.patientName ≠ \"\" ∧ 0 < i.amount\n  post := fun i o => (o.isValid = true ↔ i.isValid) ∧\n                     (o.message = \"Claim form is valid.\" ↔ o.isValid = true) ∧\n                     (o.message = \"Claim form is invalid.\" ↔ o.isValid = false)\n\nexample : Spec.pre { formNumber := \"F12345\", patientName := \"John Doe\", amount := 500, isValid := true } ∧\n          Spec.post { formNumber := \"F12345\", patientName := \"John Doe\", amount := 500, isValid := true }\n                    { isValid := true, message := \"Claim form is valid.\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { formNumber := \"12345\", patientName := \"John Doe\", amount := 100, isValid := false } ∧ ¬ Spec.post { formNumber := \"12345\", patientName := \"John Doe\", amount := 100, isValid := false } { isValid := true, message := \"Claim form is valid.\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { formNumber := \"12345\", patientName := \"John Doe\", amount := 100, isValid := false } ∧ ¬ Spec.post { formNumber := \"12345\", patientName := \"John Doe\", amount := 100, isValid := false } { isValid := true, message := \"Claim form is valid.\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the field office will validate the claim form manually and through the system. A buggy system might return that the form is valid when it is not, which the requirement does not allow.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 13.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.1.1/I11",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The quarantined forms will be sent back to the VSP for verification, if the VSP returns the claim with satisfactory details, the claims will be entered on to the system, in the following month's batch.",
+      "text_predicate": "Requirement 2.1.1/I11 (Overall Description > System Perspective > Outline of entire system):\nThe quarantined forms will be sent back to the VSP for verification, if the VSP returns the claim with satisfactory details, the claims will be entered on to the system, in the following month's batch.",
+      "lean_predicate": "structure Input where\n  claims : List String\n  month   : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  claims : List String\n  month   : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.month < 12\n  post := fun i o => (o.month = i.month + 1 ∧ o.claims = i.claims) ↔\n                     (∃ m, m.satisfactoryDetails i.claims)\n\nexample : Spec.pre { claims := [\"claim1\", \"claim2\"], month := 10 } ∧\n          Spec.post { claims := [\"claim1\", \"claim2\"], month := 10 }\n                    { claims := [\"claim1\", \"claim2\"], month := 11 } := by\n  unfold Spec; decide\n\ndef m.satisfactoryDetails (claims : List String) : Bool :=\n  -- IMPL: VSP verification logic\n  true",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 40.9,
+      "error": "<generated>:17:27: error(lean.invalidField): Invalid field notation: Type of\n  m\nis not known; cannot resolve field `satisfactoryDetails`\n<generated>:19:0: warning: declaration uses `sorry`\n<generated>:24:27: warning: unused variable `claims`\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.1.1/I12",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Based on the payment terms agreed by VSP, the field office will generate BiMonth or Monthly financial and medical report and send it to MSIU Admin team to arrange the payments for the VSP.",
+      "text_predicate": "Requirement 2.1.1/I12 (Overall Description > System Perspective > Outline of entire system):\nBased on the payment terms agreed by VSP, the field office will generate BiMonth or Monthly financial and medical report and send it to MSIU Admin team to arrange the payments for the VSP.",
+      "lean_predicate": "structure Input where\n  reportType : String\n  financialData : List String\n  medicalData : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sentToMSIU : Bool\n  reportType : String\n  financialData : List String\n  medicalData : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.reportType = \"BiMonth\" ∨ i.reportType = \"Monthly\"\n  post := fun i o => o.sentToMSIU = true ∧\n                     o.reportType = i.reportType ∧\n                     o.financialData = i.financialData ∧\n                     o.medicalData = i.medicalData\n\nexample : Spec.pre { reportType := \"Monthly\", financialData := [\"1000\", \"2000\"], medicalData := [\"3000\", \"4000\"] } ∧\n          Spec.post { reportType := \"Monthly\", financialData := [\"1000\", \"2000\"], medicalData := [\"3000\", \"4000\"] }\n                    { sentToMSIU := true, reportType := \"Monthly\", financialData := [\"1000\", \"2000\"], medicalData := [\"3000\", \"4000\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { reportType := \"BiMonth\", financialData := [\"data1\", \"data2\"], medicalData := [\"data3\", \"data4\"] } ∧ ¬ Spec.post { reportType := \"BiMonth\", financialData := [\"data1\", \"data2\"], medicalData := [\"data3\", \"data4\"] } { sentToMSIU := false, reportType := \"BiMonth\", financialData := [\"data1\", \"data2\"], medicalData := [\"data3\", \"data4\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { reportType := \"BiMonth\", financialData := [\"data1\", \"data2\"], medicalData := [\"data3\", \"data4\"] } ∧ ¬ Spec.post { reportType := \"BiMonth\", financialData := [\"data1\", \"data2\"], medicalData := [\"data3\", \"data4\"] } { sentToMSIU := false, reportType := \"BiMonth\", financialData := [\"data1\", \"data2\"], medicalData := [\"data3\", \"data4\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the field office will send the report to MSIU Admin team to arrange payments, so a wrong output would be not sending the report.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 54.2,
+      "error": "L0.5: `post` is too weak. This implementation copies input fields and returns fixed values: `{ sentToMSIU := true, reportType := i.reportType, financialData := i.financialData, medicalData := i.medicalData }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"Based on the payment terms agreed by VSP, the field office will generate BiMonth or Monthly financial and medical report and send it to MSIU Admin team to arrange the payments for the VSP\". State how `o.sentToMSIU`, `o.reportType`, `o.financialData`, `o.medicalData` depend on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ sentToMSIU := true, reportType := x.reportType, financialData := x.financialData, medicalData := x.medicalData }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.1.1/I13",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "To understand the satisfaction of client the MSIU Admin team will get client feedback from some of the clients and send those documents to field office to enter those into database.",
+      "text_predicate": "Requirement 2.1.1/I13 (Overall Description > System Perspective > Outline of entire system):\nTo understand the satisfaction of client the MSIU Admin team will get client feedback from some of the clients and send those documents to field office to enter those into database.",
+      "lean_predicate": "structure ClientFeedback where\n  clientName : String\n  feedback   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  clients     : List ClientFeedback\n  clientCount : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  fieldOfficeReports : List ClientFeedback\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => 0 < i.clientCount\n  post := fun i o => o.fieldOfficeReports.Nodup ∧\n                     o.fieldOfficeReports.length = i.clientCount ∧\n                     ∀ f ∈ o.fieldOfficeReports, ∃ c ∈ i.clients, c.clientName = f.clientName ∧ c.feedback = f.feedback\n\nexample : Spec.pre { clients := [{ clientName := \"Client1\", feedback := \"Good\" },\n                                  { clientName := \"Client2\", feedback := \"Great\" }],\n                     clientCount := 2 } ∧\n          Spec.post { clients := [{ clientName := \"Client1\", feedback := \"Good\" },\n                                   { clientName := \"Client2\", feedback := \"Great\" }],\n                      clientCount := 2 }\n                    { fieldOfficeReports := [{ clientName := \"Client1\", feedback := \"Good\" },\n                                             { clientName := \"Client2\", feedback := \"Great\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { clients := [{ clientName := \"Alice\", feedback := \"Great service!\" }, { clientName := \"Bob\", feedback := \"Good job!\" }], clientCount := 2 } ∧ ¬ Spec.post { clients := [{ clientName := \"Alice\", feedback := \"Great service!\" }, { clientName := \"Bob\", feedback := \"Good job!\" }], clientCount := 2 } { fieldOfficeReports := [{ clientName := \"Alice\", feedback := \"Great service!\" }, { clientName := \"Alice\", feedback := \"Great service!\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { clients := [{ clientName := \"Alice\", feedback := \"Great service!\" }, { clientName := \"Bob\", feedback := \"Good job!\" }], clientCount := 2 } ∧ ¬ Spec.post { clients := [{ clientName := \"Alice\", feedback := \"Great service!\" }, { clientName := \"Bob\", feedback := \"Good job!\" }], clientCount := 2 } { fieldOfficeReports := [{ clientName := \"Alice\", feedback := \"Great service!\" }, { clientName := \"Alice\", feedback := \"Great service!\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids sending duplicate client feedback, but the output does not ensure uniqueness.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 29.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "1./S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The created unique numbers are then printed out in the form of bar-codes, which will complement (or stuck on the voucher) the voucher.",
+      "text_predicate": "Requirement 1./S2 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Voucher Creation / Preparation):\nThe created unique numbers are then printed out in the form of bar-codes, which will complement (or stuck on the voucher) the voucher.",
+      "lean_predicate": "structure Voucher where\n  number : Nat\n  barcode : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  numbers : List Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  barcodes : List Voucher\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.numbers.Nodup\n  post := fun i o => o.barcodes.length = i.numbers.length ∧\n                     ∀ n ∈ i.numbers, ∃ v ∈ o.barcodes, v.number = n ∧\n                     v.barcode ≠ \"\"\n\nexample : Spec.pre { numbers := [12345, 67890] } ∧\n          Spec.post { numbers := [12345, 67890] }\n                    { barcodes := [{ number := 12345, barcode := \"12345\" },\n                                   { number := 67890, barcode := \"67890\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { numbers := [1, 2, 3] } ∧ ¬ Spec.post { numbers := [1, 2, 3] } { barcodes := [{ number := 1, barcode := \"\" }, { number := 2, barcode := \"123\" }, { number := 3, barcode := \"456\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { numbers := [1, 2, 3] } ∧ ¬ Spec.post { numbers := [1, 2, 3] } { barcodes := [{ number := 1, barcode := \"\" }, { number := 2, barcode := \"123\" }, { number := 3, barcode := \"456\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that each unique number must be complemented by a barcode, which is a non-empty string. The buggy system fails to ensure this.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 11.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "1./I7",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Additionally the provision for validity date check for the period of vouchers to be used in the program is provided. This validity date can be amended or altered at the system level ONLY by the authorized user",
+      "text_predicate": "Requirement 1./I7 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Voucher Creation / Preparation):\nAdditionally the provision for validity date check for the period of vouchers to be used in the program is provided. This validity date can be amended or altered at the system level ONLY by the authorized user",
+      "lean_predicate": "structure Input where\n  voucherId : Nat\n  validityDate : String\n  isAuthorized : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  voucherId : Nat\n  validityDate : String\n  isAuthorized : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.isAuthorized\n  post := fun i o => o.voucherId = i.voucherId ∧\n                     o.validityDate = i.validityDate ∧\n                     o.isAuthorized = i.isAuthorized\n\nexample : Spec.pre { voucherId := 1, validityDate := \"2023-12-31\", isAuthorized := true } ∧\n          Spec.post { voucherId := 1, validityDate := \"2023-12-31\", isAuthorized := true }\n                    { voucherId := 1, validityDate := \"2023-12-31\", isAuthorized := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { voucherId := 1, validityDate := \"2023-10-01\", isAuthorized := false } ∧ ¬ Spec.post { voucherId := 1, validityDate := \"2023-10-01\", isAuthorized := false } { voucherId := 1, validityDate := \"2023-11-01\", isAuthorized := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { voucherId := 1, validityDate := \"2023-10-01\", isAuthorized := false } ∧ ¬ Spec.post { voucherId := 1, validityDate := \"2023-10-01\", isAuthorized := false } { voucherId := 1, validityDate := \"2023-11-01\", isAuthorized := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the validity date can only be amended by an authorized user, but the output shows an unauthorized user changing the validity date.",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 46.4,
+      "error": "L0.5: `post` is too weak. This implementation only copies the input: `{ voucherId := i.voucherId, validityDate := i.validityDate, isAuthorized := i.isAuthorized }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"Additionally the provision for validity date check for the period of vouchers to be used in the program is provided. This validity date can be amended or altered at the system level ONLY by the authorized user\". State how `o.voucherId`, `o.validityDate`, `o.isAuthorized` depend on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ voucherId := x.voucherId, validityDate := x.validityDate, isAuthorized := x.isAuthorized }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "1./I11",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Each voucher slip should contain the bar code of the Voucher with two identifications one for the client and the other for the partner.",
+      "text_predicate": "Requirement 1./I11 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Voucher Creation / Preparation):\nEach voucher slip should contain the bar code of the Voucher with two identifications one for the client and the other for the partner.",
+      "lean_predicate": "structure Voucher where\n  barcode : String\n  clientID : String\n  partnerID : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  barcode : String\n  clientID : String\n  partnerID : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  voucher : Voucher\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.barcode ≠ \"\" ∧ i.clientID ≠ \"\" ∧ i.partnerID ≠ \"\"\n  post := fun i o => o.voucher = { barcode := i.barcode, clientID := i.clientID, partnerID := i.partnerID }\n\nexample : Spec.pre { barcode := \"1234567890\", clientID := \"C001\", partnerID := \"P001\" } ∧\n          Spec.post { barcode := \"1234567890\", clientID := \"C001\", partnerID := \"P001\" }\n                    { voucher := { barcode := \"1234567890\", clientID := \"C001\", partnerID := \"P001\" } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { barcode := \"1234567890\", clientID := \"CID123\", partnerID := \"PID456\" } ∧ ¬ Spec.post { barcode := \"1234567890\", clientID := \"CID123\", partnerID := \"PID456\" } { voucher := { barcode := \"1234567890\", clientID := \"\", partnerID := \"\" } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { barcode := \"1234567890\", clientID := \"CID123\", partnerID := \"PID456\" } ∧ ¬ Spec.post { barcode := \"1234567890\", clientID := \"CID123\", partnerID := \"PID456\" } { voucher := { barcode := \"1234567890\", clientID := \"\", partnerID := \"\" } } := by\n  unfold Spec; decide",
+          "why": "The requirement states that each voucher slip should contain two identifications, one for the client and the other for the partner. A buggy system might return a voucher without either identification.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 10.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/I1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The voucher will be created ONLY by the authorized person.",
+      "text_predicate": "Requirement Design Constraints/I1 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Voucher Creation / Preparation):\nThe voucher will be created ONLY by the authorized person.",
+      "lean_predicate": "structure Input where\n  creator : String\n  authorizedPerson : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  created : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.creator = i.authorizedPerson\n  post := fun i o => o.created = true ↔ i.creator = i.authorizedPerson\n\nexample : Spec.pre { creator := \"Alice\", authorizedPerson := \"Alice\" } ∧\n          Spec.post { creator := \"Alice\", authorizedPerson := \"Alice\" } { created := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { creator := \"Alice\", authorizedPerson := \"Bob\" } ∧ ¬ Spec.post { creator := \"Alice\", authorizedPerson := \"Bob\" } { created := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { creator := \"Alice\", authorizedPerson := \"Bob\" } ∧ ¬ Spec.post { creator := \"Alice\", authorizedPerson := \"Bob\" } { created := true } := by\n  unfold Spec; decide",
+          "why": "The voucher should not be created by someone who is not the authorized person",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 19.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ created := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/I2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The will be a provision to create a minimum quantity of vouchers at one time (such minimum numbers will be decided by the management team).",
+      "text_predicate": "Requirement Design Constraints/I2 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Voucher Creation / Preparation):\nThe will be a provision to create a minimum quantity of vouchers at one time (such minimum numbers will be decided by the management team).",
+      "lean_predicate": "structure Input where\n  quantity : Nat\n  min_qty  : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  success  : Bool\n  actual_qty : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.quantity ≥ i.min_qty\n  post := fun i o => (o.success = true ↔ i.quantity = o.actual_qty) ∧\n                     (o.success = false → o.actual_qty = 0)\n\nexample : Spec.pre { quantity := 100, min_qty := 50 } ∧\n          Spec.post { quantity := 100, min_qty := 50 }\n                    { success := true, actual_qty := 100 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { quantity := 10, min_qty := 20 } ∧ ¬ Spec.post { quantity := 10, min_qty := 20 } { success := true, actual_qty := 10 } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { quantity := 10, min_qty := 20 } ∧ ¬ Spec.post { quantity := 10, min_qty := 20 } { success := true, actual_qty := 10 } := by\n  unfold Spec; decide",
+          "why": "The output should not be successful if the quantity is less than the minimum quantity",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 25.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ success := true, actual_qty := x.quantity }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/I3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Once created vouchers will not be edited or deleted but there will be a provision to with-hold any voucher number if the admin team decides to do for any reason.",
+      "text_predicate": "Requirement Design Constraints/I3 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Voucher Creation / Preparation):\nOnce created vouchers will not be edited or deleted but there will be a provision to with-hold any voucher number if the admin team decides to do for any reason.",
+      "lean_predicate": "structure Voucher where\n  number : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  voucherNumbers : List Nat\n  withHold : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  voucherNumbers : List Nat\n  withHold : Option Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.voucherNumbers = i.voucherNumbers ∧\n                     o.withHold = i.withHold\n\nexample : Spec.pre { voucherNumbers := [1, 2, 3], withHold := none } ∧\n          Spec.post { voucherNumbers := [1, 2, 3], withHold := none }\n                    { voucherNumbers := [1, 2, 3], withHold := none } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { voucherNumbers := [1, 2, 3], withHold := none } ∧ ¬ Spec.post { voucherNumbers := [1, 2, 3], withHold := none } { voucherNumbers := [1, 2, 3, 4], withHold := none } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { voucherNumbers := [1, 2, 3], withHold := none } ∧ ¬ Spec.post { voucherNumbers := [1, 2, 3], withHold := none } { voucherNumbers := [1, 2, 3, 4], withHold := none } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids editing or deleting vouchers, but the output allows new voucher numbers to be added.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 48.3,
+      "error": "L0.5: `post` is too weak. This implementation only copies the input: `{ voucherNumbers := i.voucherNumbers, withHold := i.withHold }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"Once created vouchers will not be edited or deleted but there will be a provision to with-hold any voucher number if the admin team decides to do for any reason\". State how `o.voucherNumbers`, `o.withHold` depend on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ voucherNumbers := x.voucherNumbers, withHold := x.withHold }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "i/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Each distributor will have unique code and detailed descriptions such as name, address, locations and type of business etc. such valid information will help us track information related to sales and distributions.",
+      "text_predicate": "Requirement i/S2 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Marketing / Sales > Distributor Master Information):\nEach distributor will have unique code and detailed descriptions such as name, address, locations and type of business etc. such valid information will help us track information related to sales and distributions.\nIgnore these non-formal words: etc.",
+      "lean_predicate": "structure Distributor where\n  code      : String\n  name      : String\n  address   : String\n  locations : List String\n  businessType : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  distributors : List Distributor\n  deriving DecidableEq, Repr\n\nstructure Output where\n  distributors : List Distributor\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.distributors.Nodup ∧\n                   i.distributors.all (fun d => d.code ≠ \"\" ∧\n                                                d.name ≠ \"\" ∧\n                                                d.address ≠ \"\" ∧\n                                                d.locations.Nodup ∧\n                                                d.businessType ≠ \"\")\n  post := fun i o => o.distributors = i.distributors.filter (fun d => d.code ≠ \"\" ∧\n                                                                      d.name ≠ \"\" ∧\n                                                                      d.address ≠ \"\" ∧\n                                                                      d.locations.Nodup ∧\n                                                                      d.businessType ≠ \"\")\n\nexample : Spec.pre { distributors := [{ code := \"D1\", name := \"Distributor1\", address := \"123 Main St\", locations := [\"Office1\"], businessType := \"Retail\" },\n                                       { code := \"D2\", name := \"Distributor2\", address := \"456 Elm St\", locations := [\"Office2\"], businessType := \"Wholesale\" }] } ∧\n          Spec.post { distributors := [{ code := \"D1\", name := \"Distributor1\", address := \"123 Main St\", locations := [\"Office1\"], businessType := \"Retail\" },\n                                       { code := \"D2\", name := \"Distributor2\", address := \"456 Elm St\", locations := [\"Office2\"], businessType := \"Wholesale\" }] }\n                    { distributors := [{ code := \"D1\", name := \"Distributor1\", address := \"123 Main St\", locations := [\"Office1\"], businessType := \"Retail\" },\n                                       { code := \"D2\", name := \"Distributor2\", address := \"456 Elm St\", locations := [\"Office2\"], businessType := \"Wholesale\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { distributors := [{ code := \"123\", name := \"Distro A\", address := \"123 St\", locations := [\"Loc1\"], businessType := \"Retail\" }] } ∧ ¬ Spec.post { distributors := [{ code := \"123\", name := \"Distro A\", address := \"123 St\", locations := [\"Loc1\"], businessType := \"Retail\" }] } { distributors := [{ code := \"\", name := \"Distro A\", address := \"123 St\", locations := [\"Loc1\"], businessType := \"Retail\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { distributors := [{ code := \"123\", name := \"Distro A\", address := \"123 St\", locations := [\"Loc1\"], businessType := \"Retail\" }] } ∧ ¬ Spec.post { distributors := [{ code := \"123\", name := \"Distro A\", address := \"123 St\", locations := [\"Loc1\"], businessType := \"Retail\" }] } { distributors := [{ code := \"\", name := \"Distro A\", address := \"123 St\", locations := [\"Loc1\"], businessType := \"Retail\" }] } := by\n  unfold Spec; decide",
+          "why": "The output should not include distributors with empty fields, but it does.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 30.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "All the level of details will have a master table in order to update as per the program requirements.",
+      "text_predicate": "Requirement Design Constraints/S2 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Marketing / Sales > Distributor Master Information):\nAll the level of details will have a master table in order to update as per the program requirements.",
+      "lean_predicate": "structure Input where\n  distributorId : Nat\n  details       : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  updated      : Bool\n  newDetails   : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.distributorId ≠ 0\n  post := fun i o => o.updated = true ∧\n                     (o.newDetails = i.details ↔ i.details ≠ \"\")\n\nexample : Spec.pre { distributorId := 1, details := \"New Details\" } ∧\n          Spec.post { distributorId := 1, details := \"New Details\" }\n                    { updated := true, newDetails := \"New Details\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { distributorId := 1, details := \"Updated Details\" } ∧ ¬ Spec.post { distributorId := 1, details := \"Updated Details\" } { updated := false, newDetails := \"Updated Details\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { distributorId := 1, details := \"Updated Details\" } ∧ ¬ Spec.post { distributorId := 1, details := \"Updated Details\" } { updated := false, newDetails := \"Updated Details\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the `updated` field should be `true`, and `newDetails` should either be the same as `details` or an empty string if `details` is empty. A buggy system might return `updated = false` regardless of the input.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 9.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/S5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "On capture of any duplicate name the system will give a warning message to have the duplicate name or to change the name.",
+      "text_predicate": "Requirement Design Constraints/S5 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Marketing / Sales > Distributor Master Information):\nOn capture of any duplicate name the system will give a warning message to have the duplicate name or to change the name.",
+      "lean_predicate": "structure Input where\n  names : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  warning : Bool\n  newNames : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.names.Nodup\n  post := fun i o => o.warning = true ↔\n    ∃ n ∈ i.names, i.names.count n > 1 ∧\n    o.newNames = i.names.filter (fun n' => i.names.count n' > 1)\n\nexample : Spec.pre { names := [] } ∧ Spec.post { names := [] } { warning := false, newNames := [\"Alice\", \"Bob\", \"Alice\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { names := [\"Alice\", \"Bob\", \"Alice\"] } ∧ ¬ Spec.post { names := [\"Alice\", \"Bob\", \"Alice\"] } { warning := false, newNames := [\"Alice\", \"Bob\", \"Alice\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { names := [\"Alice\", \"Bob\", \"Alice\"] } ∧ ¬ Spec.post { names := [\"Alice\", \"Bob\", \"Alice\"] } { warning := false, newNames := [\"Alice\", \"Bob\", \"Alice\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system should give a warning for duplicate names, but the output does not include a warning.",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 32.1,
+      "error": "L0.5: `post` is too weak. This implementation copies input fields and returns fixed values: `{ warning := false, newNames := i.names }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"On capture of any duplicate name the system will give a warning message to have the duplicate name or to change the name\". State how `o.warning`, `o.newNames` depend on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 2,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ warning := false, newNames := x.names }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/I9",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Delete (deleting will be allowed only if no child records are created)",
+      "text_predicate": "Requirement Design Constraints/I9 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Marketing / Sales > Distributor Master Information):\nDelete (deleting will be allowed only if no child records are created)",
+      "lean_predicate": "structure Input where\n  distributorId : Nat\n  childRecords   : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  deleted : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.deleted = true ↔\n    (i.childRecords = 0)\n\nexample : Spec.pre { distributorId := 123, childRecords := 0 } ∧\n          Spec.post { distributorId := 123, childRecords := 0 }\n                    { deleted := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { distributorId := 1, childRecords := 1 } ∧ ¬ Spec.post { distributorId := 1, childRecords := 1 } { deleted := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { distributorId := 1, childRecords := 1 } ∧ ¬ Spec.post { distributorId := 1, childRecords := 1 } { deleted := true } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids deleting a distributor if there are any child records.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 14.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/S3#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "On capture of any duplicate name the system will give a warning message to have the duplicate name or to change the name.",
+      "text_predicate": "Requirement Design Constraints/S3#2 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Marketing / Sales):\nOn capture of any duplicate name the system will give a warning message to have the duplicate name or to change the name.",
+      "lean_predicate": "structure Input where\n  names : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  warning : Bool\n  newNames : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.names.Nodup\n  post := fun i o => (o.warning = true ↔ i.names.contains (i.names.filter (fun n => n ≠ \"\")))\n                    ∧ o.newNames = i.names.filter (fun n => n ≠ \"\")\n\nexample : Spec.pre { names := [\"prod1\", \"prod2\", \"prod3\"] } ∧\n          Spec.post { names := [\"prod1\", \"prod2\", \"prod3\"] }\n                     { warning := false, newNames := [\"prod1\", \"prod2\", \"prod3\"] } := by\n  unfold Spec; decide\n\nexample : Spec.pre { names := [\"prod1\", \"prod2\", \"prod1\"] } ∧\n          Spec.post { names := [\"prod1\", \"prod2\", \"prod1\"] }\n                     { warning := true, newNames := [\"prod1\", \"prod2\", \"\"] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 30.6,
+      "error": "<generated>:15:58: error: Application type mismatch: The argument\n  List.filter (fun n => decide (n ≠ \"\")) i.names\nhas type\n  List String\nbut is expected to have type\n  String\nin the application\n  i.names.contains (List.filter (fun n => decide (n ≠ \"\")) i.names)\n<generated>:18:0: warning: declaration uses `sorry`\n<generated>:23:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "iii/I5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "According to the number of vouchers required by the distributor, the system should allocate the relevant vouchers with their numbers and batch numbers based on the stock.",
+      "text_predicate": "Requirement iii/I5 (Overall Description > System Perspective > 2.1.2 Voucher Management System Modules > Marketing / Sales > Distribution Transactions (Sales from MSIU to Distributor)):\nAccording to the number of vouchers required by the distributor, the system should allocate the relevant vouchers with their numbers and batch numbers based on the stock.",
+      "lean_predicate": "structure Voucher where\n  number : Nat\n  batchNumber : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  vouchersRequired : Nat\n  vouchersStock : List Voucher\n  deriving DecidableEq, Repr\n\nstructure Output where\n  vouchersAllocated : List Voucher\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.vouchersRequired ≤ i.vouchersStock.length\n  post := fun i o => o.vouchersAllocated.length = i.vouchersRequired ∧\n                     (∀ v ∈ o.vouchersAllocated, v ∈ i.vouchersStock ∧\n                      ∃ v' ∈ i.vouchersStock, v = v' ∧ v.batchNumber = v'.batchNumber)\n\nexample : Spec.pre { vouchersRequired := 3, vouchersStock := [{ number := 101, batchNumber := 1001 },\n                                                              { number := 102, batchNumber := 1002 },\n                                                              { number := 103, batchNumber := 1003 }] } ∧\n          Spec.post { vouchersRequired := 3, vouchersStock := [{ number := 101, batchNumber := 1001 },\n                                                                { number := 102, batchNumber := 1002 },\n                                                                { number := 103, batchNumber := 1003 }] }\n                    { vouchersAllocated := [{ number := 101, batchNumber := 1001 },\n                                            { number := 102, batchNumber := 1002 },\n                                            { number := 103, batchNumber := 1003 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { vouchersRequired := 5, vouchersStock := [Voucher.number 1.batchNumber 1, Voucher.number 2.batchNumber 2, Voucher.number 3.batchNumber 3] } ∧ ¬ Spec.post { vouchersRequired := 5, vouchersStock := [Voucher.number 1.batchNumber 1, Voucher.number 2.batchNumber 2, Voucher.number 3.batchNumber 3] } { vouchersAllocated := [Voucher.number 1.batchNumber 1, Voucher.number 2.batchNumber 2, Voucher.number 3.batchNumber 3, Voucher.number 4.batchNumber 4, Voucher.number 5.batchNumber 5] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { vouchersRequired := 5, vouchersStock := [Voucher.number 1.batchNumber 1, Voucher.number 2.batchNumber 2, Voucher.number 3.batchNumber 3] } ∧ ¬ Spec.post { vouchersRequired := 5, vouchersStock := [Voucher.number 1.batchNumber 1, Voucher.number 2.batchNumber 2, Voucher.number 3.batchNumber 3] } { vouchersAllocated := [Voucher.number 1.batchNumber 1, Voucher.number 2.batchNumber 2, Voucher.number 3.batchNumber 3, Voucher.number 4.batchNumber 4, Voucher.number 5.batchNumber 5] } := by\n  unfold Spec; decide",
+          "why": "The output does not respect the stock, allocating more vouchers than available",
+          "outcome": "not usable: unexpected identifier after decimal point; consider parenthesizing the number"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 53.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3./S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "In this module you will see that every capture of data will be validated and checked on saving into the database.",
+      "text_predicate": "Requirement 3./S2 (Overall Description > System Perspective > Claim Entry/Processing):\nIn this module you will see that every capture of data will be validated and checked on saving into the database.",
+      "lean_predicate": "structure Input where\n  data : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  valid : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.valid = true ↔\n    (i.data.isEmpty = false ∧\n     i.data.toList.all (fun c => c.isAlpha ∨ Char.isDigit c ∨ c == ' '))\n\nexample : Spec.pre { data := \"example data\" } ∧\n          Spec.post { data := \"example data\" }\n                    { valid := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { data := \"test!123\" } ∧ ¬ Spec.post { data := \"test!123\" } { valid := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { data := \"test!123\" } ∧ ¬ Spec.post { data := \"test!123\" } { valid := true } := by\n  unfold Spec; decide",
+          "why": "The output should indicate that the data is invalid due to containing non-alphanumeric characters.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 12.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3./I5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The VSP will send the collected claim forms monthly and send it to MSIU field office.",
+      "text_predicate": "Requirement 3./I5 (Overall Description > System Perspective > Claim Entry/Processing):\nThe VSP will send the collected claim forms monthly and send it to MSIU field office.",
+      "lean_predicate": "structure ClaimForm where\n  formNumber : Nat\n  date       : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  forms : List ClaimForm\n  date  : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sent : Bool\n  date : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.forms.length > 0\n  post := fun i o => o.sent = true ∧\n                     (o.date = i.date ∨ o.date = \"N/A\") ∧\n                     (o.date = \"N/A\" ↔ i.forms.length = 0)\n\nexample : Spec.pre { forms := [{ formNumber := 1, date := \"2023-10-01\" },\n                               { formNumber := 2, date := \"2023-10-01\" }],\n                     date := \"2023-10-01\" } ∧\n          Spec.post { forms := [{ formNumber := 1, date := \"2023-10-01\" },\n                                 { formNumber := 2, date := \"2023-10-01\" }],\n                      date := \"2023-10-01\" }\n                    { sent := true, date := \"2023-10-01\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { forms := [ClaimForm.formNumber(12345) date(\"2023-10-01\")], date := \"2023-10-01\" } ∧ ¬ Spec.post { forms := [ClaimForm.formNumber(12345) date(\"2023-10-01\")], date := \"2023-10-01\" } { sent := false, date := \"2023-10-01\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { forms := [ClaimForm.formNumber(12345) date(\"2023-10-01\")], date := \"2023-10-01\" } ∧ ¬ Spec.post { forms := [ClaimForm.formNumber(12345) date(\"2023-10-01\")], date := \"2023-10-01\" } { sent := false, date := \"2023-10-01\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the VSP will send the collected claim forms monthly,",
+          "outcome": "not usable: unexpected token '('; expected ':' or ']'"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 24.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/S3#4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system should generate message with two option \"Continue - Yes/No\" while the user trying to create a new VSP with an existing name, If the user press Yes the system will allow the user to enter the same, if not the system wont allow the new entry to save.",
+      "text_predicate": "Requirement Design Constraints/S3#4 (Overall Description > System Perspective > Claim Entry/Processing > Voucher Service Provider (VSP) Master Information):\nThe system should generate message with two option \"Continue - Yes/No\" while the user trying to create a new VSP with an existing name, If the user press Yes the system will allow the user to enter the same, if not the system wont allow the new entry to save.",
+      "lean_predicate": "structure Input where\n  vspName : String\n  existingVSPs : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  accepted : Bool\n  message  : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.vspName ≠ \"\"\n  post := fun i o => (o.accepted = true ↔\n    i.existingVSPs.contains i.vspName) ∧\n    (o.message = \"Continue - Yes\" ↔ o.accepted = true) ∧\n    (o.message = \"Continue - No\" ↔ o.accepted = false)\n\nexample : Spec.pre { vspName := \"exampleVSP\", existingVSPs := [\"testVSP\"] } ∧\n          Spec.post { vspName := \"exampleVSP\", existingVSPs := [\"testVSP\"] }\n                    { accepted := false, message := \"Continue - No\" } := by\n  unfold Spec; decide\n\nexample : Spec.pre { vspName := \"exampleVSP\", existingVSPs := [\"exampleVSP\"] } ∧\n          Spec.post { vspName := \"exampleVSP\", existingVSPs := [\"exampleVSP\"] }\n                    { accepted := true, message := \"Continue - Yes\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { vspName := \"existingName\", existingVSPs := [\"existingName\", \"otherName\"] } ∧ ¬ Spec.post { vspName := \"existingName\", existingVSPs := [\"existingName\", \"otherName\"] } { accepted := true, message := \"Continue - No\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { vspName := \"existingName\", existingVSPs := [\"existingName\", \"otherName\"] } ∧ ¬ Spec.post { vspName := \"existingName\", existingVSPs := [\"existingName\", \"otherName\"] } { accepted := true, message := \"Continue - No\" } := by\n  unfold Spec; decide",
+          "why": "The system should not allow the new entry to save if the user presses No",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 32.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/S15",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The allowed users only can able to Add, Modify or delete the VSP master information including payment terms.",
+      "text_predicate": "Requirement Design Constraints/S15 (Overall Description > System Perspective > Claim Entry/Processing > Voucher Service Provider (VSP) Master Information):\nThe allowed users only can able to Add, Modify or delete the VSP master information including payment terms.",
+      "lean_predicate": "structure VSP where\n  name    : String\n  terms   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  vsp     : Option VSP\n  action  : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  vsp     : Option VSP\n  action  : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.action ∈ [\"Add\", \"Modify\", \"Delete\"]\n  post := fun i o => (o.action = i.action) ∧\n                     (o.vsp = i.vsp ∨\n                      (o.action = \"Add\" → o.vsp.isSome ∧ o.vsp.getD VSP.default) ∧\n                      (o.action = \"Modify\" → o.vsp = i.vsp ∨ o.vsp.isSome ∧\n                       (o.vsp.getD VSP.default).name = (i.vsp.getD VSP.default).name ∧\n                       (o.vsp.getD VSP.default).terms ≠ (i.vsp.getD VSP.default).terms) ∧\n                      (o.action = \"Delete\" → o.vsp = i.vsp ∧ o.vsp.isNone))\n\nexample : Spec.pre { vsp := some { name := \"VSP1\", terms := \"30 days\" }, action := \"Modify\" } ∧\n          Spec.post { vsp := some { name := \"VSP1\", terms := \"30 days\" }, action := \"Modify\" }\n                     { vsp := some { name := \"VSP1\", terms := \"60 days\" }, action := \"Modify\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 46.2,
+      "error": "<generated>:23:68: error(lean.unknownIdentifier): Unknown constant `VSP.default`\n<generated>:25:35: error(lean.unknownIdentifier): Unknown constant `VSP.default`\n<generated>:25:67: error(lean.unknownIdentifier): Unknown constant `VSP.default`\n<generated>:26:35: error(lean.unknownIdentifier): Unknown constant `VSP.default`\n<generated>:26:68: error(lean.unknownIdentifier): Unknown constant `VSP.default`\n<generated>:29:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "Design Constraints/S19",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Cumulative Total Amount will show in Report footer for the previous payment done.",
+      "text_predicate": "Requirement Design Constraints/S19 (Overall Description > System Perspective > Claim Entry/Processing > Voucher Service Provider (VSP) Master Information):\nCumulative Total Amount will show in Report footer for the previous payment done.",
+      "lean_predicate": "structure PaymentRecord where\n  amount : Nat\n  date   : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  amounts : List PaymentRecord\n  previousAmount : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  cumulativeTotal : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.amounts.length > 0\n  post := fun i o =>\n    (o.cumulativeTotal = i.previousAmount ↔\n      ∃ p ∈ i.amounts, p.amount = i.previousAmount) ∧\n    (o.cumulativeTotal = (i.amounts.map (fun x => x.amount)).sum ↔\n      o.cumulativeTotal ≠ i.previousAmount)\n\nexample : Spec.pre { amounts := [{ amount := 100, date := 20230101 },\n                                  { amount := 200, date := 20230102 }],\n                     previousAmount := 100 } ∧\n          Spec.post { amounts := [{ amount := 100, date := 20230101 },\n                                   { amount := 200, date := 20230102 }],\n                      previousAmount := 100 }\n                    { cumulativeTotal := 100 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { amounts := [ PaymentRecord.amount 100 date 2023 ], previousAmount := 150 } ∧ ¬ Spec.post { amounts := [ PaymentRecord.amount 100 date 2023 ], previousAmount := 150 } { cumulativeTotal := 100 } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { amounts := [ PaymentRecord.amount 100 date 2023 ], previousAmount := 150 } ∧ ¬ Spec.post { amounts := [ PaymentRecord.amount 100 date 2023 ], previousAmount := 150 } { cumulativeTotal := 100 } := by\n  unfold Spec; decide",
+          "why": "The output does not include the previous payment amount in the cumulative total, which the requirement forbids.",
+          "outcome": "not usable: failed to synthesize instance of type class\n  OfNat PaymentRecord 100\nnumerals are polymorphic in Lean, but the numeral `100` cannot be used in a context where the expected type is\n  PaymentRecord\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command."
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 45.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Contraints/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system will automatically create Staff Code with Suffix as VSP Code + SC + 3 digit.",
+      "text_predicate": "Requirement Design Contraints/S3 (Overall Description > System Perspective > Claim Entry/Processing > VSP Staff Master Information):\nThe system will automatically create Staff Code with Suffix as VSP Code + SC + 3 digit.",
+      "lean_predicate": "structure Input where\n  vspCode : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  staffCode : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.vspCode ≠ \"\"\n  post := fun i o => o.staffCode = i.vspCode ++ \"SC\" ++ (i.vspCode.length + 2).twoDigitNat\n\nexample : Spec.pre { vspCode := \"1234\" } ∧\n          Spec.post { vspCode := \"1234\" }\n                    { staffCode := \"1234SC12\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 26.2,
+      "error": "<generated>:14:79: error(lean.invalidField): Invalid field `twoDigitNat`: The environment does not contain `Nat.twoDigitNat`, so it is not possible to project the field `twoDigitNat` from an expression\n  i.vspCode.length + 2\nof type `Nat`\n<generated>:16:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "iv/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If yes, then the user should mark that Claim (Treatment Form) status as Rejected and send back to VSP.",
+      "text_predicate": "Requirement iv/S3 (Overall Description > System Perspective > Claim Entry/Processing):\nIf yes, then the user should mark that Claim (Treatment Form) status as Rejected and send back to VSP.",
+      "lean_predicate": "structure Claim where\n  status : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  isRejection : Bool\n  claim       : Claim\n  deriving DecidableEq, Repr\n\nstructure Output where\n  claim       : Claim\n  sendingBack : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.isRejection = true\n  post := fun i o => (o.claim.status = \"Rejected\" ↔ i.isRejection) ∧\n                     (o.sendingBack = true ↔ i.isRejection)\n\nexample : Spec.pre { isRejection := true, claim := { status := \"Pending\" } } ∧\n          Spec.post { isRejection := true, claim := { status := \"Pending\" } }\n                     { claim := { status := \"Rejected\" }, sendingBack := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { isRejection := true, claim := { status := \"Pending\" } } ∧ ¬ Spec.post { isRejection := true, claim := { status := \"Pending\" } } { claim := { status := \"Pending\" }, sendingBack := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { isRejection := true, claim := { status := \"Pending\" } } ∧ ¬ Spec.post { isRejection := true, claim := { status := \"Pending\" } } { claim := { status := \"Pending\" }, sendingBack := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that if the user marks the claim as rejection, the claim status should be set to \"Rejected\" and it should be sent back to VSP. The output does not set the claim status to \"Rejected\" and does not set sendingBack to true, which is a violation of the requirement.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 39.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "For Second Follow UP/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system will have the provision to enter any number of Syndrome, Clinical Examinations, Diagnosis, Lab Test, Drugs and Other Measures in any treatment level based on MSIU treatment master.",
+      "text_predicate": "Requirement For Second Follow UP/S1 (Overall Description > System Perspective > Claim Entry/Processing):\nThe system will have the provision to enter any number of Syndrome, Clinical Examinations, Diagnosis, Lab Test, Drugs and Other Measures in any treatment level based on MSIU treatment master.",
+      "lean_predicate": "structure Syndrome where\n  code : String\n  description : String\n  deriving DecidableEq, Repr\n\nstructure ClinicalExamination where\n  code : String\n  description : String\n  deriving DecidableEq, Repr\n\nstructure Diagnosis where\n  code : String\n  description : String\n  deriving DecidableEq, Repr\n\nstructure LabTest where\n  code : String\n  description : String\n  deriving DecidableEq, Repr\n\nstructure Drug where\n  code : String\n  description : String\n  deriving DecidableEq, Repr\n\nstructure OtherMeasure where\n  code : String\n  description : String\n  deriving DecidableEq, Repr\n\nstructure TreatmentLevel where\n  level : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  syndrome : List Syndrome\n  clinicalExaminations : List ClinicalExamination\n  diagnoses : List Diagnosis\n  labTests : List LabTest\n  drugs : List Drug\n  otherMeasures : List OtherMeasure\n  treatmentLevel : TreatmentLevel\n  deriving DecidableEq, Repr\n\nstructure Output where\n  syndrome : List Syndrome\n  clinicalExaminations : List ClinicalExamination\n  diagnoses : List Diagnosis\n  labTests : List LabTest\n  drugs : List Drug\n  otherMeasures : List OtherMeasure\n  treatmentLevel : TreatmentLevel\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.syndrome.Nodup ∧ i.clinicalExaminations.Nodup ∧\n                   i.diagnoses.Nodup ∧ i.labTests.Nodup ∧ i.drugs.Nodup ∧\n                   i.otherMeasures.Nodup ∧ i.treatmentLevel.level > 0\n  post := fun i o => i.syndrome = o.syndrome ∧\n                     i.clinicalExaminations = o.clinicalExaminations ∧\n                     i.diagnoses = o.diagnoses ∧\n                     i.labTests = o.labTests ∧\n                     i.drugs = o.drugs ∧\n                     i.otherMeasures = o.otherMeasures ∧\n                     i.treatmentLevel = o.treatmentLevel\n\nexample : Spec.pre { syndrome := [{ code := \"S1\", description := \"Syndrome 1\" }],\n                     clinicalExaminations := [{ code := \"CE1\", description := \"Clinical Exam 1\" }],\n                     diagnoses := [{ code := \"D1\", description := \"Diagnosis 1\" }],\n                     labTests := [{ code := \"LT1\", description := \"Lab Test 1\" }],\n                     drugs := [{ code := \"D2\", description := \"Drug 2\" }],\n                     otherMeasures := [{ code := \"OM1\", description := \"Other Measure 1\" }],\n                     treatmentLevel := { level := 2 } } ∧\n          Spec.post { syndrome := [{ code := \"S1\", description := \"Syndrome 1\" }],\n                      clinicalExaminations := [{ code := \"CE1\", description := \"Clinical Exam 1\" }],\n                      diagnoses := [{ code := \"D1\", description := \"Diagnosis 1\" }],\n                      labTests := [{ code := \"LT1\", description := \"Lab Test 1\" }],\n                      drugs := [{ code := \"D2\", description := \"Drug 2\" }],\n                      otherMeasures := [{ code := \"OM1\", description := \"Other Measure 1\" }],\n                      treatmentLevel := { level := 2 } }\n                    { syndrome := [{ code := \"S1\", description := \"Syndrome 1\" }],\n                      clinicalExaminations := [{ code := \"CE1\", description := \"Clinical Exam 1\" }],\n                      diagnoses := [{ code := \"D1\", description := \"Diagnosis 1\" }],\n                      labTests := [{ code := \"LT1\", description := \"Lab Test 1\" }],\n                      drugs := [{ code := \"D2\", description := \"Drug 2\" }],\n                      otherMeasures := [{ code := \"OM1\", description := \"Other Measure 1\" }],\n                      treatmentLevel := { level := 2 } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { syndrome := [{ code := \"S1\", description := \"Syndrome 1\" }], clinicalExaminations := [], diagnoses := [], labTests := [], drugs := [], otherMeasures := [], treatmentLevel := { level := 1 } } ∧ ¬ Spec.post { syndrome := [{ code := \"S1\", description := \"Syndrome 1\" }], clinicalExaminations := [], diagnoses := [], labTests := [], drugs := [], otherMeasures := [], treatmentLevel := { level := 1 } } { syndrome := [{ code := \"S2\", description := \"Syndrome 2\" }], clinicalExaminations := [], diagnoses := [], labTests := [], drugs := [], otherMeasures := [], treatmentLevel := { level := 1 } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { syndrome := [{ code := \"S1\", description := \"Syndrome 1\" }], clinicalExaminations := [], diagnoses := [], labTests := [], drugs := [], otherMeasures := [], treatmentLevel := { level := 1 } } ∧ ¬ Spec.post { syndrome := [{ code := \"S1\", description := \"Syndrome 1\" }], clinicalExaminations := [], diagnoses := [], labTests := [], drugs := [], otherMeasures := [], treatmentLevel := { level := 1 } } { syndrome := [{ code := \"S2\", description := \"Syndrome 2\" }], clinicalExaminations := [], diagnoses := [], labTests := [], drugs := [], otherMeasures := [], treatmentLevel := { level := 1 } } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow any changes to the input records in the output.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 77.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ syndrome := x.syndrome, clinicalExaminations := x.clinicalExaminations, diagnoses := x.diagnoses, labTests := x.labTests, drugs := x.drugs, otherMeasures := x.otherMeasures, treatmentLevel := x.treatmentLevel }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/S2#6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The following part will explain how the systems will validate every information during claim entry.",
+      "text_predicate": "Requirement Design Constraints/S2#6 (Overall Description > System Perspective > Claim Entry/Processing):\nThe following part will explain how the systems will validate every information during claim entry.",
+      "lean_predicate": "structure Claim where\n  amount : Nat\n  code   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  claims : List Claim\n  maxAmount : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  accepted : Bool\n  message  : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.claims.Nodup ∧ 0 < i.maxAmount\n  post := fun i o =>\n    (o.accepted = true ↔\n      ∃ c ∈ i.claims, c.amount ≤ i.maxAmount) ∧\n    (o.accepted = false →\n      o.message = \"All claims exceed the maximum amount.\")\n\nexample : Spec.pre { claims := [{ amount := 50, code := \"A1\" },\n                                 { amount := 30, code := \"B2\" }],\n                     maxAmount := 100 } ∧\n          Spec.post { claims := [{ amount := 50, code := \"A1\" },\n                                 { amount := 30, code := \"B2\" }],\n                     maxAmount := 100 }\n                    { accepted := true, message := \"\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 60.2,
+      "error": "<generated>:31:65: error: unexpected identifier; expected '}'\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "Design Constraints/I17",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Claim Status - Status of the claim is depends information available in the Claim, if any false data or any mandatory information is available in Claim, then the claims status will change, if the value of status is not \"Accepted\" then the claim will be stored in quarantine area and can able to precede it further from its status. The system should have a provision to capture the reason suppose if the claim status is \"Rejection or Quarantine\"",
+      "text_predicate": "Requirement Design Constraints/I17 (Overall Description > System Perspective > Claim Entry/Processing):\nClaim Status - Status of the claim is depends information available in the Claim, if any false data or any mandatory information is available in Claim, then the claims status will change, if the value of status is not \"Accepted\" then the claim will be stored in quarantine area and can able to precede it further from its status. The system should have a provision to capture the reason suppose if the claim status is \"Rejection or Quarantine\"",
+      "lean_predicate": "structure Claim where\n  status    : String\n  reason    : Option String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  claim     : Claim\n  deriving DecidableEq, Repr\n\nstructure Output where\n  claim     : Claim\n  status    : String\n  reason    : Option String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.claim.status ≠ \"Accepted\"\n  post := fun i o => o.claim = i.claim ∧\n                     (o.status = \"Quarantine\" ↔ o.claim.status = \"Quarantine\") ∧\n                     (o.status = \"Rejection\" ↔ o.claim.status = \"Rejection\") ∧\n                     (o.reason = some \"Invalid data\" ↔ o.claim.status = \"Quarantine\") ∧\n                     (o.reason = some \"Missing mandatory information\" ↔ o.claim.status = \"Rejection\")\n\nexample : Spec.pre { claim := { status := \"Quarantine\", reason := some \"Invalid data\" } } ∧\n          Spec.post { claim := { status := \"Quarantine\", reason := some \"Invalid data\" } }\n                     { claim := { status := \"Quarantine\", reason := some \"Invalid data\" }, status := \"Quarantine\", reason := some \"Invalid data\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { claim := { status := \"Pending\", reason := none } } ∧ ¬ Spec.post { claim := { status := \"Pending\", reason := none } } { claim := { status := \"Quarantine\", reason := none }, status := \"Pending\", reason := none } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { claim := { status := \"Pending\", reason := none } } ∧ ¬ Spec.post { claim := { status := \"Pending\", reason := none } } { claim := { status := \"Quarantine\", reason := none }, status := \"Pending\", reason := none } := by\n  unfold Spec; decide",
+          "why": "The output does not store the claim in the quarantine area and does not provide a reason for the rejection or quarantine status.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 13.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/S9#3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The authorized user can alter / amend the Claim if required.",
+      "text_predicate": "Requirement Design Constraints/S9#3 (Overall Description > System Perspective > Claim Entry/Processing):\nThe authorized user can alter / amend the Claim if required.",
+      "lean_predicate": "structure Claim where\n  id       : Nat\n  status   : String\n  amount   : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  claims   : List Claim\n  claimId  : Nat\n  newStatus : String\n  newAmount : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  claims   : List Claim\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.claimId < i.claims.length\n  post := fun i o => o.claims = i.claims.map (fun c =>\n    if c.id = i.claimId then\n      { id := c.id, status := i.newStatus, amount := i.newAmount }\n    else\n      c\n  )\n\nexample : Spec.pre { claims := [{ id := 1, status := \"pending\", amount := 1000 },\n                                 { id := 2, status := \"approved\", amount := 500 }],\n                     claimId := 1, newStatus := \"approved\", newAmount := 1200 } ∧\n          Spec.post { claims := [{ id := 1, status := \"approved\", amount := 1200 },\n                                  { id := 2, status := \"approved\", amount := 500 }],\n                      claimId := 1, newStatus := \"approved\", newAmount := 1200 }\n                    { claims := [{ id := 1, status := \"approved\", amount := 1200 },\n                                 { id := 2, status := \"approved\", amount := 500 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 53.2,
+      "error": "L0.5: The example gives `Spec.pre` and `Spec.post` different input records. Use exactly the same input record in both.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "returned"
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:22:58: error(lean.invalidField): Invalid field `get?`: The environment does not contain `List.get?`, so it is not possible to project the field `get?` from an expression\n  i.claims\nof type `List Claim`\n<generated>:24:44: error(lean.invalidField): Invalid field `getD`: The environment does not contain `Nat.getD`, so it is not possible to project the field `getD` from an expression\n  i.claimId\nof type `Nat`\n<generated>:25:44: error(lean.invalidField): Invalid field `getD`: The environment does not contain `Nat.getD`, so it is not possible to project the field `getD` from an expression\n  i.claimId\nof type `Nat`\n<generated>:27:0: warning: declaration uses `sorry`\n\n\nThe rejected specification:\n```lean\nstructure Claim where\n  id       : Nat\n  status   : String\n  amount   : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  claims   : List Claim\n  claimId  : Nat\n  status   : String\n  amount   : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  claims   : List Claim\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.claimId < i.claims.length ∧ i.claims.get? i.claimId ≠ none\n  post := fun i o => o.claims = i.claims ∧\n                     o.claims.get i.claimId.getD none !.status = i.status ∧\n                     o.claims.get i.claimId.getD none !.amount = i.amount\n\nexample : Spec.pre { claims := [{ id := 1, status := \"pending\", amount := 1000 },\n                                 { id := 2, status := \"approved\", amount := 500 }],\n                     claimId := 1, status := \"approved\", amount := 1200 } ∧\n          Spec.post { claims := [{ id := 1, status := \"approved\", amount := 1200 },\n                                  { id := 2, status := \"approved\", amount := 500 }],\n                      claimId := 1, status := \"approved\", amount := 1200 }\n                    { claims := [{ id := 1, status := \"approved\", amount := 1200 },\n                                 { id := 2, status := \"approved\", amount := 500 }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "compiles, but the generation loop's own checks failed: L0.5: The example gives `Spec.pre` and `Spec.post` different input records. Use exactly the same input record in both."
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "Assumptions/I5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "System should calculate Claim Amount only based on treatment matrix",
+      "text_predicate": "Requirement Assumptions/I5 (Overall Description > System Perspective > Claim Entry/Processing):\nSystem should calculate Claim Amount only based on treatment matrix",
+      "lean_predicate": "structure Treatment where\n  code : String\n  amount : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  treatments : List Treatment\n  claim : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  amount : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.treatments.Nodup\n  post := fun i o => o.amount = \n    i.treatments.filter (fun t => t.code ∈ i.claim).sum (fun t => t.amount)\n\nexample : Spec.pre { treatments := [{ code := \"A1\", amount := 50 },\n                                     { code := \"A2\", amount := 75 }],\n                     claim := \"A1\" } ∧\n          Spec.post { treatments := [{ code := \"A1\", amount := 50 },\n                                     { code := \"A2\", amount := 75 }],\n                     claim := \"A1\" }\n                    { amount := 50 } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 31.6,
+      "error": "<generated>:21:34: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Membership ?m.9 String\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:21:34: error(lean.invalidField): Invalid field notation: Type of\n  t\nis not known; cannot resolve field `code`\n\nHint: Consider replacing the field projection `.code` with a call to the function `Treatment.code`.\n<generated>:27:69: error: unexpected identifier; expected '}'\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "Assumptions/I2#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user will not alter any information about treatment, which is populating from the system",
+      "text_predicate": "Requirement Assumptions/I2#2 (Overall Description > System Perspective):\nThe user will not alter any information about treatment, which is populating from the system",
+      "lean_predicate": "structure Treatment where\n  id       : Nat\n  name     : String\n  details  : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  treatments : List Treatment\n  deriving DecidableEq, Repr\n\nstructure Output where\n  treatments : List Treatment\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.treatments = i.treatments\n\nexample : Spec.pre { treatments := [{ id := 1, name := \"Treatment A\", details := \"Details A\" },\n                                     { id := 2, name := \"Treatment B\", details := \"Details B\" }] } ∧\n          Spec.post { treatments := [{ id := 1, name := \"Treatment A\", details := \"Details A\" },\n                                      { id := 2, name := \"Treatment B\", details := \"Details B\" }] }\n                    { treatments := [{ id := 1, name := \"Treatment A\", details := \"Details A\" },\n                                     { id := 2, name := \"Treatment B\", details := \"Details B\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { treatments := [ Treatment.id 1 name \"Treatment 1\" details \"Details 1\" ] } ∧ ¬ Spec.post { treatments := [ Treatment.id 1 name \"Treatment 1\" details \"Details 1\" ] } { treatments := [ Treatment.id 2 name \"Treatment 1\" details \"Details 1\" ] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { treatments := [ Treatment.id 1 name \"Treatment 1\" details \"Details 1\" ] } ∧ ¬ Spec.post { treatments := [ Treatment.id 1 name \"Treatment 1\" details \"Details 1\" ] } { treatments := [ Treatment.id 2 name \"Treatment 1\" details \"Details 1\" ] } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids any alteration of treatment information, which this output violates.",
+          "outcome": "not usable: failed to synthesize instance of type class\n  OfNat Treatment 1\nnumerals are polymorphic in Lean, but the numeral `1` cannot be used in a context where the expected type is\n  Treatment\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command."
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 58.0,
+      "error": "L0.5: `post` is too weak. This implementation only copies the input: `{ treatments := i.treatments }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"The user will not alter any information about treatment, which is populating from the system\". State how `o.treatments` depends on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ treatments := x.treatments }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/I1#9",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system admin only can able to create User Groups",
+      "text_predicate": "Requirement Design Constraints/I1#9 (Overall Description > System Perspective > Security and User Privileges):\nThe system admin only can able to create User Groups",
+      "lean_predicate": "structure UserGroup where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure User where\n  name : String\n  groups : List UserGroup\n  deriving DecidableEq, Repr\n\nstructure Admin where\n  name : String\n  groups : List UserGroup\n  deriving DecidableEq, Repr\n\nstructure Input where\n  admin : Admin\n  name  : String\n  groups : List UserGroup\n  deriving DecidableEq, Repr\n\nstructure Output where\n  created : Bool\n  groups  : List UserGroup\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.admin.groups = [] -- The admin has no user groups\n  post := fun i o => o.created = true ↔\n    i.admin.name ≠ \"\" ∧\n    i.name ≠ \"\" ∧\n    i.groups.Nodup ∧\n    o.groups = i.groups ∧\n    o.created = (i.admin.name = i.name)\n\nexample : Spec.pre { admin := { name := \"admin1\", groups := [] }, name := \"group1\", groups := [{ name := \"group1\" }] } ∧ Spec.post { admin := { name := \"admin1\", groups := [] }, name := \"group1\", groups := [{ name := \"group1\" }] } { created := false, groups := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { admin := { name := \"adminUser\", groups := [] }, name := \"newGroup\", groups := [ { name := \"Group1\" } ] } ∧ ¬ Spec.post { admin := { name := \"adminUser\", groups := [] }, name := \"newGroup\", groups := [ { name := \"Group1\" } ] } { created := true, groups := [ { name := \"Group1\" } ] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { admin := { name := \"adminUser\", groups := [] }, name := \"newGroup\", groups := [ { name := \"Group1\" } ] } ∧ ¬ Spec.post { admin := { name := \"adminUser\", groups := [] }, name := \"newGroup\", groups := [ { name := \"Group1\" } ] } { created := true, groups := [ { name := \"Group1\" } ] } := by\n  unfold Spec; decide",
+          "why": "The system admin should not be able to create User Groups",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 40.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/I2#9",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system should have the provision to create any number of individual user under any user group. Each Individual User should have the following information Group Name (Selecting from User Group) User Name Password Verify Password",
+      "text_predicate": "Requirement Design Constraints/I2#9 (Overall Description > System Perspective > Security and User Privileges):\nThe system should have the provision to create any number of individual user under any user group. Each Individual User should have the following information Group Name (Selecting from User Group) User Name Password Verify Password",
+      "lean_predicate": "structure UserGroup where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure IndividualUser where\n  groupName : String\n  userName  : String\n  password  : String\n  verifyPassword : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  userGroups : List UserGroup\n  individualUser : IndividualUser\n  deriving DecidableEq, Repr\n\nstructure Output where\n  success : Bool\n  message : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.individualUser.verifyPassword = i.individualUser.password\n  post := fun i o =>\n    (o.success = true ↔\n      ∃ g ∈ i.userGroups, g.name = i.individualUser.groupName ∧\n      i.individualUser.groupName ≠ \"\" ∧\n      i.individualUser.userName ≠ \"\" ∧\n      i.individualUser.password ≠ \"\" ∧\n      i.individualUser.verifyPassword = i.individualUser.password) ∧\n    (o.success = false → o.message = \"Invalid user information\")\n\nexample : Spec.pre { userGroups := [{ name := \"Admin\" }],\n                     individualUser := { groupName := \"Admin\", userName := \"user1\", password := \"pass1\", verifyPassword := \"pass1\" } } ∧\n          Spec.post { userGroups := [{ name := \"Admin\" }],\n                      individualUser := { groupName := \"Admin\", userName := \"user1\", password := \"pass1\", verifyPassword := \"pass1\" } }\n                    { success := true, message := \"\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": false,
+      "bad_example": "example : Spec.pre { userGroups := [{ name := \"Group1\" }], individualUser := { groupName := \"Group1\", userName := \"User1\", password := \"pass123\", verifyPassword := \"pass123\" } } ∧ ¬ Spec.post { userGroups := [{ name := \"Group1\" }], individualUser := { groupName := \"Group1\", userName := \"User1\", password := \"pass123\", verifyPassword := \"pass123\" } } { success := true, message := \"User signed in\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "accepts_forbidden",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 84.5,
+      "error": "L0.5: your spec accepts a forbidden behaviour: `Spec.post { userGroups := [{ name := \"Group1\" }], individualUser := { groupName := \"Group1\", userName := \"User1\", password := \"pass123\", verifyPassword := \"pass123\" } } { success := true, message := \"User signed in\" }` holds, but the requirement forbids this output for this input (The output should indicate failure due to invalid user information, not success.). Make `post` say when the failure outcome happens (with `↔` or `if … then … else`), and put the state that decides it in `Input`. Do not weaken `pre` to exclude this input.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` accepts an output the requirement forbids: example : Spec.pre { userGroups := [{ name := \"Group1\" }], individualUser := { groupName := \"Group1\", userName := \"User1\", password := \"pass123\", verifyPassword := \"pass123\" } } ∧ ¬ Spec.post { userGroups := [{ name := \"Group1\" }], individualUser := { groupName := \"Group1\", userName := \"User1\", password := \"pass123\", verifyPassword := \"pass123\" } } { success := true, message := \"User signed in\" } := by unfold Spec; decide"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "Design Constraints/I3#9",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system should save the user information only if the Password and Verify password values are equal",
+      "text_predicate": "Requirement Design Constraints/I3#9 (Overall Description > System Perspective > Security and User Privileges):\nThe system should save the user information only if the Password and Verify password values are equal",
+      "lean_predicate": "structure Input where\n  password  : String\n  verifyPassword : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  saved : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.password = i.verifyPassword\n  post := fun i o => o.saved = true\n\nexample : Spec.pre { password := \"test123\", verifyPassword := \"test123\" } ∧\n          Spec.post { password := \"test123\", verifyPassword := \"test123\" }\n                    { saved := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { password := \"test123\", verifyPassword := \"test321\" } ∧ ¬ Spec.post { password := \"test123\", verifyPassword := \"test321\" } { saved := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { password := \"test123\", verifyPassword := \"test321\" } ∧ ¬ Spec.post { password := \"test123\", verifyPassword := \"test321\" } { saved := true } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system should only save user information if the Password and Verify password values are equal. The output should not save the user information if the values are not equal, but the given output incorrectly states that the user was saved.",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 34.9,
+      "error": "L0.5: `post` is too weak. This implementation copies input fields and returns fixed values: `{ saved := true }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"The system should save the user information only if the Password and Verify password values are equal\". State how `o.saved` depends on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ saved := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "Design Constraints/I4#8",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system should not allow the user to create a User Group and Individual User with existing names",
+      "text_predicate": "Requirement Design Constraints/I4#8 (Overall Description > System Perspective > Security and User Privileges):\nThe system should not allow the user to create a User Group and Individual User with existing names",
+      "lean_predicate": "structure UserGroup where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure IndividualUser where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  userGroups : List UserGroup\n  individualUsers : List IndividualUser\n  newUserGroup : UserGroup\n  newIndividualUser : IndividualUser\n  deriving DecidableEq, Repr\n\nstructure Output where\n  createdUserGroup : Option UserGroup\n  createdIndividualUser : Option IndividualUser\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o =>\n    (o.createdUserGroup = none ↔ ∃ ug ∈ i.userGroups, ug.name = i.newUserGroup.name) ∧\n    (o.createdIndividualUser = none ↔ ∃ u ∈ i.individualUsers, u.name = i.newIndividualUser.name)\n\nexample : Spec.pre { userGroups := [{ name := \"Admin\" }],\n                     individualUsers := [{ name := \"Alice\" }],\n                     newUserGroup := { name := \"Admin\" },\n                     newIndividualUser := { name := \"Alice\" } } ∧\n          Spec.post { userGroups := [{ name := \"Admin\" }],\n                      individualUsers := [{ name := \"Alice\" }],\n                      newUserGroup := { name := \"Admin\" },\n                      newIndividualUser := { name := \"Alice\" } }\n                    { createdUserGroup := none, createdIndividualUser := none } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { userGroups := [{ name := \"Admins\" }], individualUsers := [{ name := \"Alice\" }], newUserGroup := { name := \"Admins\" }, newIndividualUser := { name := \"Alice\" } } ∧ ¬ Spec.post { userGroups := [{ name := \"Admins\" }], individualUsers := [{ name := \"Alice\" }], newUserGroup := { name := \"Admins\" }, newIndividualUser := { name := \"Alice\" } } { createdUserGroup := some { name := \"Admins\" }, createdIndividualUser := some { name := \"Alice\" } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { userGroups := [{ name := \"Admins\" }], individualUsers := [{ name := \"Alice\" }], newUserGroup := { name := \"Admins\" }, newIndividualUser := { name := \"Alice\" } } ∧ ¬ Spec.post { userGroups := [{ name := \"Admins\" }], individualUsers := [{ name := \"Alice\" }], newUserGroup := { name := \"Admins\" }, newIndividualUser := { name := \"Alice\" } } { createdUserGroup := some { name := \"Admins\" }, createdIndividualUser := some { name := \"Alice\" } } := by\n  unfold Spec; decide",
+          "why": "The system should not allow creating a User Group and Individual User with existing names",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 35.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 22,
+    "flag": 5,
+    "fail": 7
+  }
+}

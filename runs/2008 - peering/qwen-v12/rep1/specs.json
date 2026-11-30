@@ -1,0 +1,163 @@
+{
+  "source": {
+    "file": "2008 - peering.xml",
+    "sha256": "c9eaf14536e9f68fcce363482956445177b3690b0ff9573d6d158162494488d6"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 42,
+    "repetition": 1,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 2,
+    "compiles": 2,
+    "rejects_bad_example": 1,
+    "checked": 2,
+    "failed": 0,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "3.2.7/R1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Malicious requests are detected and rejected.",
+      "text_predicate": "Requirement 3.2.7/R1 (System Features > Request Initiation to Trigger Peering > Exceptions):\nMalicious requests are detected and rejected.",
+      "lean_predicate": "structure Request where\n  ip       : String\n  user     : String\n  timestamp: String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  requests : List Request\n  deriving DecidableEq, Repr\n\nstructure Output where\n  accepted : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.requests.length > 0\n  post := fun i o => (o.accepted = false ↔\n    ∃ r ∈ i.requests, r.ip = \"malicious.ip\" ∨ r.user = \"malicious.user\")\n\nexample : Spec.pre { requests := [{ ip := \"good.ip\", user := \"good.user\", timestamp := \"2023-10-01\" },\n                                   { ip := \"malicious.ip\", user := \"malicious.user\", timestamp := \"2023-10-02\" }] } ∧\n          Spec.post { requests := [{ ip := \"good.ip\", user := \"good.user\", timestamp := \"2023-10-01\" },\n                                    { ip := \"malicious.ip\", user := \"malicious.user\", timestamp := \"2023-10-02\" }] }\n                    { accepted := false } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { requests := [Request(ip := \"malicious.ip\", user := \"ben\", timestamp := \"2023-10-01T12:00:00Z\")] } ∧ ¬ Spec.post { requests := [Request(ip := \"malicious.ip\", user := \"ben\", timestamp := \"2023-10-01T12:00:00Z\")] } { accepted := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { requests := [Request(ip := \"malicious.ip\", user := \"ben\", timestamp := \"2023-10-01T12:00:00Z\")] } ∧ ¬ Spec.post { requests := [Request(ip := \"malicious.ip\", user := \"ben\", timestamp := \"2023-10-01T12:00:00Z\")] } { accepted := true } := by\n  unfold Spec; decide",
+          "why": "The requirement states that malicious requests should be detected and rejected,",
+          "outcome": "not usable: unexpected token '('; expected ':' or ']'"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 11.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "4.2/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Messages can then be sent bi-directionally between the server and network elements.",
+      "text_predicate": "Requirement 4.2/S4 (External Interface Requirements > Communications Interfaces):\nMessages can then be sent bi-directionally between the server and network elements.",
+      "lean_predicate": "structure Message where\n  content : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  serverMessage : Message\n  networkElementMessage : Message\n  deriving DecidableEq, Repr\n\nstructure Output where\n  serverMessage : Message\n  networkElementMessage : Message\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.serverMessage = i.serverMessage ∧\n                     o.networkElementMessage = i.networkElementMessage\n\nexample : Spec.pre { serverMessage := { content := \"Hello\" },\n                     networkElementMessage := { content := \"World\" } } ∧\n          Spec.post { serverMessage := { content := \"Hello\" },\n                      networkElementMessage := { content := \"World\" } }\n                    { serverMessage := { content := \"Hello\" },\n                      networkElementMessage := { content := \"World\" } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { serverMessage := { content := \"Hello\" }, networkElementMessage := { content := \"World\" } } ∧ ¬ Spec.post { serverMessage := { content := \"Hello\" }, networkElementMessage := { content := \"World\" } } { serverMessage := { content := \"Goodbye\" }, networkElementMessage := { content := \"Universe\" } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { serverMessage := { content := \"Hello\" }, networkElementMessage := { content := \"World\" } } ∧ ¬ Spec.post { serverMessage := { content := \"Hello\" }, networkElementMessage := { content := \"World\" } } { serverMessage := { content := \"Goodbye\" }, networkElementMessage := { content := \"Universe\" } } := by\n  unfold Spec; decide",
+          "why": "The output does not match the input for both messages, violating the requirement for bi-directional communication.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 39.0,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { serverMessage := x.serverMessage, networkElementMessage := x.networkElementMessage }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Messages can then be sent bi-directionally between the server and network elements.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ serverMessage := x.serverMessage, networkElementMessage := x.networkElementMessage }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 1,
+    "flag": 1,
+    "fail": 0
+  }
+}

@@ -1,0 +1,100 @@
+[
+  {
+    "id": "3.2.7/R1",
+    "kind": "requirement",
+    "requirement_text": "Malicious requests are detected and rejected.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { accepted := decide (¬ ((x.ip = \"192.168.1.1\" ∨ x.userAgent.contains \"malicious\"))) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "accepted"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.1
+  },
+  {
+    "id": "4.2/S4",
+    "kind": "requirement",
+    "requirement_text": "Messages can then be sent bi-directionally between the server and network elements.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.networkElementMessages.length = i.serverMessages.length`. Change the function so that they hold (the contract is locked). What to do: (1) compute `networkElementMessages` from the input (count / compare / arithmetic) so that `o.networkElementMessages.length = x.serverMessages.length` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ serverMessages := [{ content := \"msg1\" }], networkElements := [\"ne1\"] }` your function `SpecImpl` returns `{ serverMessages := [{ content := \"msg1\" }], networkElementMessages := [] }`, which `Spec.post` rejects; false for this input: `o.networkElementMessages.length = i.serverMessages.length`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { serverMessages := x.serverMessages,\n    networkElementMessages := x.serverMessages.filter (fun m => ∃ n ∈ x.networkElements, m.content = n) }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ serverMessages := [{ content := \"msg1\" }], networkElements := [\"ne1\"] }` your function `SpecImpl` returns `{ serverMessages := [{ content := \"msg1\" }], networkElementMessages := [] }`, which `Spec.post` rejects; false for this input: `o.networkElementMessages.length = i.serverMessages.length`.",
+          "for input `{ serverMessages := [{ content := \"msg1\" }], networkElements := [\"ne1\"] }` your function `SpecImpl` returns `{ serverMessages := [{ content := \"msg1\" }], networkElementMessages := [] }`, which `Spec.post` rejects; false for this input: `o.networkElementMessages.length = i.serverMessages.length`.",
+          "for input `{ serverMessages := [{ content := \"msg1\" }], networkElements := [\"ne1\"] }` your function `SpecImpl` returns `{ serverMessages := [{ content := \"msg1\" }], networkElementMessages := [] }`, which `Spec.post` rejects; false for this input: `o.networkElementMessages.length = i.serverMessages.length`."
+        ],
+        "cex_found": 5,
+        "cex_tried": 5
+      }
+    ],
+    "seconds": 64.8
+  }
+]

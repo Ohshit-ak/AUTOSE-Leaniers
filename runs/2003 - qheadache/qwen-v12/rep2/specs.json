@@ -1,0 +1,257 @@
+{
+  "source": {
+    "file": "2003 - qheadache.xml",
+    "sha256": "fcae0361459700decdfef7d512d3020e635a0275123424b2a518fa95d144a284"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 43,
+    "repetition": 2,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 4,
+    "compiles": 3,
+    "rejects_bad_example": 2,
+    "checked": 2,
+    "failed": 2,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "2.2.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The product must count and display the number of the user' asction.",
+      "text_predicate": "Requirement 2.2.3/S1 (GENERAL DESCRIPTION > Product Functions > Count of action number.):\nThe product must count and display the number of the user' asction.",
+      "lean_predicate": "structure Input where\n  actionCount : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  displayedCount : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => 0 ≤ i.actionCount\n  post := fun i o => o.displayedCount = i.actionCount\n\nexample : Spec.pre { actionCount := 5 } ∧\n          Spec.post { actionCount := 5 } { displayedCount := 5 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 28.0,
+      "error": "L0.5: `i.actionCount ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`i.actionCount ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.2.4/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The product must record the score (time and number of counts) of a play associated with the name of a user.",
+      "text_predicate": "Requirement 2.2.4/S1 (GENERAL DESCRIPTION > Product Functions > Score.):\nThe product must record the score (time and number of counts) of a play associated with the name of a user.",
+      "lean_predicate": "structure Play where\n  name   : String\n  score  : Nat\n  time   : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  plays : List Play\n  user  : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  plays : List Play\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.user ≠ \"\"\n  post := fun i o => o.plays.length = i.plays.length ∧\n                     (∀ p ∈ o.plays, p ∈ i.plays ∧ (p.name = i.user ∨\n                     ∃ p' ∈ i.plays, p' = p ∧ p'.name = i.user ∧ p'.score + 1 = p.score ∧ p'.time + 1 = p.time))\n\nexample : Spec.pre { plays := [], user := \"alice\" } ∧ Spec.post { plays := [], user := \"alice\" } { plays := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { plays := [{ name := \"Alice\", score := 1, time := 10 }], user := \"Bob\" } ∧ ¬ Spec.post { plays := [{ name := \"Alice\", score := 1, time := 10 }], user := \"Bob\" } { plays := [{ name := \"Alice\", score := 2, time := 11 }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { plays := [{ name := \"Alice\", score := 1, time := 10 }], user := \"Bob\" } ∧ ¬ Spec.post { plays := [{ name := \"Alice\", score := 1, time := 10 }], user := \"Bob\" } { plays := [{ name := \"Alice\", score := 2, time := 11 }] } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids the score to be incremented without the user's name matching",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 15.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.2.1.4.3/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The selected block can' mt ove near other blocks at least 0.05x from the others blocks.",
+      "text_predicate": "Requirement 3.2.1.4.3/S2 (SPECIFIC REQUIREMENTS > Functional Requirements > Actions. > Block movement > Processing):\nThe selected block can' mt ove near other blocks at least 0.05x from the others blocks.",
+      "lean_predicate": "structure Block where\n  position : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  selectedBlock : Block\n  otherBlocks   : List Block\n  distance      : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  selectedBlock : Block\n  otherBlocks   : List Block\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.distance ≥ 5\n  post := fun i o => o.selectedBlock = i.selectedBlock ∧\n                     o.otherBlocks = i.otherBlocks ∧\n                     (o.selectedBlock.position - i.selectedBlock.position).abs ≥ i.distance ∧\n                     ∀ b ∈ o.otherBlocks, (o.selectedBlock.position - b.position).abs ≥ i.distance\n\nexample : Spec.pre { selectedBlock := { position := 10 }, otherBlocks := [{ position := 5 }, { position := 15 }],\n                     distance := 5 } ∧\n          Spec.post { selectedBlock := { position := 10 }, otherBlocks := [{ position := 5 }, { position := 15 }],\n                      distance := 5 }\n                    { selectedBlock := { position := 10 }, otherBlocks := [{ position := 5 }, { position := 15 }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 36.3,
+      "error": "<generated>:23:75: error(lean.invalidField): Invalid field `abs`: The environment does not contain `Nat.abs`, so it is not possible to project the field `abs` from an expression\n  o.selectedBlock.position - i.selectedBlock.position\nof type `Nat`\n<generated>:24:82: error(lean.invalidField): Invalid field `abs`: The environment does not contain `Nat.abs`, so it is not possible to project the field `abs` from an expression\n  o.selectedBlock.position - b.position\nof type `Nat`\n<generated>:26:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.2.2.2.1/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Enter your name : \", an Edit Box that can contain 20 characters and a pushbutton with the label \"OK\".",
+      "text_predicate": "Requirement 3.2.2.2.1/S2 (SPECIFIC REQUIREMENTS > Functional Requirements > End of the game management > Finish Window with Statistics. > Description):\nEnter your name : \", an Edit Box that can contain 20 characters and a pushbutton with the label \"OK\".",
+      "lean_predicate": "structure Input where\n  name : String\n  length : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  name : String\n  length : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.length ≤ 20 ∧ i.name.length ≤ i.length\n  post := fun i o => o.name = i.name ∧ o.length = i.length\n\nexample : Spec.pre { name := \"Alice\", length := 5 } ∧\n          Spec.post { name := \"Alice\", length := 5 } { name := \"Alice\", length := 5 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { name := \"JohnDoe\", length := 7 } ∧ ¬ Spec.post { name := \"JohnDoe\", length := 7 } { name := \"JaneDoe\", length := 7 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { name := \"JohnDoe\", length := 7 } ∧ ¬ Spec.post { name := \"JohnDoe\", length := 7 } { name := \"JaneDoe\", length := 7 } := by\n  unfold Spec; decide",
+          "why": "The output does not match the input, as the requirement states that the length of the name should be equal to the input length.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 27.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ name := x.name, length := x.length }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 1,
+    "flag": 1,
+    "fail": 2
+  }
+}

@@ -1,0 +1,195 @@
+[
+  {
+    "id": "2.2.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The product must count and display the number of the user' asction.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { displayedCount := x.actionCount + 1 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "displayedCount"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "2.2.4/S1",
+    "kind": "requirement",
+    "requirement_text": "The product must record the score (time and number of counts) of a play associated with the name of a user.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "<generated>:39:35: error(lean.invalidField): Invalid field notation: Field projection operates on types of the form `C ...` where C is a constant. The expression\n  ?m.4 = x.user ∧ ?m.7 > 0 ∧ ?m.13 > 0\nhas type `Prop` which does not have the necessary form.\n",
+        "error_class": "unknown-field",
+        "stages": [
+          "names",
+          "names",
+          "names",
+          "names",
+          "names",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { user := x.user,\n    play := x.plays.find? fun p => p.name = x.user ∧ p.time > 0 ∧ p.counts > 0\n      |>.get_or_else { name := \"\", time := 0, counts := 0 } }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 20.3
+  },
+  {
+    "id": "3.2.1.4.3/S2",
+    "kind": "requirement",
+    "requirement_text": "The selected block can' mt ove near other blocks at least 0.05x from the others blocks.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.accepted = false → i.distance < 5`. Change the function so that they hold (the contract is locked). What to do: (1) set `accepted := false → x.distance < 5`. Counterexample (evaluated by Lean): for input `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], distance := 10 }` your function `SpecImpl` returns `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], accepted := false }`, which `Spec.post` rejects; false for this input: `o.accepted = false → i.distance < 5`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "truncated",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { selectedBlock := x.selectedBlock,\n    otherBlocks := x.otherBlocks,\n    accepted := decide (x.distance ≥ 5 ∧\n      ∀ other ∈ x.otherBlocks, x.selectedBlock.position + 5 ≤ other.position - 1 ∨\n      other.position + 5 ≤ x.selectedBlock.position - 1) }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], distance := 10 }` your function `SpecImpl` returns `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], accepted := false }`, which `Spec.post` rejects; false for this input: `o.accepted = false → i.distance < 5`.",
+          "for input `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], distance := 10 }` your function `SpecImpl` returns `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], accepted := false }`, which `Spec.post` rejects; false for this input: `o.accepted = false → i.distance < 5`.",
+          "for input `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], distance := 10 }` your function `SpecImpl` returns `{ selectedBlock := { position := 0 }, otherBlocks := [{ position := 0 }], accepted := false }`, which `Spec.post` rejects; false for this input: `o.accepted = false → i.distance < 5`."
+        ],
+        "cex_found": 5,
+        "cex_tried": 5
+      }
+    ],
+    "seconds": 211.3
+  },
+  {
+    "id": "3.2.2.2.1/S2",
+    "kind": "requirement",
+    "requirement_text": "Enter your name : \", an Edit Box that can contain 20 characters and a pushbutton with the label \"OK\".",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.name = i.name ∧ o.statistics = \"\" ↔ i.hasStatistics = false`. Change the function so that they hold (the contract is locked). What to do: (1) change `name`, `statistics` so that `o.name = x.name ∧ o.statistics = \"\" ↔ x.hasStatistics = false` holds. Counterexample (evaluated by Lean): for input `{ name := \"Alice\", hasStatistics := true }` your function `SpecImpl` returns `{ name := \"Alice\", statistics := \"\" }`, but `Spec.post` needs e.g. `{ name := \"\", statistics := \"\" }` (change `name`); false for this input: `o.name = i.name ∧ o.statistics = \"\" ↔ i.hasStatistics = false`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { name := x.name, statistics := if x.hasStatistics then \"\" else \"\" }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ name := \"Alice\", hasStatistics := true }` your function `SpecImpl` returns `{ name := \"Alice\", statistics := \"\" }`, but `Spec.post` needs e.g. `{ name := \"\", statistics := \"\" }` (change `name`); false for this input: `o.name = i.name ∧ o.statistics = \"\" ↔ i.hasStatistics = false`.",
+          "for input `{ name := \"Alice\", hasStatistics := true }` your function `SpecImpl` returns `{ name := \"Alice\", statistics := \"\" }`, but `Spec.post` needs e.g. `{ name := \"\", statistics := \"\" }` (change `name`); false for this input: `o.name = i.name ∧ o.statistics = \"\" ↔ i.hasStatistics = false`.",
+          "for input `{ name := \"Alice\", hasStatistics := true }` your function `SpecImpl` returns `{ name := \"Alice\", statistics := \"\" }`, but `Spec.post` needs e.g. `{ name := \"\", statistics := \"\" }` (change `name`); false for this input: `o.name = i.name ∧ o.statistics = \"\" ↔ i.hasStatistics = false`."
+        ],
+        "cex_found": 3,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 43.8
+  }
+]

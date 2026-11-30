@@ -184,7 +184,7 @@ def run_meta(args) -> dict:
 
 
 # Behaviour switches recorded with every run (unset = the default).
-SWITCHES = ("CF_SKELETON", "CF_CEX_FEEDBACK", "CF_PO3_TACTICS", "CF_WEAK_ROUNDS", "CF_SPEC_CHECKS",
+SWITCHES = ("CF_SKELETON", "CF_CEX_FEEDBACK", "CF_PO3_TACTICS", "CF_WEAK_ROUNDS", "CF_WEAK_GROUND", "CF_SPEC_CHECKS",
             "CF_LEAN_DOCS", "CF_CARRY_FIELDS", "CF_IDENTITY_STOP", "CF_NOT_DECOMPOSABLE_FALLBACK",
             "CF_ARCH_DEGRADE", "CF_GRAPH_CYCLES", "CF_REALIZABILITY", "CF_L05_ROUNDS")
 
@@ -292,6 +292,7 @@ def stage_spec(doc: dict, stem: str, args) -> dict:
             **({"log": r["log"]} if r.get("log") else {}),
             **({"l05_feedback": feedback[p["id"]]} if p["id"] in feedback else {}),
             **({"weak_fallback": True} if r.get("weak_fallback") else {}),
+            **({"ground_fallback": r["ground_fallback"]} if r.get("ground_fallback") else {}),
             **({"stopped": r["stopped"]} if r.get("stopped") else {}),
         }
         (lean_dir / f"{_safe(p['id'])}.lean").write_text(_lean_file(p, r), encoding="utf-8")

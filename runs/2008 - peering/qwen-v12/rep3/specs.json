@@ -1,0 +1,142 @@
+{
+  "source": {
+    "file": "2008 - peering.xml",
+    "sha256": "c9eaf14536e9f68fcce363482956445177b3690b0ff9573d6d158162494488d6"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 44,
+    "repetition": 3,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 2,
+    "compiles": 2,
+    "rejects_bad_example": 1,
+    "checked": 2,
+    "failed": 0,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "3.2.7/R1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Malicious requests are detected and rejected.",
+      "text_predicate": "Requirement 3.2.7/R1 (System Features > Request Initiation to Trigger Peering > Exceptions):\nMalicious requests are detected and rejected.",
+      "lean_predicate": "structure Request where\n  ip        : String\n  userAgent : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  ip        : String\n  userAgent : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  accepted : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.ip ≠ \"\" ∧ i.userAgent ≠ \"\"\n  post := fun i o => (o.accepted = false ↔\n    (i.ip = \"192.168.1.1\" ∨ i.userAgent.contains \"malicious\")) ∧\n    (o.accepted = true → (i.ip ≠ \"192.168.1.1\" ∧ ¬(i.userAgent.contains \"malicious\")))\n\nexample : Spec.pre { ip := \"192.168.1.1\", userAgent := \"maliciousUserAgent\" } ∧\n          Spec.post { ip := \"192.168.1.1\", userAgent := \"maliciousUserAgent\" }\n                    { accepted := false } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { ip := \"192.168.1.1\", userAgent := \"malicious-user-agent\" } ∧ ¬ Spec.post { ip := \"192.168.1.1\", userAgent := \"malicious-user-agent\" } { accepted := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { ip := \"192.168.1.1\", userAgent := \"malicious-user-agent\" } ∧ ¬ Spec.post { ip := \"192.168.1.1\", userAgent := \"malicious-user-agent\" } { accepted := true } := by\n  unfold Spec; decide",
+          "why": "The requirement states that malicious requests should be rejected, but this output accepts the request.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 12.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "4.2/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Messages can then be sent bi-directionally between the server and network elements.",
+      "text_predicate": "Requirement 4.2/S4 (External Interface Requirements > Communications Interfaces):\nMessages can then be sent bi-directionally between the server and network elements.",
+      "lean_predicate": "structure Message where\n  content : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  serverMessages : List Message\n  networkElements : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  serverMessages : List Message\n  networkElementMessages : List Message\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.serverMessages.Nodup ∧ i.networkElements.Nodup\n  post := fun i o => o.serverMessages = i.serverMessages ∧\n                     (o.networkElementMessages.length = i.serverMessages.length) ∧\n                     (∀ m ∈ o.networkElementMessages, ∃ n ∈ i.networkElements, m.content = n)\n\nexample : Spec.pre { serverMessages := [{ content := \"msg1\" }], networkElements := [\"ne1\"] } ∧\n          Spec.post { serverMessages := [{ content := \"msg1\" }], networkElements := [\"ne1\"] }\n                     { serverMessages := [{ content := \"msg1\" }], networkElementMessages := [{ content := \"ne1\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { serverMessages := [Message.content \"msg1\", Message.content \"msg2\"], networkElements := [\"elem1\", \"elem2\"] } ∧ ¬ Spec.post { serverMessages := [Message.content \"msg1\", Message.content \"msg2\"], networkElements := [\"elem1\", \"elem2\"] } { serverMessages := [Message.content \"msg1\", Message.content \"msg2\"], networkElementMessages := [Message.content \"msg3\", Message.content \"msg4\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { serverMessages := [Message.content \"msg1\", Message.content \"msg2\"], networkElements := [\"elem1\", \"elem2\"] } ∧ ¬ Spec.post { serverMessages := [Message.content \"msg1\", Message.content \"msg2\"], networkElements := [\"elem1\", \"elem2\"] } { serverMessages := [Message.content \"msg1\", Message.content \"msg2\"], networkElementMessages := [Message.content \"msg3\", Message.content \"msg4\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids the network elements sending messages that do not correspond to any server message.",
+          "outcome": "not usable: Application type mismatch: The argument\n  \"msg1\"\nhas type\n  String\nbut is expected to have type\n  Message\nin the application\n  Message.content \"msg1\""
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 22.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 2,
+    "flag": 0,
+    "fail": 0
+  }
+}

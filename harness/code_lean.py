@@ -11,6 +11,7 @@ implementation:
   - Composite system implementation (`<group>SystemImpl`)
   - Instantiation theorem (`system_sound_<group>_inst`)
 """
+import re
 from typing import Sequence
 
 from arch_lean import camel, post_name, pre_name, slug, theorem
@@ -26,6 +27,7 @@ __all__ = [
     "impl_op_sig",
     "impl_signatures",
     "impl_op_ok_statement",
+    "op_prompt_context",
     "component_impl_def",
     "po3_name",
     "po3_statement",
@@ -72,6 +74,86 @@ def impl_op_ok_statement(comp: str, op: str) -> str:
     post = post_name(comp, op)
     impl = impl_op_name(comp, op)
     return f"theorem {name} : ∀ i : L0_{s}.Input, {pre} i → {post} i ({impl} i)"
+
+
+# ---------------------------------------------------------------------------
+# Prompt context for one operation (the Lean check still uses the whole Arch.lean)
+# ---------------------------------------------------------------------------
+
+_DECL = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:private\s+|noncomputable\s+)*"
+                   r"(def|abbrev|structure|inductive|theorem|lemma|instance)\s+([^\s(:{\[]+)")
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*")
+
+
+def _top_level_blocks(code: str):
+    """Split Lean text into top-level blocks: (kind, name, text). A `namespace X … end X` block is one
+    block of kind `namespace`; a declaration runs (with its preceding doc comment) to the next
+    top-level line; anything else (imports, options, comments) is kind `other`."""
+    lines = code.split("\n")
+    blocks, i, doc = [], 0, []
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("namespace "):
+            name = ln.split()[1]
+            j = i + 1
+            while j < len(lines) and lines[j].strip() != f"end {name}":
+                j += 1
+            blocks.append(("namespace", name, "\n".join(doc + lines[i:j + 1])))
+            doc, i = [], j + 1
+            continue
+        if ln.startswith("/--"):
+            j = i
+            while j < len(lines) and "-/" not in lines[j]:
+                j += 1
+            doc = lines[i:j + 1]
+            i = j + 1
+            continue
+        m = _DECL.match(ln)
+        if m:
+            j = i + 1
+            while j < len(lines) and (lines[j][:1] in (" ", "\t", "|") or lines[j] == "" and j + 1 < len(lines)
+                                      and lines[j + 1][:1] in (" ", "\t")):
+                j += 1
+            blocks.append((m.group(1), m.group(2), "\n".join(doc + lines[i:j])))
+            doc, i = [], j
+            continue
+        blocks.append(("other", "", "\n".join(doc + [ln])))
+        doc, i = [], i + 1
+    return blocks
+
+
+def op_prompt_context(arch_code: str, comp: str, op: str) -> str:
+    """The part of a locked L1 `Arch.lean` the coder of `op` in `comp` needs to read: the file header
+    (imports, `open`), the namespace `L0_<slug(op)>` (Input, Output, Spec, helpers), the contract
+    `<C>_pre_<op>` / `<C>_post_<op>`, and every other top-level definition or namespace those mention
+    (transitively, e.g. `Domain`). Theorems (trace, PO1/PO2, system soundness), the other operations'
+    namespaces and contracts and the message type are left out: on a large group they made the prompt
+    exceed the model's context (gamma j ProductSys: ~130k tokens)."""
+    blocks = _top_level_blocks(arch_code)
+    header = []
+    for kind, _, text in blocks:
+        if kind != "other":
+            break
+        if text.startswith(("import ", "open ")):
+            header.append(text)
+    by_name = {}
+    for idx, (kind, name, _) in enumerate(blocks):
+        if kind not in ("theorem", "lemma", "instance", "other") and name:
+            by_name.setdefault(name, idx)
+    wanted = [f"L0_{slug(op)}", pre_name(comp, op), post_name(comp, op)]
+    keep, todo = set(), [w for w in wanted if w in by_name]
+    while todo:
+        name = todo.pop()
+        idx = by_name[name]
+        if idx in keep:
+            continue
+        keep.add(idx)
+        for ident in set(_IDENT.findall(blocks[idx][2])):
+            for cand in (ident, ident.split(".")[0]):
+                if cand in by_name and by_name[cand] not in keep:
+                    todo.append(cand)
+    body = [blocks[i][2] for i in sorted(keep)]
+    return "\n".join(header) + "\n\n" + "\n\n".join(body) + "\n"
 
 
 # ---------------------------------------------------------------------------

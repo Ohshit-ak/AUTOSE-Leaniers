@@ -4,6 +4,75 @@ A running log of where ContractForge stands, why things are the way they are,
 and what comes next. Update it whenever you finish a piece of work or make a
 decision someone else would need to know.
 
+## Status (2026-11-30, weak2 run)
+
+**2026-11-30: `CF_WEAK_ROUNDS=2` evaluated with the model** (`runs/qwen-weak2.sbatch`, jobs 107581–107583, ~7 h each,
+logs `runs/logs/cf-weak2-{1,2,3}-1075*.out`; L0 rep1 seed 42 → `qwen-v11-weak2/rep1`, chain-v5 strict ×3 →
+`qwen-chain-v5-weak2`, summary vs `qwen-chain-v5` in `qwen-chain-v5-weak2/summary.md`; 16 SRS; all EXIT lines 0;
+outputs not committed). Results, sums over 16 SRS (baseline reproduces exactly):
+- Weak accepted L0 specs **215 / 517 (42 %) → 182 / 518 (35 %)** (checked: 232 → 207).
+- Chain strict: **headline 201.3 → 229.7** (+28.4); verified against a weak spec 189.0 → 156.3; all end to end
+  390.3 → 386.0 (so the gain is mostly specs moving out of the weak row, not more verified code). Biggest gains:
+  gemini 10.7 → 22.0, tcs 19.0 → 25.7, peppol 12.0 → 15.7; qheadache 3.0 → 1.0. No fallback-single chain was run,
+  so there is no weak2 counterpart to 208.0.
+- **P8 grounding got worse: 125 / 517 (24 %) → 142 / 518 (27 %) specs with invented constants** (231 → 266 constants).
+  The cause is the repair itself: of the 59 specs weak in v11 and strong in weak2, 8 were ungrounded before and **23
+  after** (14 % → 39 %); strong-in-both barely moved (78 → 80). Typical: invented status strings (`"acknowledged"`,
+  `"default"`), unstated thresholds (tcs `1.2.2/S4`: 10, 5, 2). The "state how `o.<f>` depends on the input"
+  feedback often makes the model invent a value instead of the real dependency, so part of the +28.4 is code
+  verified against invented values. L0 ran once per arm: per-SRS differences include sampling noise (32 specs went
+  strong → weak).
+- **Headline × P8** (`evaluation/p8_headline.py` → `docs/analysis/p8_headline_weak2.md`): headline 201.3 = 133.3
+  grounded + 68.0 ungrounded (34 %); weak2 229.7 = 155.0 + 74.7 (33 %). So of the +28.4, **+21.7 is grounded and
+  +6.7 ungrounded**; the ungrounded share does not grow. The 59 repaired (weak → strong) specs give 42.0 headline:
+  27.0 from the 36 grounded, 15.0 from the 23 that invented a constant.
+- **CF_WEAK_GROUND (default on, uncommitted)**: P8 moved into `harness/grounding.py` (evaluation/p8_grounding.py
+  re-exports it; same numbers). In `spec_checks.loop_checks`, a spec accepted after a weak finding that has
+  constants the pre-repair spec did not have is sent back once (`invented_problem`); if the final spec still adds
+  some, `run_spec` keeps the pre-repair spec (weak, grounded; `ground_fallback` in specs.json). Recorded in
+  main.SWITCHES. Run: `runs/qwen-weak2g.sbatch` on **gamma j and video search only** (user's choice): job 108467
+  (gamma j; it was started with 5 SRS and is cancelled after gamma j's chain), job 108488 (video search) →
+  `qwen-v11-weak2g/rep1`, `qwen-chain-v5-weak2g`. Leftovers of the cancelled 16-SRS split (job 108468):
+  complete qheadache weak2g L0 + chain, partial microcare L0, not part of the comparison (the 1-second gemini start of 108467 was deleted).
+  **Result (2 SRS, `docs/analysis/p8_headline_weak2g.md`; L0 once per arm, so noisy):** headline weak2 41.7 →
+  weak2g 34.3 (v11: 40.7); grounded part 23.7 → 23.0, **ungrounded part 18.0 → 11.3** (43 % → 33 %); ungrounded L0
+  specs 29 → 23 (v11: 24); weak gamma j 13 → 17, video search 5 → 4. The fallback fired only twice (gamma j CI-1,
+  CI-2: invented message strings); the rest came from the one feedback round. Reading: the grounding check removes
+  the invented part of the weak2 gain and keeps the grounded part; on these 2 SRS weak2g ≈ v11 in headline but
+  not better. Not yet run on the other 14 SRS (user chose these two).
+- **Graph L2 with harness PO3 tactics (job 108446, `rep*/code/`):** gamma j ProductSys 15/22 ops proved in each
+  repetition (before 0–1), 2 of 9 components (CreditCard, Category) complete; video search ResultSys 3/6, 2/5, 6/9
+  ops, ElapseMicroSys 0/1 (unsatisfiable). **Still every group rejected:** a group needs all components, each
+  component all its ops. The remaining op failures are model code (Lean 3 syntax `rw h`, `{ … }` blocks,
+  unknown lemmas) whose implementation the tactics cannot prove. ~34 min per gamma j repetition (was ~18).
+- Git: the unpushed v12 commit 1d336b5 was rebased onto origin/main as 74e1eea (old state: branch
+  `backup/main-1d336b5`); with it the MR-E3 test passes, so the "pre-existing failure" below is fixed on local main.
+- **Rest of the pipeline on the weak2 L0, gamma j + video search only** (job 107899, `runs/qwen-weak2-rest.sbatch`,
+  1 h 48 min on a 2080 Ti; the job backs up and restores the shared `runs/<doc>/graph/`, weak2 graph kept in
+  `qwen-graph-weak2/graph/`). Fallback chain ×3 (`qwen-chain-v5-weak2-fallback`): gamma j headline 36.3 (strict
+  weak2 36.0, old fallback 34.0), end to end 48.3; video search headline 4.7 (strict weak2 5.7, old fallback 5.7).
+  Fallback adds ~nothing on these two. Graph L1 ×3 (`qwen-graph-weak2/rep*/arch`): gamma j 1 group (ProductSys)
+  accepted-degraded (2–7 ops degraded; v12 on v11 L0: 9–14); video search ElapseMicroSys accepted, ResultSys
+  accepted / accepted-degraded. **Graph L2 (`--until code`) does not work with Qwen:** the coder prompt contains the
+  whole Arch.lean (gamma j 437 KB → ~130k tokens, video search ResultSys ~27k) and llama-server's context is
+  16384, so the request is refused (verdict `crashed: BadRequestError … exceeds the available context size`; the
+  job still exits 0). The one group that fit (ElapseMicroSys) failed on the **model's** proof (`unfold <pre>`
+  after `intro`), not a harness bug; and its contract REQ-1#3 is unsatisfiable (pre `True`, post needs output
+  ≤ 5,000,000 and (= input ∨ input = 0)), so it can never pass.
+- **Graph L2 fixes (2026-11-30, uncommitted):** (1) per-operation coder prompt `code_lean.op_prompt_context`
+  (0.5–1.7 KB instead of up to 434 KB; Lean still checks against the whole Arch.lean); (2) prompt hint about
+  `unfold <pre>` after `intro`; (3) **harness PO3 tactics for graph L2** (`coding_agent.op_auto_prove` /
+  `op_po3_proof`, the `auto_prove` hook of generate_verified; unfolds only that op's pre/post/impl, all
+  alternatives in one Lean run). Graph L2 never had the chain's harness tactics (`chain_coder.po3_proofs`).
+  Rerun with (1)+(2) only (job 108222, `runs/qwen-graphL2-weak2.sbatch`, → `rep*/code-v2-noautoprove/`): prompts
+  fit, but **every group rejected, 1 of 40 attempted ops proved**, all on model proofs (`split` on a conjunction, `simp`
+  made no progress, unknown lemma names). Offline, (3) proves **31 of those 39 failed ops** with the model's own
+  implementations (all compiled); left: gamma j Account 3.1.3/S1 ×3, Password 5.3/R5 ×1, ElapseMicro ×3
+  (unsatisfiable), Result REQ-1#2 ×2. Note run_component_coder stops a component at its first failing op, so
+  later ops were never attempted. Rerun with (3): job 108446 → `rep*/code/`.
+- Cluster: per-user QOS `medium` caps at 4 GPUs / 40 CPUs / 125 GB, so at most 3 weak2-sized jobs (32 GB) run at once;
+  `ihub` / `plafnet2` / `rrc` were all draining or full. L0 with 2 weak rounds ran at ~1–1.3 min per requirement.
+
 ## Status (2026-11-30)
 
 **2026-11-30 (branch `weak-spec-headline`, no model run):** weak vs legitimately simple specs.
@@ -19,6 +88,14 @@ the model: job `runs/qwen-weak2.sbatch` (new folders `qwen-v11-weak2`, `qwen-cha
 67.0 / 73.7); "verified against a weak spec" is its own row (189.0 / 192.7). See `results.md`. `metrics.py` on the
 unmerged `metrics-impl` branch has its own headline and is not changed.
 Pre-existing test failure on `main`: `test_mr_e3_the_strength_row_does_not_depend_on_which_repetition_has_a_chain`.
+
+## Status (2026-11-19, later)
+
+**v12 GPU run started** (commit 1d336b5, `runs/qwen-v12.sbatch`, logs `runs/qwen-v12-{0..6}.log`): all 18 SRS with
+`CF_CEX_FEEDBACK=1 CF_PO3_TACTICS=2 CF_WEAK_ROUNDS=2`: L0 ×3 (`qwen-v12/rep1..3`), chain rep k on L0 rep k
+(`qwen-chain-v12`, P9), chain ×3 + graph L1 on frozen v11 L0 (`qwen-chain-v12-on-v11{,-graphL1}`), fallback per L0
+(`qwen-chain-v12-fallback`); summary in `qwen-chain-v12/summary.md`. Test suite: 1452 pass (fixed MR-E3: strength
+mean printed as int). **Bad GPU nodes:** gnode011, gnode042, gnode066 (CUDA init fails; gnode011 seen 2026-11-30), gnode069 (jobs die at 0 s): exclude them.
 
 ## Status (2026-11-19)
 

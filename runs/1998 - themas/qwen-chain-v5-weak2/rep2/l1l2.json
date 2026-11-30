@@ -1,0 +1,825 @@
+[
+  {
+    "id": "2.4/S4",
+    "kind": "requirement",
+    "requirement_text": "When a signal is sent to a heating or cooling unit, no signal shall be available to allow the THEMAS system to determine if the signal sent to the unit was realized by the unit.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ signalSent := x.signalSent, signalRealized := false }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { signalSent := x.signalSent,\n    signalRealized := false }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "signalSent",
+            "signalRealized"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "3.1.1.1.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The THEMAS system shall use the information contained in the initialization data file to determine which heating and cooling units are part of the THEMAS system.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 3,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ComputeUnitsContract` is `Spec` again (same `pre` and `post` up to variable names). A component must be a part of the work, not the whole spec.; `AssignOutputContract` is an identity: its `post` only copies `Mid` fields to `Output`, so `ComputeUnitsContract` does all the work of `Spec`. Leave part of the work to `AssignOutputContract`: `ComputeUnitsContract` states an intermediate result in `Mid`, and `AssignOutputContract` states `o` in terms of it.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  heatingUnits : List UnitDefinition\n  coolingUnits : List UnitDefinition\n  deriving DecidableEq, Repr\n\ndef ComputeUnitsContract : Contract Input Mid where\n  pre  := fun i => i.units.Nodup\n  post := fun i m => m.heatingUnits.length + m.coolingUnits.length = i.units.length ∧\n                     ∀ u ∈ i.units, (u.type = \"heating\" ↔ u ∈ m.heatingUnits) ∧\n                     (u.type = \"cooling\" ↔ u ∈ m.coolingUnits)\n\ndef AssignOutputContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.heatingUnits = m.heatingUnits ∧\n                     o.coolingUnits = m.coolingUnits"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.heatingUnits.length + o.coolingUnits.length = i.units.length`. Change the function so that they hold (the contract is locked). What to do: (1) compute `heatingUnits`, `coolingUnits` from the input (count / compare / arithmetic) so that `o.heatingUnits.length + o.coolingUnits.length = x.units.length` holds; do not copy it unchanged.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "names",
+          "types",
+          "types",
+          "types",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { heatingUnits := x.units.filter (fun u => u.type = \"heating\"),\n    coolingUnits := x.units.filter (fun u => u.type = \"cooling\") }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 37.6
+  },
+  {
+    "id": "3.1.1.2.1/S1",
+    "kind": "requirement",
+    "requirement_text": "Each thermostat shall have a unique identifier by which that thermostat is identified in the THEMAS system.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { thermostats := x.thermostats.filter (fun t => t.id ≠ 0) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "thermostats"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.1
+  },
+  {
+    "id": "3.1.1.3.1/S1",
+    "kind": "requirement",
+    "requirement_text": "There shall be a maximum number of heating or cooling u nits that can be on at any given time.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "<generated>:29:103: error: unexpected token '|'; expected '}'\n",
+        "error_class": "syntax",
+        "stages": [
+          "truncated",
+          "syntax",
+          "syntax",
+          "syntax",
+          "syntax",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { unitStatus := (x.unitStatus.filter (fun b => decide (b = x.unitStatus.contains b))).take x.maxUnits\n    | result =>\n      let len := result.unitStatus.length;\n      let orig_len := x.unitStatus.length;\n      if len < orig_len then\n        { len = x.maxUnits, result.unitStatus.Nodup }\n      else\n        true }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 153.1
+  },
+  {
+    "id": "3.1.1.3.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The maximum number of heating or cooling units that can run concurrently shall reside in an initialization file.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ maxConcurrent := x.maxConcurrent, heatingUnits := [], coolingUnits := [] }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { maxConcurrent := x.maxConcurrent,\n    heatingUnits := if x.heatingUnits.length ≤ x.maxConcurrent then x.heatingUnits else [],\n    coolingUnits := if x.coolingUnits.length ≤ x.maxConcurrent then x.coolingUnits else [] }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "maxConcurrent"
+          ],
+          "model": [
+            "heatingUnits",
+            "coolingUnits"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 8.8
+  },
+  {
+    "id": "3.1.3.3/S1",
+    "kind": "requirement",
+    "requirement_text": "Two types of temperature data shall be recognized from the thermostats: 1) the temperature setting and 2) the current temperature.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { settingValid := decide (x.setting ≠ 0),\n    currentValid := decide (x.current ≠ 0) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "settingValid",
+            "currentValid"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "3.1.3.3/S3",
+    "kind": "requirement",
+    "requirement_text": "A current temperature value that is received from an individual thermostat shall be compared to the valid temperature range values.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ valid := true, error_message := \"\" }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ValidateTemperatureContract` is `Spec` again (same `pre` and `post` up to variable names). A component must be a part of the work, not the whole spec.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  valid         : Bool\n  error_message : String\n  deriving DecidableEq, Repr\n\ndef ValidateTemperatureContract : Contract Input Mid where\n  pre  := fun i => i.valid_min ≤ i.temperature ∧ i.temperature ≤ i.valid_max\n  post := fun i m => m.valid = (i.valid_min ≤ i.temperature ∧ i.temperature ≤ i.valid_max) ∧\n                     (m.valid = false → m.error_message ≠ \"\")\n\ndef HandleErrorContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.valid = m.valid ∧\n                     (o.valid = false → o.error_message = m.error_message)"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { valid := x.valid_min ≤ x.temperature ∧ x.temperature ≤ x.valid_max,\n    error_message := if x.valid_min > x.temperature then \"Temperature is below the minimum valid temperature.\"\n                     else if x.temperature > x.valid_max then \"Temperature is above the maximum valid temperature.\"\n                     else \"\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "valid"
+          ],
+          "model": [
+            "error_message"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 12.7
+  },
+  {
+    "id": "3.1.4.1.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The THEMAS system shall determine wh en a reported temperature or a changed temperature setting exceeds the limits set by the overtemperature values.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { status := decide ((x.temperature > x.overtemp ∨ x.temperature > x.setting)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "status"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "3.1.5.1.3/S3",
+    "kind": "requirement",
+    "requirement_text": "When a request to turn on a heating or cooling unit is received, the system shall determine if the request can be honored.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.canBeHonored ↔\n    (o.status = \"ON\" ↔ i.status = \"ON\") ∧\n    (o.status = \"ON\" ↔ i.status = \"OFF\" ∧ o.canBeHonored = true) ∧\n    (o.status = \"ERROR\" ↔ i.status = \"ERROR\" ∧ o.canBeHonored = false)`. Change the function so that they hold (the contract is locked). What to do: (1) change `canBeHonored`, `status` so that `o.canBeHonored ↔ (o.status = \"ON\" ↔ x.status = \"ON\") ∧ (o.status = \"ON\" ↔ x.status = \"OFF\" ∧ o.canBeHonored = true) ∧ (o.status = \"ERROR\" ↔ x.status = \"ERROR\" ∧ o.canBeHonored = false)` holds.",
+        "error_class": "po3",
+        "stages": [
+          "names",
+          "check",
+          "names",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { canBeHonored := (x.status = \"ON\" ∧ x.request = true) ∨\n                    (x.status = \"OFF\" ∧ x.request = true),\n    status := if x.status = \"ON\" ∧ x.request = true then \"ON\"\n              else if x.status = \"OFF\" ∧ x.request = true then \"ON\"\n              else \"ERROR\" }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 32.5
+  },
+  {
+    "id": "3.1.5.1.3/S4",
+    "kind": "requirement",
+    "requirement_text": "If the maximum number of heating or cooling units is already running, the request will be added to a LIFO queue.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": false,
+      "mode": "chain",
+      "attempts": 5,
+      "contracts": [
+        "ComputeInQueueContract",
+        "UpdateRunningUnitsContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 4,
+        "of": 5
+      },
+      "error": "L1: PO2 fails: the two contracts together do not give these parts of `Spec.post`: `o.runningUnits = i.runningUnits ∧ o.inQueue = true ↔\n                      i.request = true ∧ i.runningUnits = i.maxUnits`; `o.runningUnits = i.runningUnits + 1 ∧ o.inQueue = false ↔\n                      i.request = true ∧ i.runningUnits < i.maxUnits`. Whatever `Spec.post` says about the input must pass through `Mid`: `ComputeInQueueContract.post` relates `Mid` to `Input` (copy a field with `m.f = i.f`, or state a result with `↔`), and `UpdateRunningUnitsContract.post` relates `Output` to `Mid`. A condition that is only in `UpdateRunningUnitsContract.pre` is not guaranteed by the chain.",
+      "error_class": "po2",
+      "stages": [
+        "names",
+        "names",
+        "types",
+        "check",
+        "check",
+        "returned"
+      ],
+      "carried_by_harness": [
+        "maxUnits",
+        "runningUnits"
+      ],
+      "code": "structure Mid where\n  inQueue : Bool\n  runningUnits : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeInQueueContract : Contract Input Mid where\n  pre  := fun i => i.runningUnits ≤ i.maxUnits\n  post := fun i m => (m.inQueue = true ↔ i.request = true ∧ i.runningUnits = i.maxUnits) ∧ m.runningUnits = i.runningUnits\n\ndef UpdateRunningUnitsContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.runningUnits = m.runningUnits + 1 ∧ o.inQueue = false ↔\n                      m.inQueue = true) ∧\n                     (o.runningUnits = m.runningUnits ∧ o.inQueue = true ↔\n                      m.inQueue = false)"
+    },
+    "l2": [],
+    "seconds": 48.5
+  },
+  {
+    "id": "3.1.5.1.3/S5",
+    "kind": "requirement",
+    "requirement_text": "If the maximum number of heating or cooling units is not running, this process will generate a request to turn on the requested unit.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ requestGenerated := true, unitId := x.unitId }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { requestGenerated := true,\n    unitId := x.unitId }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "requestGenerated"
+          ],
+          "model": [
+            "unitId"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 7.7
+  },
+  {
+    "id": "3.1.5.3.3/S2",
+    "kind": "requirement",
+    "requirement_text": "This request shall include the designation of the heating or cooling unit and a flag to indicate whether that unit is to be turned on or off.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "L1: `ComputeStatusContract` computes nothing: for every input that satisfies its `pre`, `m.on` is a copy of an `Input` field, so it is an identity with a constant added and `ApplyFinalStatusContract` does all the work of `Spec`. The first component must produce a result that is different for different inputs (a filtered list, a computed value, a decision that can be true or false under `ComputeStatusContract.pre`).; PO2 fails: the two contracts together do not give these parts of `Spec.post`: `o.on = false → o.designation = \"OFF\"`. Whatever `Spec.post` says about the input must pass through `Mid`: `ComputeStatusContract.post` relates `Mid` to `Input` (copy a field with `m.f = i.f`, or state a result with `↔`), and `ApplyFinalStatusContract.post` relates `Output` to `Mid`. A condition that is only in `ApplyFinalStatusContract.pre` is not guaranteed by the chain.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "check",
+          "returned"
+        ],
+        "code": "structure Mid where\n  designation : String\n  on          : Bool\n  deriving DecidableEq, Repr\n\ndef ComputeStatusContract : Contract Input Mid where\n  pre  := fun i => True\n  post := fun i m => m.designation = i.designation ∧\n                     (m.on = true ↔ i.on)\n\ndef ApplyFinalStatusContract : Contract Mid Output where\n  pre  := fun m => m.designation = \"OFF\" → m.on = false\n  post := fun m o => o.designation = m.designation ∧\n                     (o.on = true ↔ m.on)"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.on = false → o.designation = \"OFF\"`. Change the function so that they hold (the contract is locked). What to do: (1) change `on`, `designation` so that `o.on = false → o.designation = \"OFF\"` holds.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "syntax",
+          "syntax",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { designation := x.designation,\n    on := decide (x.on) }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 39.6
+  },
+  {
+    "id": "3.1.6.3/S1",
+    "kind": "requirement",
+    "requirement_text": "This process shall recognize the values for the requested heating or cooling unit and the ON or OFF status that is being requested.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { signal := if x.operation = \"heating\" then \"H\" else if x.operation = \"cooling\" then \"C\" else \"N\",\n    status := if x.operation = \"on\" then \"ON\" else if x.operation = \"off\" then \"OFF\" else \"X\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "signal",
+            "status"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 7.0
+  },
+  {
+    "id": "3.1.6.3/S5",
+    "kind": "requirement",
+    "requirement_text": "In order to provide an operational history and statistical reports, this process shall generate an event each time a change is made to the status of a heating or cooling unit.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ events := x.units }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { events := x.units }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "events"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.0
+  },
+  {
+    "id": "3.1.7.3/S1",
+    "kind": "requirement",
+    "requirement_text": "When the THEMAS system detects a request for an alarm, this process shall detect which of the two alarms are being requested.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ isFireAlarm := true, isSmokeAlarm := false }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": false,
+      "mode": "chain",
+      "attempts": 5,
+      "contracts": [
+        "ComputeFireAlarmContract",
+        "DetermineAlarmTypeContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 4,
+        "of": 5
+      },
+      "error": "L1: PO2 fails: the two contracts together do not give these parts of `Spec.post`: `o.isFireAlarm = true ↔ i.alarmType = \"fire\"`; `o.isSmokeAlarm = true ↔ i.alarmType = \"smoke\"`. Whatever `Spec.post` says about the input must pass through `Mid`: `ComputeFireAlarmContract.post` relates `Mid` to `Input` (copy a field with `m.f = i.f`, or state a result with `↔`), and `DetermineAlarmTypeContract.post` relates `Output` to `Mid`. A condition that is only in `DetermineAlarmTypeContract.pre` is not guaranteed by the chain.",
+      "error_class": "po2",
+      "stages": [
+        "check",
+        "check",
+        "static",
+        "check",
+        "check",
+        "returned"
+      ],
+      "code": "structure Mid where\n  isFireAlarm : Bool\n  deriving DecidableEq, Repr\n\ndef ComputeFireAlarmContract : Contract Input Mid where\n  pre  := fun i => i.alarmType ≠ \"\"\n  post := fun i m => m.isFireAlarm = true ↔ i.alarmType = \"fire\"\n\ndef DetermineAlarmTypeContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => \n    (o.isFireAlarm = true ↔ m.isFireAlarm) ∧\n    (o.isSmokeAlarm = true ↔ m.isFireAlarm = false) ∧\n    o.isFireAlarm = false ∨ o.isSmokeAlarm = false"
+    },
+    "l2": [],
+    "seconds": 44.9
+  },
+  {
+    "id": "3.1.7.3/S2",
+    "kind": "requirement",
+    "requirement_text": "If the system detects an invalid temperature, this process shall output a continuous series of alternating 500 Hz and 700 Hz beeps on the supervisor's computer.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { beepFrequency := if x.previousFrequency = 700 then 500 else if x.previousFrequency = 500 then 700 else 0 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "beepFrequency"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.6
+  },
+  {
+    "id": "3.1.10.3/S3",
+    "kind": "requirement",
+    "requirement_text": "If the operational history report is selected, the THEMAS system shall select all the events from the event database, sort the events by date and time, and create the ASCII report file.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `List.Pairwise (fun a b => a.date ≤ b.date ∧ a.time ≤ b.time) o.events`. Change the function so that they hold (the contract is locked). What to do: (1) compute `events` from the input (count / compare / arithmetic) so that `List.Pairwise (fun a b => a.date ≤ b.date ∧ a.time ≤ b.time) o.events` holds; do not copy it unchanged.",
+        "error_class": "po3",
+        "stages": [
+          "names",
+          "check",
+          "check",
+          "names",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { reportFile := \"operational_history_report.txt\",\n    events := x.events.mergeSort (fun a b => a.date ≤ b.date ∧ a.time ≤ b.time) }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 26.8
+  }
+]

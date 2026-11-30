@@ -1,0 +1,1198 @@
+{
+  "source": {
+    "file": "2009 - video search.xml",
+    "sha256": "d984c5a001a0bc6f7892eb3770ad352324ba036e5280e54ebc63cd3296a24b77"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 43,
+    "repetition": 2,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 21,
+    "compiles": 20,
+    "rejects_bad_example": 13,
+    "checked": 18,
+    "failed": 3,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "REQ-1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Torrent search will share the same search bar with the streaming search.",
+      "text_predicate": "Requirement REQ-1 (System Features > Torrent Search > Functional Requirements):\nTorrent search will share the same search bar with the streaming search.",
+      "lean_predicate": "structure Input where\n  query          : String\n  includeStreams : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  torrents       : List String\n  streams        : List String\n  message        : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\" ∧ i.includeStreams\n  post := fun i o =>\n    (o.message = \"No results were found.\" ↔ o.torrents = [] ∧ o.streams = []) ∧\n    if i.includeStreams then\n      o.streams ≠ [] ∨ o.torrents ≠ []\n    else\n      o.torrents ≠ []\n\nexample : Spec.pre { query := \"best movie\", includeStreams := true } ∧ Spec.post { query := \"best movie\", includeStreams := true } { torrents := [], streams := [\"best movie stream\"], message := \"\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"test\", includeStreams := true } ∧ ¬ Spec.post { query := \"test\", includeStreams := true } { torrents := [], streams := [], message := \"No results were found.\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"test\", includeStreams := true } ∧ ¬ Spec.post { query := \"test\", includeStreams := true } { torrents := [], streams := [], message := \"No results were found.\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the torrent search will share the same search bar with the streaming search, meaning that if includeStreams is true, there should be at least one stream or torrent result. A buggy system might return an empty list for both torrents and streams even though includeStreams is true.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 38.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Database of torrent sites can be updated via the internet.",
+      "text_predicate": "Requirement REQ-2 (System Features > Torrent Search > Functional Requirements):\nDatabase of torrent sites can be updated via the internet.\nThis requirement prescribes HOW to build something (a method, algorithm or\ntechnology). Record that in a `-- IMPL:` comment above `def Spec`, and specify\nonly the observable result in `pre`/`post`.",
+      "lean_predicate": "structure Site where\n  name : String\n  url  : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  sites : List Site\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sites : List Site\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.sites.Nodup\n  post := fun i o => o.sites.length = i.sites.length ∧\n                     o.sites.Nodup ∧\n                     ∀ s ∈ o.sites, ∃ s' ∈ i.sites, s.name = s'.name ∧ s.url = s'.url\n\nexample : Spec.pre { sites := [{ name := \"The Pirate Bay\", url := \"https://thepiratebay.org\" },\n                                { name := \"1337x\", url := \"https://1337x.to\" }] } ∧\n          Spec.post { sites := [{ name := \"The Pirate Bay\", url := \"https://thepiratebay.org\" },\n                                 { name := \"1337x\", url := \"https://1337x.to\" }] }\n                    { sites := [{ name := \"The Pirate Bay\", url := \"https://thepiratebay.org\" },\n                                { name := \"1337x\", url := \"https://1337x.to\" }] } := by\n  unfold Spec; decide\n\n-- IMPL: Database of torrent sites can be updated via the internet.",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { sites := [Site.name \"Site1\" url \"http://site1.com\", Site.name \"Site2\" url \"http://site2.com\"] } ∧ ¬ Spec.post { sites := [Site.name \"Site1\" url \"http://site1.com\", Site.name \"Site2\" url \"http://site2.com\"] } { sites := [Site.name \"Site1\" url \"http://site1.com\", Site.name \"Site3\" url \"http://site3.com\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { sites := [Site.name \"Site1\" url \"http://site1.com\", Site.name \"Site2\" url \"http://site2.com\"] } ∧ ¬ Spec.post { sites := [Site.name \"Site1\" url \"http://site1.com\", Site.name \"Site2\" url \"http://site2.com\"] } { sites := [Site.name \"Site1\" url \"http://site1.com\", Site.name \"Site3\" url \"http://site3.com\"] } := by\n  unfold Spec; decide",
+          "why": "",
+          "outcome": "not usable: Application type mismatch: The argument\n  \"Site1\"\nhas type\n  String\nbut is expected to have type\n  Site\nin the application\n  Site.name \"Site1\""
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 45.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ sites := x.sites }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "REQ-3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "There will be a tick box to allow the user to choose to include torrent searching in the search.",
+      "text_predicate": "Requirement REQ-3 (System Features > Torrent Search > Functional Requirements):\nThere will be a tick box to allow the user to choose to include torrent searching in the search.",
+      "lean_predicate": "structure Input where\n  includeTorrent : Bool\n  query          : String\n  items          : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (o.results.length = 0 ↔ i.includeTorrent = false) ∧\n    (o.results.length > 0 ↔ i.includeTorrent = true)\n\nexample : Spec.pre { includeTorrent := false, query := \"cats\", items := [] } ∧ Spec.post { includeTorrent := false, query := \"cats\", items := [] } { results := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { includeTorrent := false, query := \"example query\", items := [\"item1\", \"item2\"] } ∧ ¬ Spec.post { includeTorrent := false, query := \"example query\", items := [\"item1\", \"item2\"] } { results := [\"result1\", \"result2\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { includeTorrent := false, query := \"example query\", items := [\"item1\", \"item2\"] } ∧ ¬ Spec.post { includeTorrent := false, query := \"example query\", items := [\"item1\", \"item2\"] } { results := [\"result1\", \"result2\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow any results when torrent searching is not included",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 19.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Query will retrieve the no. of seed and peers, size of the file, date posted and a link to the webpage itself.",
+      "text_predicate": "Requirement REQ-4 (System Features > Torrent Search > Functional Requirements):\nQuery will retrieve the no. of seed and peers, size of the file, date posted and a link to the webpage itself.",
+      "lean_predicate": "structure Torrent where\n  seed  : Nat\n  peers : Nat\n  size  : Nat\n  date  : String\n  link  : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  query : String\n  torrents : List Torrent\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List Torrent\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (∀ it ∈ o.results, it ∈ i.torrents ∧\n      it.seed = it.seed ∧\n      it.peers = it.peers ∧\n      it.size = it.size ∧\n      it.date = it.date ∧\n      it.link = it.link)\n    ∧ o.results.length ≤ 100\n    ∧ o.results.length > 0\n\nexample : Spec.pre { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } ∧\n          Spec.post { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] }\n                    { results := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } ∧ ¬ Spec.post { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } { results := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } ∧ ¬ Spec.post { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } { results := [] } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the output to return an empty list of results",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 29.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:25:62: error(lean.invalidField): Invalid field `head`: The environment does not contain `Function.head`, so it is not possible to project the field `head` from an expression\n  fun t => ?m.17 = it.link\nof type `?m.15 → Prop`\n<generated>:26:63: error(lean.invalidField): Invalid field `head`: The environment does not contain `Function.head`, so it is not possible to project the field `head` from an expression\n  fun t => ?m.23 = it.link\nof type `?m.21 → Prop`\n<generated>:27:62: error(lean.invalidField): Invalid field `head`: The environment does not contain `Function.head`, so it is not possible to project the field `head` from an expression\n  fun t => ?m.29 = it.link\nof type `?m.27 → Prop`\n<generated>:28:62: error(lean.invalidField): Invalid field `head`: The environment does not contain `Function.head`, so it is not possible to project the field `head` from an expression\n  fun t => ?m.35 = it.link\nof type `?m.33 → Prop`\n<generated>:29:62: error(lean.invalidField): Invalid field `head`: The environment does not contain `Function.head`, so it is not possible to project the field `head` from an expression\n  fun t => ?m.41 = it.link\nof type `?m.39 → Prop`\n<generated>:25:44: error(lean.invalidField): Invalid field notation: Type of\n  t\nis not known; cannot resolve field `link`\n\nHint: Consider replacing the field projection `.link` with a call to the function `Torrent.link`.\n<generated>:26:45: error(lean.invalidField): Invalid field notation: Type of\n  t\nis not known; can\n\nThe rejected specification:\n```lean\nstructure Torrent where\n  seed  : Nat\n  peers : Nat\n  size  : Nat\n  date  : String\n  link  : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  query : String\n  torrents : List Torrent\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List Torrent\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (∀ it ∈ o.results, it ∈ i.torrents ∧\n      it.seed = i.torrents.filter (fun t => t.link = it.link).head.seed ∧\n      it.peers = i.torrents.filter (fun t => t.link = it.link).head.peers ∧\n      it.size = i.torrents.filter (fun t => t.link = it.link).head.size ∧\n      it.date = i.torrents.filter (fun t => t.link = it.link).head.date ∧\n      it.link = i.torrents.filter (fun t => t.link = it.link).head.link)\n    ∧ o.results.length ≤ 100\n\nexample : Spec.pre { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } ∧\n          Spec.post { query := \"example-torrent\", torrents := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] }\n                    { results := [{ seed := 5, peers := 10, size := 100, date := \"2023-01-01\", link := \"http://example.com\" }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "REQ-5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If no results are found on a search it will display a message \"No results were found for this search.\"",
+      "text_predicate": "Requirement REQ-5 (System Features > Torrent Search > Functional Requirements):\nIf no results are found on a search it will display a message \"No results were found for this search.\"",
+      "lean_predicate": "structure Input where\n  query : String\n  results : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  message : String\n  results : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o => (o.message = \"No results were found for this search.\" ↔ o.results = []) ∧\n                     (o.results = [] → i.query ≠ \"\")\n\nexample : Spec.pre { query := \"cats\", results := [] } ∧\n          Spec.post { query := \"cats\", results := [] }\n                    { message := \"No results were found for this search.\", results := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"nonexistent torrent\", results := [] } ∧ ¬ Spec.post { query := \"nonexistent torrent\", results := [] } { message := \"Search completed.\", results := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"nonexistent torrent\", results := [] } ∧ ¬ Spec.post { query := \"nonexistent torrent\", results := [] } { message := \"Search completed.\", results := [] } := by\n  unfold Spec; decide",
+          "why": "The output does not display the required message when no results are found",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 9.2,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Results will be arranged in size/date/alphabetical order by clicking on the column headers.",
+      "text_predicate": "Requirement REQ-6 (System Features > Torrent Search > Functional Requirements):\nResults will be arranged in size/date/alphabetical order by clicking on the column headers.",
+      "lean_predicate": "structure Torrent where\n  size   : Nat\n  date   : Nat\n  name   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  torrents : List Torrent\n  deriving DecidableEq, Repr\n\nstructure Output where\n  torrents : List Torrent\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => List.Pairwise (fun a b => a.size ≤ b.size) o.torrents ∧\n                     List.Pairwise (fun a b => a.date ≤ b.date) o.torrents ∧\n                     List.Pairwise (fun a b => a.name ≤ b.name) o.torrents ∧\n                     List.Perm i.torrents o.torrents\n\nexample : Spec.pre { torrents := [{ size := 100, date := 20230101, name := \"a\" },\n                                   { size := 200, date := 20230102, name := \"b\" }] } ∧\n          Spec.post { torrents := [{ size := 100, date := 20230101, name := \"a\" },\n                                   { size := 200, date := 20230102, name := \"b\" }] }\n                    { torrents := [{ size := 100, date := 20230101, name := \"a\" },\n                                   { size := 200, date := 20230102, name := \"b\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { torrents := [{ size := 1000, date := 2023, name := \"test1\" }, { size := 500, date := 2024, name := \"test2\" }] } ∧ ¬ Spec.post { torrents := [{ size := 1000, date := 2023, name := \"test1\" }, { size := 500, date := 2024, name := \"test2\" }] } { torrents := [{ size := 500, date := 2024, name := \"test2\" }, { size := 1000, date := 2023, name := \"test1\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { torrents := [{ size := 1000, date := 2023, name := \"test1\" }, { size := 500, date := 2024, name := \"test2\" }] } ∧ ¬ Spec.post { torrents := [{ size := 1000, date := 2023, name := \"test1\" }, { size := 500, date := 2024, name := \"test2\" }] } { torrents := [{ size := 500, date := 2024, name := \"test2\" }, { size := 1000, date := 2023, name := \"test1\" }] } := by\n  unfold Spec; decide",
+          "why": "The output does not maintain the order by size, date, and name as required.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 18.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-1#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Streaming search will share the same search bar with the torrent search.",
+      "text_predicate": "Requirement REQ-1#2 (System Features > Video Stream Search > Functional Requirements):\nStreaming search will share the same search bar with the torrent search.",
+      "lean_predicate": "structure Input where\n  query          : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results        : List String\n  message        : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o =>\n    (o.message = \"No results were found.\" ↔ o.results = []) ∧\n    (∀ r ∈ o.results, r = i.query) ∧\n    o.results.length ≤ 100\n\nexample : Spec.pre { query := \"example\" } ∧\n          Spec.post { query := \"example\" } { results := [\"example\"], message := \"\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"episode of a show\" } ∧ ¬ Spec.post { query := \"episode of a show\" } { results := [\"magnet link for a movie\"], message := \"Here are your results.\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"episode of a show\" } ∧ ¬ Spec.post { query := \"episode of a show\" } { results := [\"magnet link for a movie\"], message := \"Here are your results.\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that streaming search will share the same search bar with the torrent search, meaning the input query should be applicable to both searches. A wrong output would be one where the query is for a streaming search but the results are for a torrent search.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 9.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-2#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Database of video hosting and video linking sites can be updated via the internet.",
+      "text_predicate": "Requirement REQ-2#2 (System Features > Video Stream Search > Functional Requirements):\nDatabase of video hosting and video linking sites can be updated via the internet.\nThis requirement prescribes HOW to build something (a method, algorithm or\ntechnology). Record that in a `-- IMPL:` comment above `def Spec`, and specify\nonly the observable result in `pre`/`post`.",
+      "lean_predicate": "structure Input where\n  sites : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sites : List String\n  deriving DecidableEq, Repr\n\n-- IMPL: Database update via the internet\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.sites.length > 0\n  post := fun i o => o.sites.length = i.sites.length ∧\n                     (∀ s ∈ o.sites, s ∈ i.sites)\n\nexample : Spec.pre { sites := [\"site1\", \"site2\"] } ∧\n          Spec.post { sites := [\"site1\", \"site2\"] } { sites := [\"site1\", \"site2\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 39.3,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { sites := x.sites }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Database of video hosting and video linking sites can be updated via the internet.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "compiles, but the generation loop's own checks failed: L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec: ```lean def Trivial (x : Input) : Output := { sites := x.sites } ``` So code verified against this spec need not do anything the requiremen"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ sites := x.sites }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "REQ-3#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "There will be a tick box to allow the user to choose to include video host searching in the search.",
+      "text_predicate": "Requirement REQ-3#2 (System Features > Video Stream Search > Functional Requirements):\nThere will be a tick box to allow the user to choose to include video host searching in the search.",
+      "lean_predicate": "structure Input where\n  includeHost : Bool\n  query       : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  includeHost : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o => (o.results.length = 0 ↔ i.includeHost = false) ∧\n                     (o.results.length > 0 → i.includeHost = true) ∧\n                     o.includeHost = i.includeHost\n\nexample : Spec.pre { includeHost := false, query := \"cats\" } ∧\n          Spec.post { includeHost := false, query := \"cats\" }\n                    { results := [], includeHost := false } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { field := value, includeHost := false, query := \"cats\" } ∧ ¬ Spec.post { field := value, includeHost := false, query := \"cats\" } { field := value, includeHost := true, results := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { field := value, includeHost := false, query := \"cats\" } ∧ ¬ Spec.post { field := value, includeHost := false, query := \"cats\" } { field := value, includeHost := true, results := [] } := by\n  unfold Spec; decide",
+          "why": "The output does not match the requirement as it should not include the `includeHost` field.",
+          "outcome": "not usable: `field` is not a field of structure `Input`"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 12.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:20:37: error: `includeHost` is not a field of structure `Output`\n\n\nThe rejected specification:\n```lean\nstructure Input where\n  includeHost : Bool\n  query       : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o => (o.results.length = 0 ↔ i.includeHost = false) ∧\n                     (o.results.length > 0 → i.includeHost = true)\n\nexample : Spec.pre { includeHost := false, query := \"cats\" } ∧\n          Spec.post { includeHost := false, query := \"cats\" }\n                    { results := [], includeHost := false } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "REQ-4#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "There will be a tick box to allow the user to choose to include video link searching in the search.",
+      "text_predicate": "Requirement REQ-4#2 (System Features > Video Stream Search > Functional Requirements):\nThere will be a tick box to allow the user to choose to include video link searching in the search.",
+      "lean_predicate": "structure Input where\n  includeVideoLinks : Bool\n  query             : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o => (o.results.length = 0 ↔ i.includeVideoLinks = false) ∧\n                     (i.includeVideoLinks = true → o.results.length > 0)\n\nexample : Spec.pre { includeVideoLinks := true, query := \"cats\" } ∧\n          Spec.post { includeVideoLinks := true, query := \"cats\" }\n                    { results := [\"https://example.com/cats.mp4\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { includeVideoLinks := false, query := \"test query\" } ∧ ¬ Spec.post { includeVideoLinks := false, query := \"test query\" } { results := [\"video link 1\", \"video link 2\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { includeVideoLinks := false, query := \"test query\" } ∧ ¬ Spec.post { includeVideoLinks := false, query := \"test query\" } { results := [\"video link 1\", \"video link 2\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that if includeVideoLinks is false, results.length should be 0.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 15.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-5#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Query to video hosting sites will retrieve full video name, length, date posted and a link to the video itself.",
+      "text_predicate": "Requirement REQ-5#2 (System Features > Video Stream Search > Functional Requirements):\nQuery to video hosting sites will retrieve full video name, length, date posted and a link to the video itself.",
+      "lean_predicate": "structure Video where\n  name   : String\n  length : Nat\n  date   : String\n  link   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  query          : String\n  sites          : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List Video\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (∀ it ∈ o.results, it.name ≠ \"\" ∧ it.length ≠ 0 ∧ it.date ≠ \"\" ∧ it.link ≠ \"\") ∧\n    (∀ it ∈ o.results, it.name = i.query) ∧\n    (o.results.length ≤ 100 → ∀ it ∈ i.sites, it ∈ o.results)\n\nexample : Spec.pre { query := \"cats\", sites := [\"site1\", \"site2\"] } ∧\n          Spec.post { query := \"cats\", sites := [\"site1\", \"site2\"] }\n                    { results := [{ name := \"cats\", length := 120, date := \"2023-01-01\", link := \"http://site1.com/cats\" },\n                                  { name := \"cats\", length := 150, date := \"2023-01-02\", link := \"http://site2.com/cats\" }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 48.0,
+      "error": "<generated>:25:46: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Membership String (List Video)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:27:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "REQ-6#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Query to video link sites will retrieve the show's name, episode name and a link to the webpage itself.",
+      "text_predicate": "Requirement REQ-6#2 (System Features > Video Stream Search > Functional Requirements):\nQuery to video link sites will retrieve the show's name, episode name and a link to the webpage itself.",
+      "lean_predicate": "structure Video where\n  name   : String\n  episode: String\n  link   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  query          : String\n  sites          : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List Video\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (∀ v ∈ o.results, v.name ≠ \"\" ∧ v.episode ≠ \"\" ∧ v.link ≠ \"\") ∧\n    (∀ v ∈ o.results, v.name = i.query) ∧\n    (o.results.length ≤ 100) ∧\n    List.Pairwise (fun a b => a.name ≤ b.name) o.results ∧\n    (o.results = [] ↔ i.query = \"\")\n\nexample : Spec.pre { query := \"Breaking Bad\", sites := [\"site1\", \"site2\"] } ∧\n          Spec.post { query := \"Breaking Bad\", sites := [\"site1\", \"site2\"] }\n                    { results := [{ name := \"Breaking Bad\", episode := \"Pilot\", link := \"site1/link1\" },\n                                  { name := \"Breaking Bad\", episode := \"Pilot\", link := \"site2/link2\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"Stranger Things\", sites := [\"imdb.com\", \"tvGuides.com\"] } ∧ ¬ Spec.post { query := \"Stranger Things\", sites := [\"imdb.com\", \"tvGuides.com\"] } { results := [{ name := \"\", episode := \"\", link := \"\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"Stranger Things\", sites := [\"imdb.com\", \"tvGuides.com\"] } ∧ ¬ Spec.post { query := \"Stranger Things\", sites := [\"imdb.com\", \"tvGuides.com\"] } { results := [{ name := \"\", episode := \"\", link := \"\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the `link` field to be empty, but the output does.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 21.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-7#2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If no results are found on a search it will display a message \"No results were found for this search.\"",
+      "text_predicate": "Requirement REQ-7#2 (System Features > Video Stream Search > Functional Requirements):\nIf no results are found on a search it will display a message \"No results were found for this search.\"",
+      "lean_predicate": "structure Input where\n  query : String\n  videos : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  message : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (o.message = \"No results were found for this search.\" ↔ o.results = []) ∧\n    (∀ r ∈ o.results, r ∈ i.videos ∧ r.contains i.query) ∧\n    o.results.length ≤ 100\n\nexample : Spec.pre { query := \"cats\", videos := [\"cats and dogs\", \"kittens\", \"cat videos\"] } ∧\n          Spec.post { query := \"cats\", videos := [\"cats and dogs\", \"kittens\", \"cat videos\"] }\n                    { results := [], message := \"No results were found for this search.\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"test\", videos := [] } ∧ ¬ Spec.post { query := \"test\", videos := [] } { results := [], message := \"Search completed.\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"test\", videos := [] } ∧ ¬ Spec.post { query := \"test\", videos := [] } { results := [], message := \"Search completed.\" } := by\n  unfold Spec; decide",
+          "why": "The output does not display the required message when no results are found",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 10.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-8",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Results will be arranged in length/date/alphabetical order by clicking on the column headers.",
+      "text_predicate": "Requirement REQ-8 (System Features > Video Stream Search > Functional Requirements):\nResults will be arranged in length/date/alphabetical order by clicking on the column headers.",
+      "lean_predicate": "structure Video where\n  title   : String\n  length  : Nat\n  date    : Nat  -- in days since epoch\n  deriving DecidableEq, Repr\n\nstructure Input where\n  videos : List Video\n  deriving DecidableEq, Repr\n\nstructure Output where\n  videos : List Video\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => List.Pairwise (fun a b => a.length ≤ b.length) o.videos ∧\n                     List.Pairwise (fun a b => a.date ≤ b.date) o.videos ∧\n                     List.Pairwise (fun a b => a.title ≤ b.title) o.videos ∧\n                     List.Perm i.videos o.videos\n\nexample : Spec.pre { videos := [] } ∧ Spec.post { videos := [] } { videos := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { videos := [ { title := \"Video C\", length := 10, date := 100 }, { title := \"Video A\", length := 20, date := 200 }, { title := \"Video B\", length := 15, date := 150 } ] } ∧ ¬ Spec.post { videos := [ { title := \"Video C\", length := 10, date := 100 }, { title := \"Video A\", length := 20, date := 200 }, { title := \"Video B\", length := 15, date := 150 } ] } { videos := [ { title := \"Video C\", length := 10, date := 100 }, { title := \"Video B\", length := 15, date := 150 }, { title := \"Video A\", length := 20, date := 200 } ] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { videos := [ { title := \"Video C\", length := 10, date := 100 }, { title := \"Video A\", length := 20, date := 200 }, { title := \"Video B\", length := 15, date := 150 } ] } ∧ ¬ Spec.post { videos := [ { title := \"Video C\", length := 10, date := 100 }, { title := \"Video A\", length := 20, date := 200 }, { title := \"Video B\", length := 15, date := 150 } ] } { videos := [ { title := \"Video C\", length := 10, date := 100 }, { title := \"Video B\", length := 15, date := 150 }, { title := \"Video A\", length := 20, date := 200 } ] } := by\n  unfold Spec; decide",
+          "why": "The output does not respect the order requirements for length, date, and title.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 18.2,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-1#3",
+      "kind": "requirement",
+      "verification": "lean+python_runtime",
+      "requirement_text": "Query times will take no longer than 5 seconds to any website.",
+      "text_predicate": "Requirement REQ-1#3 (Other Nonfunctional Requirements > Performance Requirements):\nQuery times will take no longer than 5 seconds to any website.\nPart of this requirement is a runtime bound. A Python benchmark measures it and\nthe measured value is checked against your spec with `decide`. Add each measured\nvalue as a `Nat` field of `Output` with the field name given below, and state\nthe bound on it in `post`.\n- `elapsedMicros` <= 5000000 (us, operation: Query times will take no longer than)",
+      "lean_predicate": "structure Input where\n  deriving DecidableEq, Repr\n\nstructure Output where\n  elapsedMicros : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun _ o => o.elapsedMicros ≤ 5000000\n\nexample : Spec.pre { } ∧ Spec.post { } { elapsedMicros := 4500000 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { field := value, … } ∧ ¬ Spec.post { field := value, … } { elapsedMicros := 5500000, … } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { field := value, … } ∧ ¬ Spec.post { field := value, … } { elapsedMicros := 5500000, … } := by\n  unfold Spec; decide",
+          "why": "The output exceeds the 5 seconds (5000000 micros) bound",
+          "outcome": "not usable: expected token"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 33.0,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { elapsedMicros := 0 }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Query times will take no longer than 5 seconds to any website.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ elapsedMicros := 0 }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "REQ-2#3",
+      "kind": "requirement",
+      "verification": "lean+python_runtime",
+      "requirement_text": "Sending the hyperlink to the default browser will take less than 1 second.",
+      "text_predicate": "Requirement REQ-2#3 (Other Nonfunctional Requirements > Performance Requirements):\nSending the hyperlink to the default browser will take less than 1 second.\nPart of this requirement is a runtime bound. A Python benchmark measures it and\nthe measured value is checked against your spec with `decide`. Add each measured\nvalue as a `Nat` field of `Output` with the field name given below, and state\nthe bound on it in `post`.\n- `elapsedMicros` < 1000000 (us, operation: Sending the hyperlink to the default browser will take less than)",
+      "lean_predicate": "structure Input where\n  deriving DecidableEq, Repr\n\nstructure Output where\n  elapsedMicros : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun _ o => o.elapsedMicros < 1000000\n\nexample : Spec.pre { } ∧ Spec.post { } { elapsedMicros := 950000 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { field := value, … } ∧ ¬ Spec.post { field := value, … } { elapsedMicros := 1200000, … } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { field := value, … } ∧ ¬ Spec.post { field := value, … } { elapsedMicros := 1200000, … } := by\n  unfold Spec; decide",
+          "why": "The output violates the requirement that the operation must take less than 1 second (1000000 microseconds).",
+          "outcome": "not usable: expected token"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 31.5,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { elapsedMicros := 0 }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Sending the hyperlink to the default browser will take less than 1 second.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ elapsedMicros := 0 }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "REQ-3#3",
+      "kind": "requirement",
+      "verification": "lean+python_runtime",
+      "requirement_text": "Loading the program will take less than 10 seconds.",
+      "text_predicate": "Requirement REQ-3#3 (Other Nonfunctional Requirements > Performance Requirements):\nLoading the program will take less than 10 seconds.\nPart of this requirement is a runtime bound. A Python benchmark measures it and\nthe measured value is checked against your spec with `decide`. Add each measured\nvalue as a `Nat` field of `Output` with the field name given below, and state\nthe bound on it in `post`.\n- `elapsedMicros` < 10000000 (us, operation: Loading the program will take less than)",
+      "lean_predicate": "structure Input where\n  deriving DecidableEq, Repr\n\nstructure Output where\n  elapsedMicros : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun _ o => o.elapsedMicros < 10000000\n\nexample : Spec.pre { } ∧ Spec.post { } { elapsedMicros := 9500000 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { field := value, … } ∧ ¬ Spec.post { field := value, … } { elapsedMicros := 10500000, … } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { field := value, … } ∧ ¬ Spec.post { field := value, … } { elapsedMicros := 10500000, … } := by\n  unfold Spec; decide",
+          "why": "The output exceeds the 10 seconds (10000000 micros) bound",
+          "outcome": "not usable: expected token"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 27.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ elapsedMicros := 0 }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "REQ-4#3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Any torrent result with 0 seeds will not be displayed.",
+      "text_predicate": "Requirement REQ-4#3 (Other Nonfunctional Requirements > Performance Requirements):\nAny torrent result with 0 seeds will not be displayed.",
+      "lean_predicate": "structure Torrent where\n  name    : String\n  seeds   : Nat\n  leeches : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  torrents : List Torrent\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List Torrent\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => ∀ it ∈ o.results, it.seeds ≠ 0\n\nexample : Spec.pre { torrents := [{ name := \"Torrent A\", seeds := 5, leeches := 10 },\n                                   { name := \"Torrent B\", seeds := 0, leeches := 5 }] } ∧\n          Spec.post { torrents := [{ name := \"Torrent A\", seeds := 5, leeches := 10 },\n                                    { name := \"Torrent B\", seeds := 0, leeches := 5 }] }\n                    { results := [{ name := \"Torrent A\", seeds := 5, leeches := 10 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 34.5,
+      "error": "L0.5: `post` accepted every changed output we tried (each field of the example output changed in turn), so it does not constrain the output. `post` mentions `o.results` but still holds when `o.results` is `[]` instead of `[{ name := \"Torrent A\", seeds := 5, leeches := 10 }]` for the example input. The requirement says: \"Any torrent result with 0 seeds will not be displayed.\" Add a condition on `o.results` that this requirement fixes.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` accepted every changed output we tried (each field of the example output changed in turn), so it does not constrain the output"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "REQ-5#3",
+      "kind": "requirement",
+      "verification": "lean+python_runtime",
+      "requirement_text": "Sorting results should take less than 0.1 seconds.",
+      "text_predicate": "Requirement REQ-5#3 (Other Nonfunctional Requirements > Performance Requirements):\nSorting results should take less than 0.1 seconds.\nPart of this requirement is a runtime bound. A Python benchmark measures it and\nthe measured value is checked against your spec with `decide`. Add each measured\nvalue as a `Nat` field of `Output` with the field name given below, and state\nthe bound on it in `post`.\n- `elapsedMicros` < 100000 (us, operation: Sorting results should take less than)",
+      "lean_predicate": "structure Input where\n  items : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  elapsedMicros : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.items.length > 0\n  post := fun i o => \n    (∀ it ∈ o.results, it ∈ i.items) ∧\n    (o.results.length = i.items.length) ∧\n    o.elapsedMicros < 100000\n\nexample : Spec.pre { items := [\"apple\", \"banana\", \"cherry\"] } ∧\n          Spec.post { items := [\"apple\", \"banana\", \"cherry\"] }\n                     { results := [\"apple\", \"banana\", \"cherry\"], elapsedMicros := 50000 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { items := [\"a\", \"b\", \"c\"] } ∧ ¬ Spec.post { items := [\"a\", \"b\", \"c\"] } { results := [\"c\", \"b\", \"a\"], elapsedMicros := 150000 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { items := [\"a\", \"b\", \"c\"] } ∧ ¬ Spec.post { items := [\"a\", \"b\", \"c\"] } { results := [\"c\", \"b\", \"a\"], elapsedMicros := 150000 } := by\n  unfold Spec; decide",
+          "why": "The output violates the requirement that sorting results should take less than 0.1 seconds.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 30.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ results := x.items, elapsedMicros := 0 }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "REQ-6#3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "A results page will display 100 results.",
+      "text_predicate": "Requirement REQ-6#3 (Other Nonfunctional Requirements > Performance Requirements):\nA results page will display 100 results.\nBound: results = 100.",
+      "lean_predicate": "structure Input where\n  results : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.results.length = 100\n\nexample : Spec.pre { results := [\"result1\", \"result2\", \"result3\", \"result4\", \"result5\", \"result6\", \"result7\", \"result8\", \"result9\", \"result10\", \"result11\", \"result12\", \"result13\", \"result14\", \"result15\", \"result16\", \"result17\", \"result18\", \"result19\", \"result20\", \"result21\", \"result22\", \"result23\", \"result24\", \"result25\", \"result26\", \"result27\", \"result28\", \"result29\", \"result30\", \"result31\", \"result32\", \"result33\", \"result34\", \"result35\", \"result36\", \"result37\", \"result38\", \"result39\", \"result40\", \"result41\", \"result42\", \"result43\", \"result44\", \"result45\", \"result46\", \"result47\", \"result48\", \"result49\", \"result50\", \"result51\", \"result52\", \"result53\", \"result54\", \"result55\", \"result56\", \"result57\", \"result58\", \"result59\", \"result60\", \"result61\", \"result62\", \"result63\", \"result64\", \"result65\", \"result66\", \"result67\", \"result68\", \"result69\", \"result70\", \"result71\", \"result72\", \"result73\", \"result74\", \"result75\", \"result76\", \"result77\", \"result78\", \"result79\", \"result80\", \"result81\", \"result82\", \"result83\", \"result84\", \"result85\", \"result86\", \"result87\", \"result88\", \"result89\", \"result90\", \"result91\", \"result92\", \"result93\", \"result94\", \"result95\", \"result96\", \"result97\", \"result98\", \"result99\", \"result100\"] } ∧\n  Spec.post { results := [\"result1\", \"result2\", \"result3\", \"result4\", \"result5\", \"result6\", \"result7\", \"result8\", \"result9\", \"result10\", \"result11\", \"result12\", \"result13\", \"result14\", \"result15\", \"result16\", \"result17\", \"result18\", \"result19\", \"result20\", \"result21\", \"result22\", \"result23\", \"result24\", \"result25\", \"result26\", \"result27\", \"result28\", \"result29\", \"result30\", \"result31\", \"result32\", \"result33\", \"result34\", \"result35\", \"result36\", \"result37\", \"result38\", \"result39\", \"result40\", \"result41\", \"result42\", \"result43\", \"result44\", \"result45\", \"result46\", \"result47\", \"result48\", \"result49\", \"result50\", \"result51\", \"result52\", \"result53\", \"result54\", \"result55\", \"result56\", \"result57\", \"result58\", \"result59\", \"result60\", \"result61\", \"result62\", \"result63\", \"result64\", \"result65\", \"result66\", \"result67\", \"result68\", \"result69\", \"result70\", \"result71\", \"result72\", \"result73\", \"result74\", \"result75\", \"result76\", \"result77\", \"result78\", \"result79\", \"result80\", \"result81\", \"result82\", \"result83\", \"result84\", \"result85\", \"result86\", \"result87\", \"result88\", \"result89\", \"result90\", \"result91\", \"result92\", \"result93\", \"result94\", \"result95\", \"result96\", \"result97\", \"result98\", \"result99\", \"result100\"] }\n            { results := [\"result1\", \"result2\", \"result3\", \"result4\", \"result5\", \"result6\", \"result7\", \"result8\", \"result9\", \"result10\", \"result11\", \"result12\", \"result13\", \"result14\", \"result15\", \"result16\", \"result17\", \"result18\", \"result19\", \"result20\", \"result21\", \"result22\", \"result23\", \"result24\", \"result25\", \"result26\", \"result27\", \"result28\", \"result29\", \"result30\", \"result31\", \"result32\", \"result33\", \"result34\", \"result35\", \"result36\", \"result37\", \"result38\", \"result39\", \"result40\", \"result41\", \"result42\", \"result43\", \"result44\", \"result45\", \"result46\", \"result47\", \"result48\", \"result49\", \"result50\", \"result51\", \"result52\", \"result53\", \"result54\", \"result55\", \"result56\", \"result57\", \"result58\", \"result59\", \"result60\", \"result61\", \"result62\", \"result63\", \"result64\", \"result65\", \"result66\", \"result67\", \"result68\", \"result69\", \"result70\", \"result71\", \"result72\", \"result73\", \"result74\", \"result75\", \"result76\", \"result77\", \"result78\", \"result79\", \"result80\", \"result81\", \"result82\", \"result83\", \"result84\", \"result85\", \"result86\", \"result87\", \"result88\", \"result89\", \"result90\", \"result91\", \"result92\", \"result93\", \"result94\", \"result95\", \"result96\", \"result97\", \"result98\", \"result99\", \"result100\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { results := [\"result1\", \"result2\"] } ∧ ¬ Spec.post { results := [\"result1\", \"result2\"] } { results := [\"result1\", \"result2\", \"result3\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { results := [\"result1\", \"result2\"] } ∧ ¬ Spec.post { results := [\"result1\", \"result2\"] } { results := [\"result1\", \"result2\", \"result3\"] } := by\n  unfold Spec; decide",
+          "why": "The output does not have exactly 100 results as required",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 130.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "REQ-7#3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Any torrent result with a rating of less than 1 will not be displayed.",
+      "text_predicate": "Requirement REQ-7#3 (Other Nonfunctional Requirements > Performance Requirements):\nAny torrent result with a rating of less than 1 will not be displayed.",
+      "lean_predicate": "structure Torrent where\n  name   : String\n  rating : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  torrents : List Torrent\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List Torrent\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => \n    (∀ it ∈ o.results, it.rating ≥ 1) ∧\n    (o.results = [] ↔ i.torrents.all (fun t => t.rating ≥ 1))\n\nexample : Spec.pre { torrents := [{ name := \"torrent1\", rating := 0 }, { name := \"torrent2\", rating := 1 }, { name := \"torrent3\", rating := 2 }] } ∧ Spec.post { torrents := [{ name := \"torrent1\", rating := 0 }, { name := \"torrent2\", rating := 1 }, { name := \"torrent3\", rating := 2 }] } { results := [{ name := \"torrent2\", rating := 1 }, { name := \"torrent3\", rating := 2 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { torrents := [{ name := \"Test Torrent\", rating := 0 }] } ∧ ¬ Spec.post { torrents := [{ name := \"Test Torrent\", rating := 0 }] } { results := [{ name := \"Test Torrent\", rating := 0 }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { torrents := [{ name := \"Test Torrent\", rating := 0 }] } ∧ ¬ Spec.post { torrents := [{ name := \"Test Torrent\", rating := 0 }] } { results := [{ name := \"Test Torrent\", rating := 0 }] } := by\n  unfold Spec; decide",
+          "why": "The output displays a torrent with a rating less than 1, which is forbidden by the requirement.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 24.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 17,
+    "flag": 2,
+    "fail": 2
+  }
+}

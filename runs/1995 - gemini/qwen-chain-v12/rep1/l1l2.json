@@ -1,0 +1,1753 @@
+[
+  {
+    "id": "2.6.3/I6",
+    "kind": "requirement",
+    "requirement_text": "maintenance of operations tables (such as filter lists) which can become part of an observation's permanent record",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { ops := x.ops.filter (fun op => op.filter.Nodup) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "ops"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.6
+  },
+  {
+    "id": "2.6.3/S17",
+    "kind": "requirement",
+    "requirement_text": "However it must be recognized that:",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { recognized := decide ((x.visitorId = \"12345\" ∧ x.visitorId.length = 5) ∨\n    (x.visitorId = \"67890\" ∧ x.visitorId.length = 5) ∨\n    (x.visitorId = \"abcde\" ∧ x.visitorId.length = 5)),\n    message := \"\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "recognized",
+            "message"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.1
+  },
+  {
+    "id": "2.7.1/S6",
+    "kind": "requirement",
+    "requirement_text": "The initial implementation of the automatic sequencer will operate in a \"pass through\"mode where all commands are accepted and transmitted with minimal checking and delay.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.accepted = true`; `o.transmitted = true`. Change the function so that they hold (the contract is locked). What to do: (1) set `accepted := true`. (2) set `transmitted := true`. Counterexample (evaluated by Lean): for input `{ commands := [{ content := \"\" }] }` your function `SpecImpl` returns `{ accepted := false, transmitted := false }`, which `Spec.post` rejects; false for this input: `o.accepted = true`; `o.transmitted = true`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { accepted := x.commands.any (fun c => c.content ≠ \"\"),\n    transmitted := x.commands.any (fun c => c.content ≠ \"\") }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ commands := [{ content := \"\" }] }` your function `SpecImpl` returns `{ accepted := true, transmitted := true }`, which `Spec.post` rejects; false for this input: `o.accepted = i.commands.any (fun c => c.content ≠ \"\")`; `o.transmitted = i.commands.any (fun c => c.content ≠ \"\")`.",
+          "for input `{ commands := [{ content := \"\" }] }` your function `SpecImpl` returns `{ accepted := false, transmitted := false }`, which `Spec.post` rejects; false for this input: `o.accepted = true`; `o.transmitted = true`.",
+          "for input `{ commands := [{ content := \"\" }] }` your function `SpecImpl` returns `{ accepted := false, transmitted := false }`, which `Spec.post` rejects; false for this input: `o.accepted = true`; `o.transmitted = true`."
+        ],
+        "cex_found": 5,
+        "cex_tried": 5
+      }
+    ],
+    "seconds": 51.7
+  },
+  {
+    "id": "2.9.2.1/I6",
+    "kind": "requirement",
+    "requirement_text": "System-wide data capacity. The data capacity of the system is limited by transfer methods and technology, as well as archiving capacity on site. The system data capacity is capable of retaining 7 days of data produced by the largest instrument, the last 3 days of which must be available interactively from hard disk or similar medium.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { retainedData := 7 * x.largestInstrumentData,\n    interactiveData := 3 * x.largestInstrumentData }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "retainedData",
+            "interactiveData"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.7
+  },
+  {
+    "id": "2.9.3/I1",
+    "kind": "requirement",
+    "requirement_text": "The system must allow for fast transmission of rough images every 0.5 sec. This may be assisted through the use of data-loss compression techniques (e.g. JPEG, MPEG, etc).",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ elapsedMicros := 0 }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { elapsedMicros := 500000 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "elapsedMicros"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.6
+  },
+  {
+    "id": "2.10/S4",
+    "kind": "requirement",
+    "requirement_text": "Critical resources (those that can support only a restricted number of simultaneous uses) are assigned solely through this allocation system.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { resourceID := x.resourceID,\n    usageCount := x.usageCount - 1 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "resourceID",
+            "usageCount"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.4
+  },
+  {
+    "id": "2.10/I7",
+    "kind": "requirement",
+    "requirement_text": "The control software should know what subsystems are installed and their status at all times.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ subsystems := x.subsystems }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { subsystems := x.subsystems }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "subsystems"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.5
+  },
+  {
+    "id": "2.12/S1",
+    "kind": "requirement",
+    "requirement_text": "The telescope and instrument software shall contain built-in test (BIT) facilities to verify Gemini 8m Telescopes system and Gemini 8m Telescopes software performances.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { bitStatus := \"BIT facilities verified system and software performances\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "bitStatus"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.8
+  },
+  {
+    "id": "2.13.2/S3",
+    "kind": "requirement",
+    "requirement_text": "In the case of IOC failure, no transfer of control to another IOC will be possible, due to the local connections and interfaces to the control electronics.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ transferOfControlPossible := false }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transferOfControlPossible := false }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transferOfControlPossible"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.3
+  },
+  {
+    "id": "2.14.3/I7",
+    "kind": "requirement",
+    "requirement_text": "All Gemini subsystem packages should include as part of the software both a simulator module for inclusion in the virtual telescope (see Design constraints, below), and user interface modules for the user interface environments that the subsystem will be operating in. The interfaces required of these user interface modules are described in Section 3.3 on page 3-6.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ simulator := x.simulator, userInterfaces := x.userInterfaces }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { simulator := x.simulator,\n    userInterfaces := x.userInterfaces }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "simulator",
+            "userInterfaces"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.4
+  },
+  {
+    "id": "2.14.4/I3",
+    "kind": "requirement",
+    "requirement_text": ".Gemini subsystem should be as self-contained and autonomous as possible, thereby decreasing the functional width of the interface to the rest of the Gemini system.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ result := x.data }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { result := x.data }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "result"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.3
+  },
+  {
+    "id": "3.1.2.1/S1",
+    "kind": "requirement",
+    "requirement_text": "Detector data must be acquired and stored in the most effective way technology will allow; effectiveness should be evaluated in terms of cost, space requirements, longevity, and speed.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { storedData := x.data.filter (fun d => x.cost ≠ 0 ∧ x.space ≠ 0 ∧ x.longevity ≠ 0 ∧ x.speed ≠ 0),\n    cost := x.cost,\n    space := x.space,\n    longevity := x.longevity,\n    speed := x.speed }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "storedData",
+            "cost",
+            "space",
+            "longevity",
+            "speed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 8.5
+  },
+  {
+    "id": "3.2.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The capacity of the system can be expressed in terms of nodes, which is defined as the number of workstations, or in terms of users, which is defined as the sum total of users at all the nodes.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { capacityNodes := (x.nodes.map (·.workstations)).sum,\n    capacityUsers := (x.nodes.map (·.workstations)).sum }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "capacityNodes",
+            "capacityUsers"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.6
+  },
+  {
+    "id": "3.2.5/S3",
+    "kind": "requirement",
+    "requirement_text": "Reconfiguration procedures must exist, to change the observing environment.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { config := x.config,\n    applied := decide (x.changes.all (fun c => c = x.config) = true) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "config",
+            "applied"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.9
+  },
+  {
+    "id": "3.3.1/S2",
+    "kind": "requirement",
+    "requirement_text": "Given the large number of instruments, there can be many different stations which are active at the same time.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ activeStations := x.activeStations }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { activeStations := x.activeStations }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "activeStations"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.2
+  },
+  {
+    "id": "3.3.1/S6",
+    "kind": "requirement",
+    "requirement_text": "Given the requirement to be able to access the Gemini 8m Telescopes from several points, the user interface should rather be seen as a package to be callable from a large number of stations, depending on where a user is.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { accessible := decide (x.station = \"Gemini 8m Telescopes\" ∨\n    x.station = \"Station 1\" ∨\n    x.station = \"Station 2\" ∨\n    x.station = \"Station 3\"),\n    telescope := \"\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "accessible",
+            "telescope"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.7
+  },
+  {
+    "id": "3.3.3.3/S2",
+    "kind": "requirement",
+    "requirement_text": "A relevant example of such a package is a general database management system (DBMS), where operational information such as schedules, logs, problem reports and maintenance information related to various pieces of equipment should be kept.Being in itself a distributed telescope system and having a large number of instruments, the Gemini 8m Telescopes system has internal communication needs",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { processed := decide ((x.schedules.length + x.logs.length + x.problemReports.length + x.maintenance.length > 0)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "processed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.9
+  },
+  {
+    "id": "3.3.4.1/I1",
+    "kind": "requirement",
+    "requirement_text": "Local coordination and synchronization needs within a subsystem (for example, coordination of active support system for primary mirror, bi-directional traffic of commands/replies). This layer could be considered as internal to a given subsystem or instrument, but as more than one subsystem might need it, one should aim for a unique solution at the hardware and software level.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { reply := if x.command = \"SYNC\" then \"OK\" else \"ERROR\", status := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "reply",
+            "status"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.5
+  },
+  {
+    "id": "3.3.4.1/I3",
+    "kind": "requirement",
+    "requirement_text": "Exchange of control information, in the form of commands and status information. (Bi-directional traffic) (see also Section 3.1.1 on page 3- 1). •Collection and transfer (for archiving or remote access) of raw astronomical",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { response := if x.command ≠ \"\" then \"OK\" else if x.command = \"\" then \"ERROR\" else \"FILL\",\n    status := x.status }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "status"
+          ],
+          "model": [
+            "response"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 6.1
+  },
+  {
+    "id": "3.4.2/S7",
+    "kind": "requirement",
+    "requirement_text": "In any case, remote operation must include remote monitoring from the Gemini 8m Telescopes base facilities, together with access tools for diagnostic and test use.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ remoteMonitoring := x.remoteMonitoring, diagnosticAccess := x.diagnosticAccess, testAccess := x.testAccess }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { remoteMonitoring := true,\n    diagnosticAccess := x.diagnosticAccess,\n    testAccess := x.testAccess }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "remoteMonitoring",
+            "diagnosticAccess",
+            "testAccess"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.6
+  },
+  {
+    "id": "3.4.3/I6",
+    "kind": "requirement",
+    "requirement_text": "The number of main packages of software must be kept to a minimum to facilitate maintenance, but compatibly with the need to have the right degree of modularity.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ mainPackages := x.mainPackages }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { mainPackages := x.mainPackages }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "mainPackages"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.2
+  },
+  {
+    "id": "3.4.3/I12",
+    "kind": "requirement",
+    "requirement_text": "On-line version control must be implemented. That is, the version control system must be available to recover/restore versions at all times.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ versionHistory := x.versionHistory }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { versionHistory := x.versionHistory }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "versionHistory"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.2
+  },
+  {
+    "id": "3.4.3/S4",
+    "kind": "requirement",
+    "requirement_text": "Changing system constants, such as arcseconds/bit for an encoder, shall not require recompiling but will be updated as part of system startup, and, for some constants, will be modifiable during operation.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ constants := x.constants }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { constants := x.constants }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "constants"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.6
+  },
+  {
+    "id": "3.5.4/I2",
+    "kind": "requirement",
+    "requirement_text": "The method of upgrading the system to add capabilities and performance. Areas where upgrades are anticipated should be identified with an estimate of the required effort and resources.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": false,
+      "mode": "chain",
+      "attempts": 5,
+      "contracts": [
+        "UpgradeSystemContract",
+        "CalculateActualsContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 4,
+        "of": 5
+      },
+      "error": "L1: PO2 fails: the two contracts together do not give these parts of `Spec.post`: `(o.actualEffort = i.estimateEffort ∧ o.actualResources = i.estimateResources) ∨\n    (o.actualEffort > i.estimateEffort ∧ o.actualResources > i.estimateResources)`. Whatever `Spec.post` says about the input must pass through `Mid`: `UpgradeSystemContract.post` relates `Mid` to `Input` (copy a field with `m.f = i.f`, or state a result with `↔`), and `CalculateActualsContract.post` relates `Output` to `Mid`. A condition that is only in `CalculateActualsContract.pre` is not guaranteed by the chain.",
+      "error_class": "po2",
+      "stages": [
+        "check",
+        "check",
+        "names",
+        "names",
+        "names",
+        "returned"
+      ],
+      "carried_by_harness": [
+        "currentCapabilities"
+      ],
+      "stopped": "the same failure 3 times",
+      "code": "structure Mid where\n  upgradedSystem : String\n  deriving DecidableEq, Repr\n\ndef UpgradeSystemContract : Contract Input Mid where\n  pre  := fun i => i.currentCapabilities ≠ \"\" ∧ 0 < i.estimateEffort\n  post := fun i m => m.upgradedSystem = i.currentCapabilities ++ \" (upgraded)\"\n\ndef CalculateActualsContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.upgradedSystem = m.upgradedSystem) ∧\n                     (o.actualEffort = m.upgradedSystem.length * 2) ∧\n                     (o.actualResources = \"2 engineers, 5 days\")"
+    },
+    "l2": [],
+    "seconds": 38.7
+  },
+  {
+    "id": "3.5.6.2/S3",
+    "kind": "requirement",
+    "requirement_text": "Subsystems must be able to detect such danger and report it appropriately.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "L1: `ComputeReportSentContract` computes nothing: for every input that satisfies its `pre`, `m.reportSent` always has the same value, so it is an identity with a constant added and `DetermineReportStatusContract` does all the work of `Spec`. The first component must produce a result that is different for different inputs (a filtered list, a computed value, a decision that can be true or false under `ComputeReportSentContract.pre`).; PO2 fails: the two contracts together do not give these parts of `Spec.post`: `o.dangerDetected = i.dangerDetected`. Whatever `Spec.post` says about the input must pass through `Mid`: `ComputeReportSentContract.post` relates `Mid` to `Input` (copy a field with `m.f = i.f`, or state a result with `↔`), and `DetermineReportStatusContract.post` relates `Output` to `Mid`. A condition that is only in `DetermineReportStatusContract.pre` is not guaranteed by the chain.",
+        "error_class": "identity",
+        "stages": [
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "structure Mid where\n  reportSent : Bool\n  deriving DecidableEq, Repr\n\ndef ComputeReportSentContract : Contract Input Mid where\n  pre  := fun i => i.dangerDetected = true\n  post := fun i m => m.reportSent = true\n\ndef DetermineReportStatusContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.reportSent = m.reportSent) ∧\n                     (o.reportStatus = \"Reported\" ↔ m.reportSent = true) ∧\n                     (o.reportSent = false → o.reportStatus = \"Not Reported\")"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.reportSent = true ↔ o.reportStatus = \"Reported\"`; `o.reportSent = false → o.reportStatus = \"Not Reported\"`. Change the function so that they hold (the contract is locked). What to do: (1) change `reportSent`, `reportStatus` so that `o.reportSent = true ↔ o.reportStatus = \"Reported\"` holds. (2) change `reportSent`, `reportStatus` so that `o.reportSent = false → o.reportStatus = \"Not Reported\"` holds. Counterexample (evaluated by Lean): for input `{ dangerDetected := true, reportSent := false, reportRequired := true }` your function `SpecImpl` returns `{ dangerDetected := true, reportSent := true, reportStatus := \"Not Reported\" }`, but `Spec.post` needs e.g. `{ dangerDetected := true, reportSent := true, reportStatus := \"Reported\" }` (change `reportStatus`); false for this input: `o.reportSent = true ↔ o.reportStatus = \"Reported\"`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { dangerDetected := x.dangerDetected,\n    reportSent := if x.reportRequired = true then true else false,\n    reportStatus := if x.reportSent then \"Reported\" else \"Not Reported\" }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ dangerDetected := true, reportSent := false, reportRequired := true }` your function `SpecImpl` returns `{ dangerDetected := true, reportSent := true, reportStatus := \"Not Reported\" }`, but `Spec.post` needs e.g. `{ dangerDetected := true, reportSent := true, reportStatus := \"Reported\" }` (change `reportStatus`); false for this input: `o.reportSent = true ↔ o.reportStatus = \"Reported\"`.",
+          "for input `{ dangerDetected := true, reportSent := false, reportRequired := true }` your function `SpecImpl` returns `{ dangerDetected := true, reportSent := true, reportStatus := \"Not Reported\" }`, but `Spec.post` needs e.g. `{ dangerDetected := true, reportSent := true, reportStatus := \"Reported\" }` (change `reportStatus`); false for this input: `o.reportSent = true ↔ o.reportStatus = \"Reported\"`.",
+          "for input `{ dangerDetected := true, reportSent := false, reportRequired := true }` your function `SpecImpl` returns `{ dangerDetected := true, reportSent := true, reportStatus := \"Not Reported\" }`, but `Spec.post` needs e.g. `{ dangerDetected := true, reportSent := true, reportStatus := \"Reported\" }` (change `reportStatus`); false for this input: `o.reportSent = true ↔ o.reportStatus = \"Reported\"`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 70.7
+  },
+  {
+    "id": "3.5.6.2/I2",
+    "kind": "requirement",
+    "requirement_text": "soft limit switches - the software will detect unsafe areas and halt; the software will allow movement off of soft limits",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { halted := decide (x.position = x.softLimit - 1),\n    moved := decide (x.position < x.softLimit - 1) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "halted",
+            "moved"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.6
+  },
+  {
+    "id": "3.5.6.2/I5",
+    "kind": "requirement",
+    "requirement_text": "hard limit switches - these switches will remove power from actuator when beyond soft limits; the software/electrical systems will allow movement off of hard limits",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { actuatorPower := decide (¬ (x.hardLimitExceeded = true)),\n    movementAllowed := decide (x.softLimitExceeded = false) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "actuatorPower",
+            "movementAllowed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.1
+  },
+  {
+    "id": "4.2.2.1/S3",
+    "kind": "requirement",
+    "requirement_text": "This means the video data signals must be encoded digitally and transferred via the WAN to remote sites.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ transferred := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transferred := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transferred"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.2
+  },
+  {
+    "id": "4.2.4.1/I4",
+    "kind": "requirement",
+    "requirement_text": "Performance. Overall performance of the Gemini telescope is defined as the percentage of viewable time during which exposures have been taken (i.e. sum of all exposure times over available time for exposures). To improve this performance, all possible concurrencies in system operation should be used. Best use of concurrency occurs when using the Sequencer.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { performance := (x.exposureTimes.sum / x.availableTime) * 100 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "performance"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.6
+  },
+  {
+    "id": "4.2.4.2/I3",
+    "kind": "requirement",
+    "requirement_text": "Recovery In addition to start-up procedures, there must be well-defined recovery procedures for any subsystem that has become inoperative. Command retries must be included in the system for most common timeouts or noresponse conditions. These retries should occur automatically in the command handling to avoid unnecessary error conditions.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ retries := x.retries, timeout := x.timeout, succeeded := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.succeeded = true ↔\n    (i.retries = 0 → false) ∨\n    (i.retries > 0 ∧\n      (i.retries = 1 → true) ∨\n      (i.retries > 1 →\n        o.succeeded = false ∧\n        o.retries = i.retries - 1 ∧\n        o.timeout = i.timeout))`. Change the function so that they hold (the contract is locked). What to do: (1) compute `succeeded`, `retries`, `timeout` from the input (count / compare / arithmetic) so that `o.succeeded = true ↔ (x.retries = 0 → false) ∨ (x.retries > 0 ∧ (x.retries = 1 → true) ∨ (x.retries > 1 → o.succeeded = false ∧ o.retries = x.retries - 1 ∧ o.timeout = x.timeout))` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ retries := 3, timeout := 5 }` your function `SpecImpl` returns `{ retries := 3, timeout := 5, succeeded := false }`, but `Spec.post` needs e.g. `{ retries := 3, timeout := 5, succeeded := true }` (change `succeeded`); false for this input: `o.succeeded = true ↔ (i.retries = 0 → false) ∨ (i.retries > 0 ∧ (i.retries = 1 → true) ∨ (i.retries > 1 → o.succeeded = false ∧ o.retries = i.retries - 1 ∧ o.timeout = i.timeout))`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { retries := x.retries,\n    timeout := x.timeout,\n    succeeded := \n      if x.retries = 0 then false\n      else if x.retries = 1 then true\n      else false }",
+        "harness_only": false,
+        "stopped": "the same check failed 4 times in a row",
+        "counterexamples": [
+          "for input `{ retries := 3, timeout := 5 }` your function `SpecImpl` returns `{ retries := 3, timeout := 5, succeeded := false }`, but `Spec.post` needs e.g. `{ retries := 3, timeout := 5, succeeded := true }` (change `succeeded`); false for this input: `o.succeeded = true ↔ (i.retries = 0 → false) ∨ (i.retries > 0 ∧ (i.retries = 1 → true) ∨ (i.retries > 1 → o.succeeded = false ∧ o.retries = i.retries - 1 ∧ o.timeout = i.timeout))`.",
+          "for input `{ retries := 3, timeout := 5 }` your function `SpecImpl` returns `{ retries := 2, timeout := 5, succeeded := false }`, but `Spec.post` needs e.g. `{ retries := 2, timeout := 5, succeeded := true }` (change `succeeded`); false for this input: `o.succeeded = true ↔ (i.retries = 0 → false) ∨ (i.retries > 0 ∧ (i.retries = 1 → true) ∨ (i.retries > 1 → o.succeeded = false ∧ o.retries = i.retries - 1 ∧ o.timeout = i.timeout))`.",
+          "for input `{ retries := 3, timeout := 5 }` your function `SpecImpl` returns `{ retries := 3, timeout := 5, succeeded := false }`, but `Spec.post` needs e.g. `{ retries := 3, timeout := 5, succeeded := true }` (change `succeeded`); false for this input: `o.succeeded = true ↔ (i.retries = 0 → false) ∨ (i.retries > 0 ∧ (i.retries = 1 → true) ∨ (i.retries > 1 → o.succeeded = false ∧ o.retries = i.retries - 1 ∧ o.timeout = i.timeout))`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 74.1
+  },
+  {
+    "id": "4.3.1/S2",
+    "kind": "requirement",
+    "requirement_text": "EPICS consists of a set of hardware and software components from which a control system can be created.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.controlSystem.length > 0`; `o.controlSystem ≠ i.components`. Change the function so that they hold (the contract is locked). What to do: (1) compute `controlSystem` from the input (count / compare / arithmetic) so that `o.controlSystem.length > 0` holds; do not copy it unchanged. (2) change `controlSystem` so that `o.controlSystem ≠ x.components` holds. Counterexample (evaluated by Lean): for input `{ components := [\"HMI\", \"PLC\", \"DAQ\"] }` your function `SpecImpl` returns `{ controlSystem := [\"HMI\", \"PLC\", \"DAQ\"] }`, which `Spec.post` rejects; false for this input: `o.controlSystem ≠ i.components`.",
+        "error_class": "po3",
+        "stages": [
+          "names",
+          "names",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { controlSystem := (x.components.filter (fun c => decide (c ∈ x.components))).take x.components.length }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ components := [\"HMI\", \"PLC\", \"DAQ\"] }` your function `SpecImpl` returns `{ controlSystem := [\"HMI\", \"PLC\", \"DAQ\"] }`, which `Spec.post` rejects; false for this input: `o.controlSystem ≠ i.components`.",
+          "for input `{ components := [\"HMI\", \"PLC\", \"DAQ\"] }` your function `SpecImpl` returns `{ controlSystem := [\"HMI\", \"PLC\", \"DAQ\"] }`, which `Spec.post` rejects; false for this input: `o.controlSystem ≠ i.components`.",
+          "for input `{ components := [] }` your function `SpecImpl` returns `{ controlSystem := [] }`, which `Spec.post` rejects; false for this input: `o.controlSystem.length > 0`; `o.controlSystem ≠ i.components`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 56.2
+  },
+  {
+    "id": "4.3.1.2.1/I3",
+    "kind": "requirement",
+    "requirement_text": "Databases Scanning Database scanning is the mechanism for deciding when to process a record. Four types of scanning are possible: Periodic, Event, I/O Event, and Passive. Periodic: A request can be made to process a record periodically. A number of time intervals are supported. Event: Event scanning is based on the posting of an event by any IOC software component. The actual subroutine call is: post_event(event_num) I/O Event: The I/O event scanning system processes records based on external interrupts. An IOC device driver interrupt routine must be available to accept the external interrupts. Passive: Passive records are processed as a result of linked records being processed or as a result of external changes such as channel access puts.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `i.record_type = \"Event\" → o.processed = true ∧ i.event_num.isSome`; `i.record_type = \"I/O Event\" → o.processed = true ∧ i.interrupt.isSome`. Change the function so that they hold (the contract is locked). What to do: (1) add a branch on `x.record_type = \"Event\"`: `processed := if x.record_type = \"Event\" then true else <value otherwise>`. (2) add a branch on `x.record_type = \"I/O Event\"`: `processed := if x.record_type = \"I/O Event\" then true else <value otherwise>`. Counterexample (evaluated by Lean): for input `{ record_type := \"I/O Event\", event_num := some 123, interrupt := none }` your function `SpecImpl` returns `{ processed := true }`, which `Spec.post` rejects; false for this input: `i.record_type = \"I/O Event\" → o.processed = true ∧ i.interrupt.isSome`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { processed := if x.record_type = \"Event\" then true else if x.record_type = \"I/O Event\" then true else if x.record_type = \"Passive\" then true else false }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ record_type := \"I/O Event\", event_num := some 123, interrupt := none }` your function `SpecImpl` returns `{ processed := true }`, which `Spec.post` rejects; false for this input: `i.record_type = \"I/O Event\" → o.processed = true ∧ i.interrupt.isSome`.",
+          "for input `{ record_type := \"I/O Event\", event_num := some 123, interrupt := none }` your function `SpecImpl` returns `{ processed := false }`, which `Spec.post` rejects; false for this input: `i.record_type = \"I/O Event\" → o.processed = true ∧ i.interrupt.isSome`.",
+          "for input `{ record_type := \"I/O Event\", event_num := some 123, interrupt := none }` your function `SpecImpl` returns `{ processed := true }`, which `Spec.post` rejects; false for this input: `i.record_type = \"I/O Event\" → o.processed = true ∧ i.interrupt.isSome`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 66.9
+  },
+  {
+    "id": "4.3.1.2.1/I4",
+    "kind": "requirement",
+    "requirement_text": "Record Support, Device Support, and Device Drivers In order to remove record specific knowledge from database access, each record type has an associated record support module. Similarly, in order to remove device specific knowledge from record support, each record type can have a set of device support modules. If the method of accessing hardware is complicated, a device driver can be provided to shield the device support modules. Many record types, in particular all types not associated with hardware, do not have device support or drivers. The IOC software is designed so that the database access layer knows nothing about the record support layer other than how to call it. The record support layer in turn knows nothing about it's device support layer other than how to call it. Similarly the only thing a device support layer knows about it's associated driver is how to call it. This design allows a particular installation and even a particular IOC within an installation to choose the set of record types, device types, and drivers it wishes to use. The remainder of the IOC system software is unaffected. Every record support module must provide a record processing routine. It is this routine that is called by the database scanners. Record processing consists of some combination of a standard set of functions.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `(∀ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true) ∧\n    (∀ ds ∈ i.deviceSupports, ds.recordType ∈ i.recordSupports.map (fun rs => rs.recordType)) ∧\n    (∀ dd ∈ i.deviceDrivers, dd.deviceType ∈ i.deviceSupports.map (fun ds => ds.deviceType) ∧\n      dd.recordType ∈ i.recordSupports.map (fun rs => rs.recordType) ∧\n      dd.hardwareAccessMethodCalled = true) ∧\n    o.recordProcessingRoutineCalled ↔\n      ∃ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true ∧\n      rs.recordType ∈ i.deviceSupports.map (fun ds => ds.recordType) ∧\n      rs.recordType ∈ i.deviceDrivers.map (fun dd => dd.recordType) ∧\n    o.hardwareAccessMethodCalled ↔\n      ∃ dd ∈ i.deviceDrivers, dd.hardwareAccessMethodCalled = true`. Change the function so that they hold (the contract is locked). What to do: (1) compute `recordProcessingRoutineCalled`, `hardwareAccessMethodCalled` from the input (count / compare / arithmetic) so that `(∀ rs ∈ x.recordSupports, rs.recordProcessingRoutineCalled = true) ∧ (∀ ds ∈ x.deviceSupports, ds.recordType ∈ x.recordSupports.map (fun rs => rs.recordType)) ∧ (∀ dd ∈ x.deviceDrivers, dd.deviceType ∈ x.deviceSupports.map (fun ds => ds.deviceType) ∧ dd.recordType ∈ x.recordSupports.map (fun rs => rs.recordType) ∧ dd.hardwareAccessMethodCalled = true) ∧ o.recordProcessingRoutineCalled ↔ ∃ rs ∈ x.recordSupports, rs.recordProcessingRoutineCalled =",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { recordProcessingRoutineCalled := x.recordSupports.any (fun rs => rs.recordProcessingRoutineCalled),\n    hardwareAccessMethodCalled := x.deviceDrivers.any (fun dd => dd.hardwareAccessMethodCalled) }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ recordSupports := [{ recordType := \"\", recordProcessingRoutineCalled := true }], deviceSupports := [{ deviceType := \"sensor\", recordType := \"temp\" }, { deviceType := \"sensor\", recordType := \"humidity\" }], deviceDrivers := [] }` your function `SpecImpl` returns `{ recordProcessingRoutineCalled := true, hardwareAccessMethodCalled := false }`, which `Spec.post` rejects; false for this input: `(∀ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true) ∧ (∀ ds ∈ i.deviceSupports, ds.recordType ∈ i.recordSupports.map (fun rs => rs.recordType)) ∧ (∀ dd ∈ i.deviceDrivers, dd.deviceType ∈ i.deviceSupports.map (fun ds => ds.deviceType) ∧ dd.recordType ∈ i.recordSupports.map (fun rs => rs.recordType) ∧ dd.hardwareAccessMethodCalled = true) ∧ o.recordProcessingRoutineCalled ↔ ∃ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true ∧ rs.recordType ∈ i.deviceSupports.map (fun ds => ds.recordType) ∧ rs.recordType ∈ i.deviceDrivers.map (fun dd => dd.recordType) ∧ o.hardwareAccessMethodCalled ↔ ∃ dd ∈ i.deviceDrivers, dd.hardwareAccessMethodCalled = true`.",
+          "for input `{ recordSupports := [{ recordType := \"\", recordProcessingRoutineCalled := true }], deviceSupports := [{ deviceType := \"sensor\", recordType := \"temp\" }, { deviceType := \"sensor\", recordType := \"humidity\" }], deviceDrivers := [] }` your function `SpecImpl` returns `{ recordProcessingRoutineCalled := true, hardwareAccessMethodCalled := false }`, which `Spec.post` rejects; false for this input: `(∀ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true) ∧ (∀ ds ∈ i.deviceSupports, ds.recordType ∈ i.recordSupports.map (fun rs => rs.recordType)) ∧ (∀ dd ∈ i.deviceDrivers, dd.deviceType ∈ i.deviceSupports.map (fun ds => ds.deviceType) ∧ dd.recordType ∈ i.recordSupports.map (fun rs => rs.recordType) ∧ dd.hardwareAccessMethodCalled = true) ∧ o.recordProcessingRoutineCalled ↔ ∃ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true ∧ rs.recordType ∈ i.deviceSupports.map (fun ds => ds.recordType) ∧ rs.recordType ∈ i.deviceDrivers.map (fun dd => dd.recordType) ∧ o.hardwareAccessMethodCalled ↔ ∃ dd ∈ i.deviceDrivers, dd.hardwareAccessMethodCalled = true`.",
+          "for input `{ recordSupports := [{ recordType := \"\", recordProcessingRoutineCalled := true }], deviceSupports := [{ deviceType := \"sensor\", recordType := \"temp\" }, { deviceType := \"sensor\", recordType := \"humidity\" }], deviceDrivers := [] }` your function `SpecImpl` returns `{ recordProcessingRoutineCalled := true, hardwareAccessMethodCalled := false }`, which `Spec.post` rejects; false for this input: `(∀ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true) ∧ (∀ ds ∈ i.deviceSupports, ds.recordType ∈ i.recordSupports.map (fun rs => rs.recordType)) ∧ (∀ dd ∈ i.deviceDrivers, dd.deviceType ∈ i.deviceSupports.map (fun ds => ds.deviceType) ∧ dd.recordType ∈ i.recordSupports.map (fun rs => rs.recordType) ∧ dd.hardwareAccessMethodCalled = true) ∧ o.recordProcessingRoutineCalled ↔ ∃ rs ∈ i.recordSupports, rs.recordProcessingRoutineCalled = true ∧ rs.recordType ∈ i.deviceSupports.map (fun ds => ds.recordType) ∧ rs.recordType ∈ i.deviceDrivers.map (fun dd => dd.recordType) ∧ o.hardwareAccessMethodCalled ↔ ∃ dd ∈ i.deviceDrivers, dd.hardwareAccessMethodCalled = true`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 96.5
+  },
+  {
+    "id": "4.3.1.2.1/I5",
+    "kind": "requirement",
+    "requirement_text": "Databases Monitors The routines described in this section provide a callback mechanism for database value changes. This allows the caller to be notified when database values change without constantly polling the database. A mask can be set to specify value changes, alarm state changes, and/or archive changes. At the present time only channel access uses database monitors. No other software should use the database monitors. Because they are of interest only to channel access, the monitor routines will not be described.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { notified := decide ((x.mask > 0)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "notified"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.3
+  },
+  {
+    "id": "4.3.1.2.2/S5",
+    "kind": "requirement",
+    "requirement_text": "A client can communicate with an arbitrary number of servers.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "<generated>:36:22: error: Application type mismatch: The argument\n  x.clients\nhas type\n  List String\nof sort `Type` but is expected to have type\n  Type ?u.5601\nof sort `Type (?u.5601 + 1)` in the application\n  Prod x.clients\n",
+        "error_class": "type-error",
+        "stages": [
+          "types",
+          "types",
+          "syntax",
+          "syntax",
+          "syntax",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { clients := x.clients,\n    servers := x.servers,\n    communication := (x.clients × x.servers).map (fun c => fun s => (c, s)).toList }",
+        "harness_only": false
+      }
+    ],
+    "seconds": 12.1
+  },
+  {
+    "id": "4.3.3/I3",
+    "kind": "requirement",
+    "requirement_text": "Applications work would then include any of: IOC Database IOC or OPI SNC programs Files associated with OPI Channel Access Tools",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { workIncluded := decide ((x.applicationType = \"IOC Database\" ∨\n     x.applicationType = \"IOC\" ∨\n     x.applicationType = \"OPI SNC\" ∨\n     x.applicationType = \"Files associated with OPI\" ∨\n     x.applicationType = \"Channel Access Tools\")) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "workIncluded"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.3
+  }
+]

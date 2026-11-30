@@ -292,6 +292,31 @@ def copy_witness(code: str) -> Optional[str]:
 # P2: how many times a weak (copy-satisfiable) spec is sent back before it is accepted and
 # recorded as weak. Default 2; CF_WEAK_ROUNDS=1 is the v11 behaviour.
 WEAK_ROUNDS = int(os.getenv("CF_WEAK_ROUNDS", "2"))
+# P8 in the weak round (2026-11-30): with CF_WEAK_ROUNDS=2 the repaired specs often invented a value
+# instead of stating the dependency (repaired weak → strong specs with an ungrounded constant: 8 → 23
+# of 59). On: a repair that adds constants the requirement does not state is sent back once
+# (`invented_problem`); if the final spec still adds some, run_spec falls back to the spec as it was
+# before the weak finding (`loop_checks(...).before_repair`). 0 = the behaviour before.
+WEAK_GROUND = os.getenv("CF_WEAK_GROUND", "1") != "0"
+
+
+def ungrounded(code: str, entry: Optional[dict]) -> List[str]:
+    """Constants of `code` the requirement does not state (grounding.grounded); [] on any error."""
+    try:
+        from grounding import grounded
+        return grounded(code, entry, requirement_text(entry) or None)[1]
+    except Exception:   # noqa: BLE001  (the grounding check is advisory: never fail the loop on it)
+        return []
+
+
+def invented_problem(added: List[str], entry: Optional[dict]) -> str:
+    req = " ".join(requirement_text(entry).split())
+    text = ("To strengthen `post` you added constants that the requirement does not state: "
+            + ", ".join(f"`{c}`" for c in added[:6]) + ".")
+    if req:
+        text += f" The requirement says: \"{req.rstrip('.')}\"."
+    return text + (" Do not invent values (status strings, thresholds, limits, names). State how the output is "
+                   "computed from the input using only what the requirement gives; keep the rest of `post`.")
 
 
 def witness_fields(witness: str) -> List[Tuple[str, str]]:
@@ -354,6 +379,13 @@ def loop_checks(entry: Optional[dict]):
     model cannot fix it, the spec is accepted and recorded as weak instead of burning every attempt."""
     told: Dict[str, int] = {}
     ok = copy_ok(entry)
+    base: Dict[str, object] = {}   # the spec when the weak finding was first given, and its ungrounded constants
+
+    def added_constants(code: str) -> List[str]:
+        if not (WEAK_GROUND and base):
+            return []
+        before = set(base["ungrounded"])
+        return [c for c in ungrounded(code, entry) if c not in before]
 
     def check(code: str) -> List[str]:
         problems = output_mention_problems(code)
@@ -367,7 +399,16 @@ def loop_checks(entry: Optional[dict]):
         if not ok and told.get("weak", 0) < WEAK_ROUNDS:
             w = copy_witness(code)
             if w:
+                if not base:
+                    base.update(code=code, ungrounded=ungrounded(code, entry))
                 told["weak"] = told.get("weak", 0) + 1
                 return [weak_spec_problem(w, entry, code)]
+        added = added_constants(code)
+        if added and not told.get("ground"):
+            told["ground"] = 1
+            return [invented_problem(added, entry)]
         return []
+
+    check.before_repair = lambda: base.get("code")          # type: ignore[attr-defined]
+    check.added_constants = added_constants                 # type: ignore[attr-defined]
     return check

@@ -35,6 +35,25 @@ end to end, sum over the 18 SRS of the mean over 3 seeds (42–44):
 | chain-v5 strict on L0 v10.1 (ablation) | 483 | 372.0 | 171.7 (36 %) | 200.3 |
 | L0 v11 + chain-v5 strict | 517 | 390.3 | 201.3 (39 %) | 189.0 |
 | **L0 v11 + chain-v5 `--fallback-single`** | 517 | 400.7 | **208.0 (40 %)** | 192.7 |
+| L0 v11 + `CF_WEAK_ROUNDS=2` (16 SRS) + chain-v5 strict, 2026-11-30 | 518 | 386.0 | 229.7 (44 %) | 156.3 |
+
+**Weak-spec repair run (2026-11-30, `runs/qwen-weak2.sbatch`, folders `qwen-v11-weak2` / `qwen-chain-v5-weak2`).**
+A second weak-spec round with the copy witness as feedback cuts weak accepted specs from 215 (42 %) to 182 (35 %)
+and raises the strict headline from 201.3 to 229.7. Total verified code does not rise (390.3 → 386.0): the gain is
+specs moving out of the weak row. **But it costs grounding:** specs with constants not in the requirement rise from
+24 % to 27 % (125 → 142), and among the 59 specs the repair made strong, from 8 to 23. Split by grounding
+(`evaluation/p8_headline.py`), +21.7 of the +28.4 is grounded and +6.7 is code verified against invented values;
+a third of the headline is ungrounded in both arms (34 % / 33 %). A follow-up switch `CF_WEAK_GROUND` (default
+on, run `runs/qwen-weak2g.sbatch` in progress) sends back a weak-spec repair that invents constants, and keeps the
+pre-repair spec if the model does not drop them; on gamma j + video search it cuts the ungrounded headline 18.0 →
+11.3 and keeps the grounded part (23.7 → 23.0), total 41.7 → 34.3 (`docs/analysis/p8_headline_weak2g.md`). On gamma j and video search, `--fallback-single` on the weak2 L0 adds
+nothing (headline 36.3 / 4.7 vs strict 36.0 / 5.7). **Graph L2 (`--until code`):** its prompt held the whole
+`Arch.lean` (~130k tokens for gamma j, server context 16k), so the model calls were refused. With a per-operation
+prompt the calls go through, but every group was still rejected (1 of 40 attempted operations proved), all on the model's
+proofs. Graph L2 had none of the harness PO3 tactics the chain uses; with them added (`op_auto_prove`), 15 of 22 gamma j operations are
+proved per repetition (was 0–1), but every group is still rejected because each component still has one failing
+operation (job 108446). Not yet the default
+result; details in [MEMORY.md](MEMORY.md) (*2026-11-30, weak2 run*).
 
 "End to end" means that Lean re-checks the spec, the architecture, PO1, PO2, the implementations and their PO3
 proofs together in one file, ending in `theorem system_ok : Spec.Satisfies (…)`. The headline ("verified") counts
@@ -51,11 +70,11 @@ design and history in [MEMORY.md](MEMORY.md) (*chain-v4*, *v11 / chain-v5*) and 
   by stronger tactics), 2 unevaluable.
 - **The headline overstates the model:** 42 % of specs are weak (now excluded from the headline unless copy-ok);
   of 201.3 verified strict specs, 67.0 contain model code; the rest the harness skeleton implements alone.
-- **24 % of accepted specs use constants the requirement does not contain** (P8); the human fidelity review is
-  ready but unrated.
+- **24 % of accepted specs use constants the requirement does not contain** (P8; 27 % with `CF_WEAK_ROUNDS=2`);
+  the human fidelity review is ready but unrated.
 - **peering and get real 0.2 reach no L1 at all** (parser keeps 1 requirement each), so all chain analyses cover 16 SRS.
-- **New switches `CF_CEX_FEEDBACK`, `CF_PO3_TACTICS`, `CF_WEAK_ROUNDS` and the P10 graph fixes are not committed
-  and not yet run with a model.**
+- **`CF_WEAK_ROUNDS=2` has been run with the model (2026-11-30, above); `CF_CEX_FEEDBACK`, `CF_PO3_TACTICS` and the
+  P10 graph fixes have not been evaluated on their own yet.**
 
 What changed in the last two versions, briefly:
 - **chain-v4:** split a spec only when its `post` states one output in terms of another; reject a first component

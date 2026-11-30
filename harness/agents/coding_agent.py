@@ -62,6 +62,9 @@ Rules:
 - Never use `sorry`, `admit`, `native_decide`, or `axiom`.
 - The definitions and contracts are already in scope and LOCKED: do not modify them.
 - Proof strategies: try `rfl`, `simp`, `omega`, or manual witness/intro steps.
+- After `intro i hpre` the goal mentions only the post and your function, not the pre: `unfold <C>_pre_<op>`
+  then fails ("failed to unfold"). Unfold the pre in the hypothesis instead (`dsimp only [<C>_pre_<op>] at hpre`)
+  or use `simp only [<C>_pre_<op>, <C>_post_<op>, <C>_impl_<op>] at *`.
 
 {WORKED_EXAMPLE}
 """
@@ -88,11 +91,48 @@ def validate_op_code(comp: str, op: str) -> Callable[[str], List[str]]:
     return _validate
 
 
+PO3_CLOSE = "(first | done | (simp_all; done) | omega | grind | decide)"
+
+
+def op_po3_proof(comp: str, op: str, defs: str) -> str:
+    """Harness proof script for `<C>_impl_<op>_ok`: unfold only this operation's pre, post and
+    implementation (plus the model's own helper defs), then try the closers on the goal as it is,
+    split on `if`/`match`, split conjunctions, and split the input record. All alternatives run in
+    ONE Lean check (`first | …`): the locked context can be large (gamma j Arch.lean: 437 KB)."""
+    names = [CL.pre_name(comp, op), CL.post_name(comp, op), CL.impl_op_name(comp, op)]
+    names += [n for n in re.findall(r"^(?:private\s+)?def\s+([\w.']+)", defs, re.M) if n not in names]
+    head = f"intro i hpre; (try simp only [{', '.join(dict.fromkeys(names))}] at hpre ⊢); "
+    alts = [head + PO3_CLOSE,
+            head + f"(repeat' split) <;> simp_all <;> {PO3_CLOSE}",
+            head + f"(repeat' constructor) <;> {PO3_CLOSE}",
+            head + f"cases i <;> simp_all <;> (repeat' split) <;> {PO3_CLOSE}"]
+    return "first\n" + "\n".join(f"  | ({a})" for a in alts)
+
+
+def op_auto_prove(comp: str, op: str) -> Callable[[str, str], Optional[str]]:
+    """`auto_prove` hook for generate_verified: when the model's code compiles but its proof does not,
+    keep the model's definitions, drop its theorems and prove `<C>_impl_<op>_ok` with `op_po3_proof`.
+    The statement is the harness's (CL.impl_op_ok_statement), so a weaker theorem cannot get through."""
+    from chain_checks import strip_theorems  # the same "definitions only" cut as the chain coder
+
+    def _auto(code: str, context: str) -> Optional[str]:
+        defs = strip_theorems(code)
+        if not re.search(rf"\bdef\s+{re.escape(CL.impl_op_name(comp, op))}\b", defs):
+            return None
+        cand = defs + "\n\n" + po.theorem(CL.impl_op_ok_statement(comp, op), op_po3_proof(comp, op, defs))
+        return cand if check_lean(f"{context}\n\n{cand}" if context else cand).get("success") else None
+
+    return _auto
+
+
 def run_op_coder(comp: str, op: str, locked_context: str, model: str) -> dict:
     """Invokes generate_verified to implement an operation and prove its correctness lemma."""
+    # The prompt shows only what this operation needs; Lean still checks against the whole locked context.
+    shown = CL.op_prompt_context(locked_context, comp, op) if locked_context else ""
     prompt = (
         f"Implement operation `{op}` for component `{comp}` and prove that it satisfies the contract.\n\n"
-        f"Locked context in scope:\n```lean\n{locked_context}\n```\n\n"
+        f"Locked context in scope (the parts this operation uses; the rest of the architecture is also in "
+        f"scope but not shown):\n```lean\n{shown}\n```\n\n"
         f"Required signatures to implement:\n"
         f"```lean\n"
         f"{CL.impl_op_sig(comp, op)}\n\n"
@@ -105,6 +145,7 @@ def run_op_coder(comp: str, op: str, locked_context: str, model: str) -> dict:
         model=model,
         context=locked_context,
         validate=validate_op_code(comp, op),
+        auto_prove=op_auto_prove(comp, op),
     )
     return {
         "op": op,

@@ -1,0 +1,1646 @@
+{
+  "source": {
+    "file": "1998 - themas.xml",
+    "sha256": "f7d594dddd0b03abb8fd57401a970fde0f79ce6dc8582ea10dc82f33e73c76aa"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 43,
+    "repetition": 2,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 30,
+    "compiles": 24,
+    "rejects_bad_example": 19,
+    "checked": 23,
+    "failed": 7,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "2.4/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When a signal is sent to a heating or cooling unit, no signal shall be available to allow the THEMAS system to determine if the signal sent to the unit was realized by the unit.",
+      "text_predicate": "Requirement 2.4/S4 (None > General Constraints):\nWhen a signal is sent to a heating or cooling unit, no signal shall be available to allow the THEMAS system to determine if the signal sent to the unit was realized by the unit.",
+      "lean_predicate": "structure Signal where\n  unit : String\n  action : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  signal : Signal\n  deriving DecidableEq, Repr\n\nstructure Output where\n  signal : Signal\n  result : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.signal.action ∈ [\"heat\", \"cool\"]\n  post := fun i o => o.signal = i.signal ∧\n                     o.result = \"The signal was sent but not confirmed by the unit\"\n\nexample : Spec.pre { signal := { unit := \"kitchen\", action := \"heat\" } } ∧\n          Spec.post { signal := { unit := \"kitchen\", action := \"heat\" } }\n                    { signal := { unit := \"kitchen\", action := \"heat\" }, result := \"The signal was sent but not confirmed by the unit\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { signal := { unit := \"Heater1\", action := \"heat\" }, … } ∧ ¬ Spec.post { signal := { unit := \"Heater1\", action := \"heat\" }, … } { signal := { unit := \"Heater1\", action := \"heat\" }, result := \"The signal was sent and confirmed by the unit\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { signal := { unit := \"Heater1\", action := \"heat\" }, … } ∧ ¬ Spec.post { signal := { unit := \"Heater1\", action := \"heat\" }, … } { signal := { unit := \"Heater1\", action := \"heat\" }, result := \"The signal was sent and confirmed by the unit\" } := by\n  unfold Spec; decide",
+          "why": "The output allows the THEMAS system to determine if the signal was realized, which is forbidden.",
+          "outcome": "not usable: expected token"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 13.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.1.1.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The THEMAS system shall use the information contained in the initialization data file to determine which heating and cooling units are part of the THEMAS system.",
+      "text_predicate": "Requirement 3.1.1.1.3/S1 (Engineering Requirements > Functional Requirements > Initialize Operational Parameters > Load H/C Unit Definitions (SRS -001) > Processing):\nThe THEMAS system shall use the information contained in the initialization data file to determine which heating and cooling units are part of the THEMAS system.\nThis requirement prescribes HOW to build something (a method, algorithm or\ntechnology). Record that in a `-- IMPL:` comment above `def Spec`, and specify\nonly the observable result in `pre`/`post`.",
+      "lean_predicate": "structure UnitDefinition where\n  unitId : Nat\n  type   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  units : List UnitDefinition\n  deriving DecidableEq, Repr\n\nstructure Output where\n  heatingUnits : List UnitDefinition\n  coolingUnits : List UnitDefinition\n  deriving DecidableEq, Repr\n\n-- IMPL: The system processes the initialization data to determine which units are heating or cooling.\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.units.Nodup\n  post := fun i o => o.heatingUnits.length + o.coolingUnits.length = i.units.length ∧\n                     (∀ u ∈ i.units, (u.type = \"heating\" ↔ u ∈ o.heatingUnits) ∧\n                      (u.type = \"cooling\" ↔ u ∈ o.coolingUnits))\n\nexample : Spec.pre { units := [{ unitId := 1, type := \"heating\" },\n                               { unitId := 2, type := \"cooling\" },\n                               { unitId := 3, type := \"heating\" }] } ∧\n          Spec.post { units := [{ unitId := 1, type := \"heating\" },\n                                 { unitId := 2, type := \"cooling\" },\n                                 { unitId := 3, type := \"heating\" }] }\n                    { heatingUnits := [{ unitId := 1, type := \"heating\" },\n                                       { unitId := 3, type := \"heating\" }],\n                      coolingUnits := [{ unitId := 2, type := \"cooling\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { units := [{ unitId := 1, type := \"heating\" }, { unitId := 2, type := \"cooling\" }] } ∧ ¬ Spec.post { units := [{ unitId := 1, type := \"heating\" }, { unitId := 2, type := \"cooling\" }] } { heatingUnits := [{ unitId := 1, type := \"heating\" }], coolingUnits := [{ unitId := 2, type := \"heating\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { units := [{ unitId := 1, type := \"heating\" }, { unitId := 2, type := \"cooling\" }] } ∧ ¬ Spec.post { units := [{ unitId := 1, type := \"heating\" }, { unitId := 2, type := \"cooling\" }] } { heatingUnits := [{ unitId := 1, type := \"heating\" }], coolingUnits := [{ unitId := 2, type := \"heating\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow a unit to be in both heatingUnits and coolingUnits lists.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 14.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.1.2.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Each thermostat shall have a unique identifier by which that thermostat is identified in the THEMAS system.",
+      "text_predicate": "Requirement 3.1.1.2.1/S1 (Engineering Requirements > Functional Requirements > Initialize Operational Parameters > Load Thermostat Definitions (SRS -002) > Introduction):\nEach thermostat shall have a unique identifier by which that thermostat is identified in the THEMAS system.",
+      "lean_predicate": "structure Thermostat where\n  id : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  thermostats : List Thermostat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  thermostats : List Thermostat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.thermostats.Nodup ∧ ∀ t ∈ i.thermostats, t.id ≠ 0\n  post := fun i o => o.thermostats = i.thermostats ∧\n                     ∀ t ∈ o.thermostats, t.id ≠ 0\n\nexample : Spec.pre { thermostats := [{ id := 1 }, { id := 2 }] } ∧\n          Spec.post { thermostats := [{ id := 1 }, { id := 2 }] }\n                    { thermostats := [{ id := 1 }, { id := 2 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { thermostats := [{ id := 1 }, { id := 1 }] } ∧ ¬ Spec.post { thermostats := [{ id := 1 }, { id := 1 }] } { thermostats := [{ id := 1 }, { id := 1 }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { thermostats := [{ id := 1 }, { id := 1 }] } ∧ ¬ Spec.post { thermostats := [{ id := 1 }, { id := 1 }] } { thermostats := [{ id := 1 }, { id := 1 }] } := by\n  unfold Spec; decide",
+          "why": "The output does not ensure that each thermostat has a unique identifier",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 31.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` fixes `o.thermostats` elsewhere, so `∀ t ∈ o.thermostats, t.id ≠ 0` only says `∀ t ∈ (i.thermostats), t.id ≠ 0` about the input, and `pre` does not ensure that: no implementation can make it true. If the requirement assumes it, add it to `pre`; if the output should differ from the input (e.g. keep only the elements that satisfy it), change the condition that fixes `o.thermostats`.\n\nThe rejected specification:\n```lean\nstructure Thermostat where\n  id : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  thermostats : List Thermostat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  thermostats : List Thermostat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.thermostats.Nodup\n  post := fun i o => o.thermostats = i.thermostats ∧\n                     ∀ t ∈ o.thermostats, t.id ≠ 0\n\nexample : Spec.pre { thermostats := [{ id := 1 }, { id := 2 }] } ∧\n          Spec.post { thermostats := [{ id := 1 }, { id := 2 }] }\n                    { thermostats := [{ id := 1 }, { id := 2 }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ thermostats := x.thermostats }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.1.1.2.3/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The initialization file shall contain a unique identifier for each thermostat that the system is to monitor.",
+      "text_predicate": "Requirement 3.1.1.2.3/S2 (Engineering Requirements > Functional Requirements > Initialize Operational Parameters > Load Thermostat Definitions (SRS -002) > Processing):\nThe initialization file shall contain a unique identifier for each thermostat that the system is to monitor.",
+      "lean_predicate": "structure Thermostat where\n  id : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  thermostats : List Thermostat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  initialized : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.thermostats.Nodup ∧ i.thermostats.all (fun t => 0 < t.id)\n  post := fun i o => o.initialized = true\n\nexample : Spec.pre { thermostats := [{ id := 1 }, { id := 2 }] } ∧\n          Spec.post { thermostats := [{ id := 1 }, { id := 2 }] }\n                    { initialized := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { thermostats := [⟨1⟩, ⟨1⟩] } ∧ ¬ Spec.post { thermostats := [⟨1⟩, ⟨1⟩] } { initialized := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { thermostats := [⟨1⟩, ⟨1⟩] } ∧ ¬ Spec.post { thermostats := [⟨1⟩, ⟨1⟩] } { initialized := true } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the initialization file shall contain a unique identifier for each thermostat, but the output does not reflect that the thermostats have been initialized properly.",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 40.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ initialized := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.1.1.3.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "There shall be a maximum number of heating or cooling u nits that can be on at any given time.",
+      "text_predicate": "Requirement 3.1.1.3.1/S1 (Engineering Requirements > Functional Requirements > Initialize Operational Parameters > Load Thermostat Definitions (SRS -002) > Load Utilization Parameters (SRS -003) > Introduction):\nThere shall be a maximum number of heating or cooling u nits that can be on at any given time.",
+      "lean_predicate": "structure Input where\n  maxUnits : Nat\n  unitsOn  : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  unitsOn : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => 0 < i.maxUnits ∧ i.unitsOn ≤ i.maxUnits\n  post := fun i o => o.unitsOn = i.unitsOn ∧ i.unitsOn ≤ i.maxUnits\n\nexample : Spec.pre { maxUnits := 5, unitsOn := 3 } ∧\n          Spec.post { maxUnits := 5, unitsOn := 3 }\n                    { unitsOn := 3 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { maxUnits := 5, unitsOn := 3 } ∧ ¬ Spec.post { maxUnits := 5, unitsOn := 3 } { unitsOn := 4 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { maxUnits := 5, unitsOn := 3 } ∧ ¬ Spec.post { maxUnits := 5, unitsOn := 3 } { unitsOn := 4 } := by\n  unfold Spec; decide",
+          "why": "The output does not respect the maximum number of units constraint",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 43.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `i.maxUnits ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it\n\nThe rejected specification:\n```lean\nstructure Input where\n  maxUnits : Nat\n  unitsOn  : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  unitsOn : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => 0 ≤ i.maxUnits ∧ i.unitsOn ≤ i.maxUnits\n  post := fun i o => o.unitsOn = i.unitsOn ∧ 0 ≤ i.maxUnits ∧ i.unitsOn ≤ i.maxUnits\n\nexample : Spec.pre { maxUnits := 5, unitsOn := 3 } ∧\n          Spec.post { maxUnits := 5, unitsOn := 3 }\n                    { unitsOn := 3 } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ unitsOn := x.unitsOn }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.1.1.3.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The maximum number of heating or cooling units that can run concurrently shall reside in an initialization file.",
+      "text_predicate": "Requirement 3.1.1.3.3/S1 (Engineering Requirements > Functional Requirements > Initialize Operational Parameters > Load Thermostat Definitions (SRS -002) > Load Utilization Parameters (SRS -003) > Processing):\nThe maximum number of heating or cooling units that can run concurrently shall reside in an initialization file.",
+      "lean_predicate": "structure HeatingUnit where\n  id : Nat\n  deriving DecidableEq, Repr\n\nstructure CoolingUnit where\n  id : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  maxHeatingUnits : Nat\n  maxCoolingUnits : Nat\n  heatingUnits    : List HeatingUnit\n  coolingUnits    : List CoolingUnit\n  deriving DecidableEq, Repr\n\nstructure Output where\n  maxHeatingUnits : Nat\n  maxCoolingUnits : Nat\n  heatingUnits    : List HeatingUnit\n  coolingUnits    : List CoolingUnit\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.maxHeatingUnits > 0 ∧ i.maxCoolingUnits > 0 ∧ i.heatingUnits.Nodup ∧ i.coolingUnits.Nodup\n  post := fun i o => o.maxHeatingUnits = i.maxHeatingUnits ∧\n                     o.maxCoolingUnits = i.maxCoolingUnits ∧\n                     o.heatingUnits = i.heatingUnits.filter (fun h => h.id < i.maxHeatingUnits) ∧\n                     o.coolingUnits = i.coolingUnits.filter (fun c => c.id < i.maxCoolingUnits)\n\nexample : Spec.pre { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }], coolingUnits := [{ id := 3 }, { id := 4 }] } ∧ Spec.post { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }], coolingUnits := [{ id := 3 }, { id := 4 }] } { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }], coolingUnits := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }, { id := 3 }, { id := 4 }, { id := 5 }, { id := 6 }], coolingUnits := [] } ∧ ¬ Spec.post { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }, { id := 3 }, { id := 4 }, { id := 5 }, { id := 6 }], coolingUnits := [] } { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }, { id := 3 }, { id := 4 }, { id := 5 }, { id := 6 }], coolingUnits := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }, { id := 3 }, { id := 4 }, { id := 5 }, { id := 6 }], coolingUnits := [] } ∧ ¬ Spec.post { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }, { id := 3 }, { id := 4 }, { id := 5 }, { id := 6 }], coolingUnits := [] } { maxHeatingUnits := 5, maxCoolingUnits := 3, heatingUnits := [{ id := 1 }, { id := 2 }, { id := 3 }, { id := 4 }, { id := 5 }, { id := 6 }], coolingUnits := [] } := by\n  unfold Spec; decide",
+          "why": "The output does not respect the maximum number of heating units that can run concurrently.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 64.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `i.maxHeatingUnits ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it\n- `i.maxCoolingUnits ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it\n\nThe rejected specification:\n```lean\nstructure HeatingUnit where\n  id : Nat\n  deriving DecidableEq, Repr\n\nstructure CoolingUnit where\n  id : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  maxHeatingUnits : Nat\n  maxCoolingUnits : Nat\n  heatingUnits    : List HeatingUnit\n  coolingUnits    : List CoolingUnit\n  deriving DecidableEq, Repr\n\nstructure Output where\n  maxHeatingUnits : Nat\n  maxCoolingUnits : Nat\n  heatingUnits    : List HeatingUnit\n  coolingUnits    : List CoolingUnit\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.maxHeatingUnits ≥ 0 ∧ i.maxCoolingUnits ≥ 0\n  post := fun i o => o.maxHeatingUnits = i.maxHeatingUnits ∧\n                     o.maxCoolingUnits = i.maxCoolingUnits ∧\n                     o.heatingUnits = i.heatingUnits ∧\n                     o.coolingUnits = i.coolingUnits\n\nexample : Spec.pre { maxHeatingUnits := 5, maxCoolingUnits := 3,\n                     heatingUnits := [{ id := 1 }, { id := 2 }],\n                     coolingUnits := [{ id := 3 }, { id := 4 }] } ∧\n          Spec.post { maxHeatingUnits := 5, maxCoolingUnits := 3,\n                      heatingUnits := [{ id := 1 }, { id := 2 }],\n                      coolingUnits := [{ id := 3 }, { id := 4 }] }\n                    { maxHeatingUnits := 5, maxCoolingUnits := 3,\n                      heatingUnits := [{ id := 1 }, { id := 2 }],\n                      coolingUnits := [{ id := 3 }, { id := 4 }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.1.1.3.3/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The maximum number of concurrently running units shall be read from the initialization file and stored in the THEMAS system.",
+      "text_predicate": "Requirement 3.1.1.3.3/S2 (Engineering Requirements > Functional Requirements > Initialize Operational Parameters > Load Thermostat Definitions (SRS -002) > Load Utilization Parameters (SRS -003) > Processing):\nThe maximum number of concurrently running units shall be read from the initialization file and stored in the THEMAS system.",
+      "lean_predicate": "structure UnitDefinition where\n  unitId : Nat\n  maxConcurrent : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  initializationFile : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  maxConcurrentUnits : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.initializationFile ≠ \"\"\n  post := fun i o => o.maxConcurrentUnits = (i.initializationFile.toList.filter (fun c => c == '1' || c == '2' || c == '3' || c == '4' || c == '5' || c == '6' || c == '7' || c == '8' || c == '9' || c == '0').takeWhile (fun c => c == '1' || c == '2' || c == '3' || c == '4' || c == '5' || c == '6' || c == '7' || c == '8' || c == '9' || c == '0').last.getD 0)\n\nexample : Spec.pre { initializationFile := \"12345\" } ∧\n          Spec.post { initializationFile := \"12345\" }\n                    { maxConcurrentUnits := 5 } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 32.3,
+      "error": "<generated>:19:208: error(lean.invalidField): Invalid field `takeWhile`: The environment does not contain `Function.takeWhile`, so it is not possible to project the field `takeWhile` from an expression\n  fun c =>\n    c == '1' || c == '2' || c == '3' || c == '4' || c == '5' || c == '6' || c == '7' || c == '8' || c == '9' || c == '0'\nof type `Char → Bool`\n<generated>:21:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.1.3.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Two types of temperature data shall be recognized from the thermostats: 1) the temperature setting and 2) the current temperature.",
+      "text_predicate": "Requirement 3.1.3.3/S1 (Engineering Requirements > Functional Requirements > Validate Temperature (SRS -008) > Processing):\nTwo types of temperature data shall be recognized from the thermostats: 1) the temperature setting and 2) the current temperature.",
+      "lean_predicate": "structure Input where\n  temperatureSetting : Nat\n  currentTemperature : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  validated : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.validated = true ↔\n    (i.temperatureSetting ≤ 100) ∧\n    (i.currentTemperature ≤ 100)\n\nexample : Spec.pre { temperatureSetting := 25, currentTemperature := 20 } ∧\n          Spec.post { temperatureSetting := 25, currentTemperature := 20 }\n                    { validated := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { temperatureSetting := 150, currentTemperature := 20 } ∧ ¬ Spec.post { temperatureSetting := 150, currentTemperature := 20 } { validated := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { temperatureSetting := 150, currentTemperature := 20 } ∧ ¬ Spec.post { temperatureSetting := 150, currentTemperature := 20 } { validated := true } := by\n  unfold Spec; decide",
+          "why": "The output should not validate the temperature settings if they are out of the allowed range",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 18.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `i.temperatureSetting ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it\n- `i.currentTemperature ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it\n\nThe rejected specification:\n```lean\nstructure Input where\n  temperatureSetting : Nat\n  currentTemperature : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  validated : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.validated = true ∧\n                     (o.validated = true ↔\n                      0 ≤ i.temperatureSetting ∧ i.temperatureSetting ≤ 100 ∧\n                      0 ≤ i.currentTemperature ∧ i.currentTemperature ≤ 100)\n\nexample : Spec.pre { temperatureSetting := 25, currentTemperature := 20 } ∧\n          Spec.post { temperatureSetting := 25, currentTemperature := 20 }\n                    { validated := true } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.1.3.3/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "A current temperature value that is received from an individual thermostat shall be compared to the valid temperature range values.",
+      "text_predicate": "Requirement 3.1.3.3/S3 (Engineering Requirements > Functional Requirements > Validate Temperature (SRS -008) > Processing):\nA current temperature value that is received from an individual thermostat shall be compared to the valid temperature range values.",
+      "lean_predicate": "structure Input where\n  temperature : Nat\n  validRange  : { min : Nat, max : Nat } := { min := 0, max := 100 }\n  deriving DecidableEq, Repr\n\nstructure Output where\n  withinRange : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.withinRange = (i.temperature ≥ i.validRange.min ∧ i.temperature ≤ i.validRange.max)\n\nexample : Spec.pre { temperature := 25, validRange := { min := 0, max := 100 } } ∧\n          Spec.post { temperature := 25, validRange := { min := 0, max := 100 } }\n                    { withinRange := true } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 3,
+      "seconds": 15.7,
+      "error": "<generated>:6:27: error: unexpected token ','; expected '//', '}' or structInstFieldDecl\n<generated>:7:10: error: unexpected identifier; expected 'instance'\n<generated>:13:4: warning: declaration uses `sorry`\n<generated>:14:14: warning: unused variable `i`\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n<generated>:17:56: error: `min` is not a field of structure `Subtype`\n<generated>:17:66: error: `max` is not a field of structure `Subtype`\n<generated>:17:54: error: Fields missing: `val`, `property`\n\nHint: Add missing fields:\n  ,̲ ̲v̲a̲l̲ ̲:̲=̲ ̲_̲,̲\n  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲p̲r̲o̲p̲e̲r̲t̲y̲ ̲:̲=̲ ̲_̲\n<generated>:18:57: error: `min` is not a field of structure `Subtype`\n<generated>:18:67: error: `max` is not a field of structure `Subtype`\n<generated>:18:55: error: Fields missing: `val`, `property`\n\nHint: Add missing fields:\n  ,̲ ̲v̲a̲l̲ ̲:̲=̲ ̲_̲,̲\n  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲p̲r̲o̲p̲e̲r̲t̲y̲ ̲:̲=̲ ̲_̲\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.1.3.3/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the current temperature value is strictly less than the lower value of the valid temperature range or if the received temperature value is strictly greater than the upper value of the valid temperature range, then the THEMAS system shall identify the current temperature value as an invalid temperature and shall output an invalid temperature status.",
+      "text_predicate": "Requirement 3.1.3.3/S4 (Engineering Requirements > Functional Requirements > Validate Temperature (SRS -008) > Processing):\nIf the current temperature value is strictly less than the lower value of the valid temperature range or if the received temperature value is strictly greater than the upper value of the valid temperature range, then the THEMAS system shall identify the current temperature value as an invalid temperature and shall output an invalid temperature status.",
+      "lean_predicate": "structure Input where\n  currentTemp : Nat\n  lowerBound  : Nat\n  upperBound  : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  validTemp  : Bool\n  status     : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => True\n  post := fun i o => (o.validTemp = false ∧ o.status = \"Invalid temperature\") ↔\n                     (i.currentTemp < i.lowerBound ∨ i.currentTemp > i.upperBound)\n\nexample : Spec.pre { currentTemp := 10, lowerBound := 15, upperBound := 25 } ∧\n          Spec.post { currentTemp := 10, lowerBound := 15, upperBound := 25 }\n                    { validTemp := false, status := \"Invalid temperature\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { currentTemp := 50, lowerBound := 60, upperBound := 70 } ∧ ¬ Spec.post { currentTemp := 50, lowerBound := 60, upperBound := 70 } { validTemp := true, status := \"Valid temperature\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { currentTemp := 50, lowerBound := 60, upperBound := 70 } ∧ ¬ Spec.post { currentTemp := 50, lowerBound := 60, upperBound := 70 } { validTemp := true, status := \"Valid temperature\" } := by\n  unfold Spec; decide",
+          "why": "The output does not indicate an invalid temperature status even though the current temperature is out of the valid range",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 10.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.3.3/S6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "A temperature setting value that is received from an individual thermostat shall be compared to the valid temperature range values.",
+      "text_predicate": "Requirement 3.1.3.3/S6 (Engineering Requirements > Functional Requirements > Validate Temperature (SRS -008) > Processing):\nA temperature setting value that is received from an individual thermostat shall be compared to the valid temperature range values.",
+      "lean_predicate": "structure Input where\n  setting : Nat\n  validRange : List Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  valid : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.validRange.Nodup\n  post := fun i o => o.valid = true ↔ i.setting ∈ i.validRange\n\nexample : Spec.pre { setting := 25, validRange := [18, 22, 25, 30] } ∧\n          Spec.post { setting := 25, validRange := [18, 22, 25, 30] }\n                    { valid := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { setting := 100, validRange := [50, 75] } ∧ ¬ Spec.post { setting := 100, validRange := [50, 75] } { valid := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { setting := 100, validRange := [50, 75] } ∧ ¬ Spec.post { setting := 100, validRange := [50, 75] } { valid := true } := by\n  unfold Spec; decide",
+          "why": "The output should indicate that the setting is invalid, but a buggy system might return true.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 8.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.4.1.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The THEMAS system shall determine wh en a reported temperature or a changed temperature setting exceeds the limits set by the overtemperature values.",
+      "text_predicate": "Requirement 3.1.4.1.1/S1 (Engineering Requirements > Functional Requirements > Monitor Temperature > Determine Temperature Status (SRS -009) > Introduction):\nThe THEMAS system shall determine wh en a reported temperature or a changed temperature setting exceeds the limits set by the overtemperature values.",
+      "lean_predicate": "structure Input where\n  temperature : Nat\n  overtemperatureValues : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  exceeded : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.temperature ≥ 50 ∧ i.overtemperatureValues ≥ 50\n  post := fun i o => o.exceeded = true ↔ i.temperature > i.overtemperatureValues\n\nexample : Spec.pre { temperature := 100, overtemperatureValues := 90 } ∧\n          Spec.post { temperature := 100, overtemperatureValues := 90 }\n                    { exceeded := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { temperature := 100, overtemperatureValues := 50 } ∧ ¬ Spec.post { temperature := 100, overtemperatureValues := 50 } { exceeded := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { temperature := 100, overtemperatureValues := 50 } ∧ ¬ Spec.post { temperature := 100, overtemperatureValues := 50 } { exceeded := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system shall determine when a reported temperature exceeds the overtemperature values. A buggy system might return `exceeded := false` even when the temperature exceeds the overtemperature values.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 13.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.4.1.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The THEMAS system shall compare the reported temperature value to the temperature setting and detect when the temperature value exceeds the specified limits.",
+      "text_predicate": "Requirement 3.1.4.1.3/S1 (Engineering Requirements > Functional Requirements > Monitor Temperature > Determine Temperature Status (SRS -009) > Processing):\nThe THEMAS system shall compare the reported temperature value to the temperature setting and detect when the temperature value exceeds the specified limits.",
+      "lean_predicate": "structure Input where\n  reportedTemp : Nat\n  tempSetting  : Nat\n  upperLimit   : Nat\n  lowerLimit   : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  status : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.reportedTemp ≤ 1000 ∧ i.tempSetting ≤ 1000 ∧ i.upperLimit ≤ 1000 ∧ i.lowerLimit ≤ 1000\n  post := fun i o => o.status = \"within limits\" ↔ i.lowerLimit ≤ i.reportedTemp ∧ i.reportedTemp ≤ i.upperLimit ∧\n                      o.status = \"exceeded upper limit\" ↔ i.reportedTemp > i.upperLimit ∧\n                      o.status = \"exceeded lower limit\" ↔ i.reportedTemp < i.lowerLimit\n\nexample : Spec.pre { reportedTemp := 75, tempSetting := 70, upperLimit := 80, lowerLimit := 60 } ∧\n          Spec.post { reportedTemp := 75, tempSetting := 70, upperLimit := 80, lowerLimit := 60 }\n                    { status := \"within limits\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 34.6,
+      "error": "<generated>:17:10: error: Application type mismatch: The argument\n  fun i o => ?m.23 = \"within limits\" ↔ ?m.26 ≤ ?m.28 ∧ ?m.32 ≤ ?m.34 ∧ ?m.38 = \"exceeded upper limit\"\nhas type\n  (i : ?m.20) → ?m.40 i → Prop\nbut is expected to have type\n  Prop\nin the application\n  Iff fun i o => ?m.23 = \"within limits\" ↔ ?m.26 ≤ ?m.28 ∧ ?m.32 ≤ ?m.34 ∧ ?m.38 = \"exceeded upper limit\"\n<generated>:18:58: error(lean.unknownIdentifier): Unknown identifier `i.reportedTemp`\n<generated>:18:75: error(lean.unknownIdentifier): Unknown identifier `i.upperLimit`\n<generated>:19:22: error(lean.unknownIdentifier): Unknown identifier `o.status`\n<generated>:17:21: error(lean.invalidField): Invalid field notation: Type of\n  o\nis not known; cannot resolve field `status`\n\nHint: Consider replacing the field projection `.status` with a call to the function `Output.status`.\n<generated>:17:50: error(lean.invalidField): Invalid field notation: Type of\n  i\nis not known; cannot resolve field `lowerLimit`\n\nHint: Consider replacing the field projection `.lowerLimit` with a call to the function `Input.lowerLimit`.\n<generated>:17:65: error(lean.invalidField): Invalid field notation: Type of\n  i\nis not known; cannot resolve field `reportedTemp`\n\nHint: Consider replacing the field projection `.reportedTemp` with a call to the function `Input.reportedTemp`.\n<generated>:17:82: error(lean.invalidField): Invalid field notation: Type of\n  i\nis not known; cannot resolve field `reportedTemp`\n\nHint: Consider replacing the field projection `.reportedTemp` with a call to the function `Input.reportedTemp`.\n<generated>:17:99: error(lean.invalidField): Invalid field notation: Type of\n  i\nis not known; cannot resolve field `upperLimit`\n\nHint: Consider replacing the field projection `.upperLimit` with a call to the function `Input.upperLimit`.\n<generated>:18:22: error(lean.invalidField): Invalid field notation: Type of\n  o\nis not known; cannot resolve field `status`\n\nHint: Consider replacing the field projection `.status` with a call to the function `Output.status`.\n<generated>:19:56: error: unexpected token '↔'; expected command\n<generated>:21:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.1.4.1.3/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "To clarify these conditions, the following definitions will be used: LO : Lower Overtemperature Value = TSET - OD UO : Upper Overtemperature Value = TSET + OD If T = LO or UO = T then the THEMAS system shall recognize this condition as the temperature limit has been exceeded.",
+      "text_predicate": "Requirement 3.1.4.1.3/S2 (Engineering Requirements > Functional Requirements > Monitor Temperature > Determine Temperature Status (SRS -009) > Processing):\nTo clarify these conditions, the following definitions will be used: LO : Lower Overtemperature Value = TSET - OD UO : Upper Overtemperature Value = TSET + OD If T = LO or UO = T then the THEMAS system shall recognize this condition as the temperature limit has been exceeded.",
+      "lean_predicate": "structure Input where\n  TSET : Nat\n  OD   : Nat\n  T    : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  status : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => True\n  post := fun i o => o.status = true ↔ (i.T = i.TSET - i.OD ∨ i.T = i.TSET + i.OD)\n\nexample : Spec.pre { TSET := 100, OD := 10, T := 110 } ∧ Spec.post { TSET := 100, OD := 10, T := 110 } { status := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { TSET := 100, OD := 10, T := 110 } ∧ ¬ Spec.post { TSET := 100, OD := 10, T := 110 } { status := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { TSET := 100, OD := 10, T := 110 } ∧ ¬ Spec.post { TSET := 100, OD := 10, T := 110 } { status := false } := by\n  unfold Spec; decide",
+          "why": "The output status is false when it should be true according to the requirement",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 18.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepts an output the requirement forbids: example : Spec.pre { TSET := 100, OD := 10, T := 100 } ∧ ¬ Spec.post { TSET := 100, OD := 10, T := 100 } { status := false } := by unfold Spec; decide\n\nThe rejected specification:\n```lean\nstructure Input where\n  TSET : Nat\n  OD   : Nat\n  T    : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  status : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => True\n  post := fun i o => o.status = true ↔ (i.T = i.TSET - i.OD ∨ i.T = i.TSET + i.OD)\n\nexample : Spec.pre { TSET := 100, OD := 10, T := 110 } ∧\n          Spec.post { TSET := 100, OD := 10, T := 110 }\n                    { status := true } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.1.5.1.1/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The THEMAS system shall limit the number of heating or cooling units t hat may be running simultaneously.",
+      "text_predicate": "Requirement 3.1.5.1.1/S2 (Engineering Requirements > Functional Requirements > Determine utilizations > Determine Status of All H/C Units (SRS -011) > Introduction):\nThe THEMAS system shall limit the number of heating or cooling units t hat may be running simultaneously.\nIgnore these non-formal words: may.",
+      "lean_predicate": "structure Input where\n  runningUnits : List Nat\n  maxUnits     : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  runningUnits : List Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.runningUnits.Nodup ∧ i.runningUnits.length ≤ i.maxUnits\n  post := fun i o => o.runningUnits = i.runningUnits.filter (fun u => u < i.maxUnits)\n\nexample : Spec.pre { runningUnits := [1, 2, 3], maxUnits := 5 } ∧\n          Spec.post { runningUnits := [1, 2, 3], maxUnits := 5 }\n                    { runningUnits := [1, 2, 3] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { runningUnits := [1, 2], maxUnits := 2 } ∧ ¬ Spec.post { runningUnits := [1, 2], maxUnits := 2 } { runningUnits := [1, 2, 3] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { runningUnits := [1, 2], maxUnits := 2 } ∧ ¬ Spec.post { runningUnits := [1, 2], maxUnits := 2 } { runningUnits := [1, 2, 3] } := by\n  unfold Spec; decide",
+          "why": "The output allows more units to run than the input specifies",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 18.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.5.1.3/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When a request to turn on a heating or cooling unit is received, the system shall determine if the request can be honored.",
+      "text_predicate": "Requirement 3.1.5.1.3/S3 (Engineering Requirements > Functional Requirements > Determine utilizations > Determine Status of All H/C Units (SRS -011) > Processing):\nWhen a request to turn on a heating or cooling unit is received, the system shall determine if the request can be honored.",
+      "lean_predicate": "structure Input where\n  unitId : Nat\n  isHeating : Bool\n  temperatureSetpoint : Nat\n  currentTemperature : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  canHonorRequest : Bool\n  newTemperatureSetpoint : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.temperatureSetpoint ≤ 100 ∧ i.currentTemperature ≤ 100\n  post := fun i o => o.canHonorRequest ↔\n    (i.isHeating → i.temperatureSetpoint < i.currentTemperature) ∧\n    (¬i.isHeating → i.temperatureSetpoint > i.currentTemperature) ∧\n    (o.newTemperatureSetpoint = i.temperatureSetpoint ∧ o.canHonorRequest = true →\n      (i.isHeating → i.temperatureSetpoint < i.currentTemperature) ∧\n      (¬i.isHeating → i.temperatureSetpoint > i.currentTemperature))\n\nexample : Spec.pre { unitId := 1, isHeating := true, temperatureSetpoint := 20, currentTemperature := 15 } ∧ Spec.post { unitId := 1, isHeating := true, temperatureSetpoint := 20, currentTemperature := 15 } { canHonorRequest := false, newTemperatureSetpoint := 20 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { unitId := 1, isHeating := false, temperatureSetpoint := 25, currentTemperature := 25 } ∧ ¬ Spec.post { unitId := 1, isHeating := false, temperatureSetpoint := 25, currentTemperature := 25 } { canHonorRequest := true, newTemperatureSetpoint := 25 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { unitId := 1, isHeating := false, temperatureSetpoint := 25, currentTemperature := 25 } ∧ ¬ Spec.post { unitId := 1, isHeating := false, temperatureSetpoint := 25, currentTemperature := 25 } { canHonorRequest := true, newTemperatureSetpoint := 25 } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the request to be honored if the new temperature setpoint is the same as the current temperature and the unit is not heating when the current temperature is higher or vice versa.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 18.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.5.1.3/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the maximum number of heating or cooling units is already running, the request will be added to a LIFO queue.",
+      "text_predicate": "Requirement 3.1.5.1.3/S4 (Engineering Requirements > Functional Requirements > Determine utilizations > Determine Status of All H/C Units (SRS -011) > Processing):\nIf the maximum number of heating or cooling units is already running, the request will be added to a LIFO queue.",
+      "lean_predicate": "structure Input where\n  maxRunning : Nat\n  running    : List Nat\n  request    : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  queue : List Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.request ∉ i.running ∨ i.running.length < i.maxRunning\n  post := fun i o => (o.queue = i.running ++ [i.request] ∧ i.request ∉ i.running) ↔\n                     (i.running.length < i.maxRunning) ∧\n                     (o.queue.Nodup) ∧\n                     (o.queue.length ≤ i.maxRunning)\n\nexample : Spec.pre { maxRunning := 5, running := [1, 2, 3], request := 4 } ∧\n          Spec.post { maxRunning := 5, running := [1, 2, 3], request := 4 }\n                    { queue := [1, 2, 3, 4] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { maxRunning := 5, running := [1, 2, 3], request := 4 } ∧ ¬ Spec.post { maxRunning := 5, running := [1, 2, 3], request := 4 } { queue := [5, 1, 2, 3] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { maxRunning := 5, running := [1, 2, 3], request := 4 } ∧ ¬ Spec.post { maxRunning := 5, running := [1, 2, 3], request := 4 } { queue := [5, 1, 2, 3] } := by\n  unfold Spec; decide",
+          "why": "The output does not follow the LIFO queue rule and does not add the request",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 36.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepted every changed output we tried (each field of the example output changed in turn), so it does not constrain the output\n\nThe rejected specification:\n```lean\nstructure Input where\n  maxRunning : Nat\n  running    : List Nat\n  request    : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  queue : List Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.request ∈ i.running ∨ i.running.length < i.maxRunning\n  post := fun i o => (o.queue = i.running ∧ i.request ∉ i.running) ↔\n                     (i.running.length < i.maxRunning) ∧\n                     (o.queue = (i.running ++ [i.request]).reverse)\n\nexample : Spec.pre { maxRunning := 5, running := [1, 2, 3], request := 4 } ∧ Spec.post { maxRunning := 5, running := [1, 2, 3], request := 4 } { queue := [] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.1.5.1.3/S5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the maximum number of heating or cooling units is not running, this process will generate a request to turn on the requested unit.",
+      "text_predicate": "Requirement 3.1.5.1.3/S5 (Engineering Requirements > Functional Requirements > Determine utilizations > Determine Status of All H/C Units (SRS -011) > Processing):\nIf the maximum number of heating or cooling units is not running, this process will generate a request to turn on the requested unit.",
+      "lean_predicate": "structure Input where\n  maxUnits : Nat\n  runningUnits : Nat\n  unitId : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  requestGenerated : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.runningUnits < i.maxUnits\n  post := fun i o => o.requestGenerated = true ↔ i.runningUnits + 1 ≤ i.maxUnits\n\nexample : Spec.pre { maxUnits := 5, runningUnits := 4, unitId := 1 } ∧\n          Spec.post { maxUnits := 5, runningUnits := 4, unitId := 1 }\n                    { requestGenerated := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { maxUnits := 5, runningUnits := 4, unitId := 1 } ∧ ¬ Spec.post { maxUnits := 5, runningUnits := 4, unitId := 1 } { requestGenerated := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { maxUnits := 5, runningUnits := 4, unitId := 1 } ∧ ¬ Spec.post { maxUnits := 5, runningUnits := 4, unitId := 1 } { requestGenerated := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that if the maximum number of heating or cooling units is not running, a request to turn on the requested unit should be generated. The given output does not generate a request, which is a violation of the requirement.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 43.6,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { requestGenerated := true }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"If the maximum number of heating or cooling units is not running, this process will generate a request to turn on the requested unit.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ requestGenerated := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.1.5.1.3/S6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When a request to turn off a heating or cooling unit is received, this process shall check the queue of waiting heating and cooling requests.",
+      "text_predicate": "Requirement 3.1.5.1.3/S6 (Engineering Requirements > Functional Requirements > Determine utilizations > Determine Status of All H/C Units (SRS -011) > Processing):\nWhen a request to turn off a heating or cooling unit is received, this process shall check the queue of waiting heating and cooling requests.",
+      "lean_predicate": "structure Input where\n  unitId : Nat\n  queue  : List Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  unitId : Nat\n  status : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.unitId ∈ i.queue\n  post := fun i o => o.unitId = i.unitId ∧\n                     (o.status = \"Off\" ↔ i.queue.contains i.unitId)\n\nexample : Spec.pre { unitId := 3, queue := [1, 3, 5] } ∧\n          Spec.post { unitId := 3, queue := [1, 3, 5] }\n                    { unitId := 3, status := \"Off\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { unitId := 1, queue := [2, 3] } ∧ ¬ Spec.post { unitId := 1, queue := [2, 3] } { unitId := 1, status := \"Off\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { unitId := 1, queue := [2, 3] } ∧ ¬ Spec.post { unitId := 1, queue := [2, 3] } { unitId := 1, status := \"Off\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the process shall check the queue of waiting heating and cooling requests before turning off a unit. A wrong output without checking the queue would violate this requirement.",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 12.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.5.1.3/S7",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the queue is not empty, this process shall remove one request from the LIFO queue and check the current state of the thermostat for which the queued request was made.",
+      "text_predicate": "Requirement 3.1.5.1.3/S7 (Engineering Requirements > Functional Requirements > Determine utilizations > Determine Status of All H/C Units (SRS -011) > Processing):\nIf the queue is not empty, this process shall remove one request from the LIFO queue and check the current state of the thermostat for which the queued request was made.",
+      "lean_predicate": "structure Request where\n  thermostatId : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  queue : List Request\n  deriving DecidableEq, Repr\n\nstructure Output where\n  thermostatId : Nat\n  status       : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.queue.Nodup ∧ i.queue.length > 0\n  post := fun i o => o.thermostatId = i.queue.last.thermostatId ∧\n                     o.status = \"checked\" -- IMPL: Check thermostat status\n\nexample : Spec.pre { queue := [{ thermostatId := 1 }, { thermostatId := 2 }] } ∧\n          Spec.post { queue := [{ thermostatId := 1 }, { thermostatId := 2 }] }\n                    { thermostatId := 2, status := \"checked\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 28.3,
+      "error": "<generated>:19:46: error(lean.invalidField): Invalid field `last`: The environment does not contain `List.last`, so it is not possible to project the field `last` from an expression\n  i.queue\nof type `List Request`\n<generated>:22:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.1.5.3.3/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "This request shall include the designation of the heating or cooling unit and a flag to indicate whether that unit is to be turned on or off.",
+      "text_predicate": "Requirement 3.1.5.3.3/S2 (Engineering Requirements > Functional Requirements > Determine utilizations > Processing):\nThis request shall include the designation of the heating or cooling unit and a flag to indicate whether that unit is to be turned on or off.",
+      "lean_predicate": "structure HeatingCoolingUnit where\n  designation : String\n  on          : Bool\n  deriving DecidableEq, Repr\n\nstructure Input where\n  unit : HeatingCoolingUnit\n  deriving DecidableEq, Repr\n\nstructure Output where\n  unit : HeatingCoolingUnit\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.unit.designation ≠ \"\"\n  post := fun i o => o.unit.designation = i.unit.designation ∧\n                     o.unit.on = i.unit.on\n\nexample : Spec.pre { unit := { designation := \"HVAC-123\", on := true } } ∧\n          Spec.post { unit := { designation := \"HVAC-123\", on := true } }\n                    { unit := { designation := \"HVAC-123\", on := true } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { unit := { designation := \"Heater1\", on := true } } ∧ ¬ Spec.post { unit := { designation := \"Heater1\", on := true } } { unit := { designation := \"Cooler2\", on := false } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { unit := { designation := \"Heater1\", on := true } } ∧ ¬ Spec.post { unit := { designation := \"Heater1\", on := true } } { unit := { designation := \"Cooler2\", on := false } } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids the output to change the designation or the on flag of the heating or cooling unit.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 28.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ unit := x.unit }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.1.6.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "This process shall recognize the values for the requested heating or cooling unit and the ON or OFF status that is being requested.",
+      "text_predicate": "Requirement 3.1.6.3/S1 (Engineering Requirements > Functional Requirements > Generate H/C Signal (SRS -014) > Processing):\nThis process shall recognize the values for the requested heating or cooling unit and the ON or OFF status that is being requested.",
+      "lean_predicate": "structure Request where\n  unit   : Nat\n  status : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  heatingUnits : List Nat\n  coolingUnits : List Nat\n  unit         : Nat\n  status       : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  hcsignal : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.heatingUnits.Nodup ∧ i.coolingUnits.Nodup\n  post := fun i o => (o.hcsignal = \"H\" ↔ ∃ u ∈ i.heatingUnits, u = i.unit ∧ i.status = \"ON\") ∧\n                     (o.hcsignal = \"C\" ↔ ∃ u ∈ i.coolingUnits, u = i.unit ∧ i.status = \"ON\") ∧\n                     (o.hcsignal = \"O\" ↔ (i.status = \"OFF\" ∨ (i.unit ∉ i.heatingUnits ∧ i.unit ∉ i.coolingUnits)))\n\nexample : Spec.pre { heatingUnits := [1, 2], coolingUnits := [3, 4], unit := 1, status := \"ON\" } ∧\n          Spec.post { heatingUnits := [1, 2], coolingUnits := [3, 4], unit := 1, status := \"ON\" }\n                    { hcsignal := \"H\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { heatingUnits := [1, 2], coolingUnits := [3, 4], unit := 5, status := \"OFF\" } ∧ ¬ Spec.post { heatingUnits := [1, 2], coolingUnits := [3, 4], unit := 5, status := \"OFF\" } { hcsignal := \"H\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { heatingUnits := [1, 2], coolingUnits := [3, 4], unit := 5, status := \"OFF\" } ∧ ¬ Spec.post { heatingUnits := [1, 2], coolingUnits := [3, 4], unit := 5, status := \"OFF\" } { hcsignal := \"H\" } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the system to return \"H\" or \"C\" when the unit is not in the heating or cooling units list and the status is \"OFF\".",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 38.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.6.3/S5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "In order to provide an operational history and statistical reports, this process shall generate an event each time a change is made to the status of a heating or cooling unit.",
+      "text_predicate": "Requirement 3.1.6.3/S5 (Engineering Requirements > Functional Requirements > Generate H/C Signal (SRS -014) > Processing):\nIn order to provide an operational history and statistical reports, this process shall generate an event each time a change is made to the status of a heating or cooling unit.",
+      "lean_predicate": "structure StatusChange where\n  unitId : Nat\n  status : String\n  timestamp : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  units : List StatusChange\n  deriving DecidableEq, Repr\n\nstructure Output where\n  events : List StatusChange\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.units.Nodup\n  post := fun i o => o.events.length = i.units.length ∧\n                     ∀ e ∈ o.events, ∃ u ∈ i.units, e.unitId = u.unitId ∧\n                     e.status = u.status ∧ e.timestamp = u.timestamp + 1\n\nexample : Spec.pre { units := [] } ∧ Spec.post { units := [] } { events := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { units := [{ unitId := 1, status := \"on\", timestamp := 100 }, { unitId := 1, status := \"on\", timestamp := 101 }] } ∧ ¬ Spec.post { units := [{ unitId := 1, status := \"on\", timestamp := 100 }, { unitId := 1, status := \"on\", timestamp := 101 }] } { events := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { units := [{ unitId := 1, status := \"on\", timestamp := 100 }, { unitId := 1, status := \"on\", timestamp := 101 }] } ∧ ¬ Spec.post { units := [{ unitId := 1, status := \"on\", timestamp := 100 }, { unitId := 1, status := \"on\", timestamp := 101 }] } { events := [] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that an event should be generated each time the status of a heating or cooling unit changes. A buggy system might not generate an event if the status is the same.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 14.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.6.3/S6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "This ev ent shall contain the identification of the heating or cooling unit whose status is being changed.",
+      "text_predicate": "Requirement 3.1.6.3/S6 (Engineering Requirements > Functional Requirements > Generate H/C Signal (SRS -014) > Processing):\nThis ev ent shall contain the identification of the heating or cooling unit whose status is being changed.",
+      "lean_predicate": "structure HeatingCoolingUnit where\n  id : Nat\n  status : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  units : List HeatingCoolingUnit\n  deriving DecidableEq, Repr\n\nstructure Output where\n  unitId : Nat\n  status : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.units.length > 0\n  post := fun i o => o.unitId = i.units.head.id ∧\n                     o.status = i.units.head.status\n\nexample : Spec.pre { units := [{ id := 1, status := \"on\" }] } ∧\n          Spec.post { units := [{ id := 1, status := \"on\" }] }\n                    { unitId := 1, status := \"on\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 27.8,
+      "error": "<generated>:20:45: error(lean.invalidField): Invalid field `id`: The environment does not contain `Function.id`, so it is not possible to project the field `id` from an expression\n  i.units.head\nof type\n  i.units ≠ [] → HeatingCoolingUnit\n<generated>:21:45: error(lean.invalidField): Invalid field `status`: The environment does not contain `Function.status`, so it is not possible to project the field `status` from an expression\n  i.units.head\nof type\n  i.units ≠ [] → HeatingCoolingUnit\n<generated>:23:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.1.7.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When the THEMAS system detects a request for an alarm, this process shall detect which of the two alarms are being requested.",
+      "text_predicate": "Requirement 3.1.7.3/S1 (Engineering Requirements > Functional Requirements > Generate Alarm Data (SRS -015) > Processing):\nWhen the THEMAS system detects a request for an alarm, this process shall detect which of the two alarms are being requested.",
+      "lean_predicate": "structure Input where\n  alarmType : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  alarmDetected : Bool\n  alarmTypeDetected : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.alarmType ≠ \"\"\n  post := fun i o => (o.alarmDetected = true ↔ i.alarmType = \"fire\" ∨ i.alarmType = \"smoke\") ∧\n                     (o.alarmDetected = true → o.alarmTypeDetected = i.alarmType)\n\nexample : Spec.pre { alarmType := \"fire\" } ∧\n          Spec.post { alarmType := \"fire\" }\n                    { alarmDetected := true, alarmTypeDetected := \"fire\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { alarmType := \"water\" } ∧ ¬ Spec.post { alarmType := \"water\" } { alarmDetected := true, alarmTypeDetected := \"water\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { alarmType := \"water\" } ∧ ¬ Spec.post { alarmType := \"water\" } { alarmDetected := true, alarmTypeDetected := \"water\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that when the alarm type is \"fire\" or \"smoke\", the alarm should be detected. A buggy system might incorrectly detect an alarm for an invalid type.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 9.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.7.3/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the system detects an invalid temperature, this process shall output a continuous series of alternating 500 Hz and 700 Hz beeps on the supervisor's computer.",
+      "text_predicate": "Requirement 3.1.7.3/S2 (Engineering Requirements > Functional Requirements > Generate Alarm Data (SRS -015) > Processing):\nIf the system detects an invalid temperature, this process shall output a continuous series of alternating 500 Hz and 700 Hz beeps on the supervisor's computer.",
+      "lean_predicate": "structure Input where\n  invalidTemperature : Bool\n  previousBeepFrequency : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  beepFrequency : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.invalidTemperature\n  post := fun i o => (o.beepFrequency = 500 ↔ i.previousBeepFrequency = 700) ∧\n                     (o.beepFrequency = 700 ↔ i.previousBeepFrequency = 500)\n\nexample : Spec.pre { invalidTemperature := true, previousBeepFrequency := 700 } ∧\n          Spec.post { invalidTemperature := true, previousBeepFrequency := 700 }\n                    { beepFrequency := 500 } := by\n  unfold Spec; decide\n\nexample : Spec.pre { invalidTemperature := true, previousBeepFrequency := 500 } ∧\n          Spec.post { invalidTemperature := true, previousBeepFrequency := 500 }\n                    { beepFrequency := 700 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { invalidTemperature := true, previousBeepFrequency := 500 } ∧ ¬ Spec.post { invalidTemperature := true, previousBeepFrequency := 500 } { beepFrequency := 500 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { invalidTemperature := true, previousBeepFrequency := 500 } ∧ ¬ Spec.post { invalidTemperature := true, previousBeepFrequency := 500 } { beepFrequency := 500 } := by\n  unfold Spec; decide",
+          "why": "The output does not follow the requirement of alternating 500 Hz and 700 Hz beeps",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 21.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.7.3/S5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the system detects a temperature limit has been exceeded, this process shall output a continuous series of alternating 1000 Hz and 1500 Hz beeps on the supervisor's computer.",
+      "text_predicate": "Requirement 3.1.7.3/S5 (Engineering Requirements > Functional Requirements > Generate Alarm Data (SRS -015) > Processing):\nIf the system detects a temperature limit has been exceeded, this process shall output a continuous series of alternating 1000 Hz and 1500 Hz beeps on the supervisor's computer.",
+      "lean_predicate": "structure Input where\n  temperatureLimitExceeded : Bool\n  temperature : Nat\n  limit : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  beeps : List Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.temperatureLimitExceeded = true\n  post := fun i o => o.beeps.length % 2 = 1 ∧\n                     o.beeps.length ≤ 100 ∧\n                     o.beeps.length ≥ 10 ∧\n                     o.beeps.all (fun b => b = 1000 ∨ b = 1500) ∧\n                     (o.beeps.drop 1).all (fun b => b ≠ o.beeps.head)\n\nexample : Spec.pre { temperatureLimitExceeded := true, temperature := 101, limit := 100 } ∧\n          Spec.post { temperatureLimitExceeded := true, temperature := 101, limit := 100 }\n                    { beeps := [1000, 1500, 1000, 1500, 1000, 1500, 1000, 1500, 1000, 1500] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 40.3,
+      "error": "<generated>:20:56: error: Type mismatch\n  o.beeps.head\nhas type\n  o.beeps ≠ [] → Nat\nbut is expected to have type\n  Nat\n<generated>:22:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": [
+            "parenthesized a call before `.method` (e.g. `(xs.take 2).all`)"
+          ]
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.1.9.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The THEMAS system shall provide the supervisor a mechanism to change the temperature setting of any of the thermostats in the system.",
+      "text_predicate": "Requirement 3.1.9.1/S1 (Engineering Requirements > Functional Requirements > Change Thermostat Setting (SRS -017) > Introduction):\nThe THEMAS system shall provide the supervisor a mechanism to change the temperature setting of any of the thermostats in the system.",
+      "lean_predicate": "structure Input where\n  thermostatId : Nat\n  newSetting   : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  success      : Bool\n  newSetting   : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.thermostatId < 1000 ∧ 0 < i.newSetting ∧ i.newSetting < 100\n  post := fun i o => (o.success = true ↔\n    0 < i.newSetting ∧ i.newSetting < 100) ∧\n    (o.success = false → o.newSetting = i.newSetting) ∧\n    o.newSetting = if o.success then i.newSetting else o.newSetting\n\nexample : Spec.pre { thermostatId := 123, newSetting := 75 } ∧\n          Spec.post { thermostatId := 123, newSetting := 75 }\n                    { success := true, newSetting := 75 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { thermostatId := 123, newSetting := 50 } ∧ ¬ Spec.post { thermostatId := 123, newSetting := 50 } { success := false, newSetting := 75 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { thermostatId := 123, newSetting := 50 } ∧ ¬ Spec.post { thermostatId := 123, newSetting := 50 } { success := false, newSetting := 75 } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the thermostat setting to be the same if the change was unsuccessful, but the output does not enforce this.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 43.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `i.newSetting ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it\n\nThe rejected specification:\n```lean\nstructure Input where\n  thermostatId : Nat\n  newSetting   : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  success      : Bool\n  newSetting   : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.thermostatId < 1000 ∧ 0 ≤ i.newSetting ∧ i.newSetting ≤ 100\n  post := fun i o => (o.success = true ↔\n    0 ≤ i.newSetting ∧ i.newSetting ≤ 100) ∧\n    (o.success = false → o.newSetting = i.newSetting) ∧\n    o.newSetting = i.newSetting\n\nexample : Spec.pre { thermostatId := 123, newSetting := 75 } ∧\n          Spec.post { thermostatId := 123, newSetting := 75 }\n                    { success := true, newSetting := 75 } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ success := true, newSetting := x.newSetting }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.1.10.3/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the operational history report is selected, the THEMAS system shall select all the events from the event database, sort the events by date and time, and create the ASCII report file.",
+      "text_predicate": "Requirement 3.1.10.3/S3 (Engineering Requirements > Functional Requirements > Generate Reports (SRS-018) > Processing):\nIf the operational history report is selected, the THEMAS system shall select all the events from the event database, sort the events by date and time, and create the ASCII report file.",
+      "lean_predicate": "structure Event where\n  date : String\n  time : String\n  description : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  selectedReport : String\n  events : List Event\n  deriving DecidableEq, Repr\n\nstructure Output where\n  reportFile : String\n  events : List Event\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.selectedReport = \"operational history\"\n  post := fun i o => o.reportFile = \"operational_history_report.txt\" ∧\n                     List.Pairwise (fun a b => a.date ≤ b.date) o.events ∧\n                     List.Pairwise (fun a b => a.date = b.date → a.time ≤ b.time) o.events ∧\n                     o.events.length = i.events.length ∧\n                     ∀ e ∈ i.events, e ∈ o.events\n\nexample : Spec.pre { selectedReport := \"operational history\", events := [{ date := \"2023-10-01\", time := \"10:00\", description := \"Event 1\" },\n                                                                         { date := \"2023-10-01\", time := \"11:00\", description := \"Event 2\" },\n                                                                         { date := \"2023-10-02\", time := \"09:00\", description := \"Event 3\" }] } ∧\n          Spec.post { selectedReport := \"operational history\", events := [{ date := \"2023-10-01\", time := \"10:00\", description := \"Event 1\" },\n                                                                            { date := \"2023-10-01\", time := \"11:00\", description := \"Event 2\" },\n                                                                            { date := \"2023-10-02\", time := \"09:00\", description := \"Event 3\" }] }\n                    { reportFile := \"operational_history_report.txt\", events := [{ date := \"2023-10-01\", time := \"10:00\", description := \"Event 1\" },\n                                                                                  { date := \"2023-10-01\", time := \"11:00\", description := \"Event 2\" },\n                                                                                  { date := \"2023-10-02\", time := \"09:00\", description := \"Event 3\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { selectedReport := \"operational history\", events := [{ date := \"2023-01-01\", time := \"10:00\", description := \"Event 1\" }, { date := \"2023-01-01\", time := \"09:00\", description := \"Event 2\" }] } ∧ ¬ Spec.post { selectedReport := \"operational history\", events := [{ date := \"2023-01-01\", time := \"10:00\", description := \"Event 1\" }, { date := \"2023-01-01\", time := \"09:00\", description := \"Event 2\" }] } { reportFile := \"operational_history_report.txt\", events := [{ date := \"2023-01-01\", time := \"10:00\", description := \"Event 1\" }, { date := \"2023-01-01\", time := \"09:00\", description := \"Event 2\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { selectedReport := \"operational history\", events := [{ date := \"2023-01-01\", time := \"10:00\", description := \"Event 1\" }, { date := \"2023-01-01\", time := \"09:00\", description := \"Event 2\" }] } ∧ ¬ Spec.post { selectedReport := \"operational history\", events := [{ date := \"2023-01-01\", time := \"10:00\", description := \"Event 1\" }, { date := \"2023-01-01\", time := \"09:00\", description := \"Event 2\" }] } { reportFile := \"operational_history_report.txt\", events := [{ date := \"2023-01-01\", time := \"10:00\", description := \"Event 1\" }, { date := \"2023-01-01\", time := \"09:00\", description := \"Event 2\" }] } := by\n  unfold Spec; decide",
+          "why": "The output does not sort the events by date and time as required",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 21.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.10.3/I2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "For each thermometer, the ratio of the number of requests for a heating and cooling unit that was granted to the number of requests for a heating or cooling unit that was denied.",
+      "text_predicate": "Requirement 3.1.10.3/I2 (Engineering Requirements > Functional Requirements > Generate Reports (SRS-018) > Processing):\nFor each thermometer, the ratio of the number of requests for a heating and cooling unit that was granted to the number of requests for a heating or cooling unit that was denied.",
+      "lean_predicate": "structure Request where\n  unitId : Nat\n  granted : Bool\n  deriving DecidableEq, Repr\n\nstructure Thermometer where\n  id : Nat\n  requests : List Request\n  deriving DecidableEq, Repr\n\nstructure Input where\n  thermometers : List Thermometer\n  deriving DecidableEq, Repr\n\nstructure Output where\n  ratios : List (Nat × Nat)\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.thermometers.Nodup\n  post := fun i o => o.ratios.length = i.thermometers.length ∧\n                     ∀ ⟨id, ratio⟩ ∈ o.ratios,\n                       ∃ reqs ∈ i.thermometers.find? id.thermometers.requests,\n                       ratio.1 = reqs.filter (fun r => r.granted).length ∧\n                       ratio.2 = reqs.filter (fun r => ¬r.granted).length\n\nexample : Spec.pre { thermometers := [{ id := 1, requests := [{ unitId := 101, granted := true },\n                                                              { unitId := 102, granted := false }] },\n                                       { id := 2, requests := [{ unitId := 103, granted := true },\n                                                              { unitId := 104, granted := true }] }] } ∧\n          Spec.post { thermometers := [{ id := 1, requests := [{ unitId := 101, granted := true },\n                                                              { unitId := 102, granted := false }] },\n                                        { id := 2, requests := [{ unitId := 103, granted := true },\n                                                              { unitId := 104, granted := true }] }] }\n                    { ratios := [{ 1, 1 }, { 2, 0 }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 61.5,
+      "error": "<generated>:25:22: error: unexpected token '⟨'; expected '(', '[', '_', '{', '⦃' or identifier\n<generated>:38:33: error: overloaded, errors \n  failed to synthesize instance of type class\n    Singleton ?m.56 (Nat × Nat)\n  \n  Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n  \n  38:35 unsupported structure instance field abbreviation, expecting identifier\n<generated>:38:43: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Singleton ?m.57 (Nat × Nat)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:38:43: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Insert ?m.52 (Nat × Nat)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    }
+  ],
+  "l05_summary": {
+    "pass": 19,
+    "flag": 4,
+    "fail": 7
+  }
+}

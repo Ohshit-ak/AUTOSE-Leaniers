@@ -1,0 +1,28 @@
+import ContractForge
+open ContractForge
+
+-- 4.2.4.2/I3: Recovery In addition to start-up procedures, there must be well-defined recovery procedures for any subsystem that has become inoperative. Command retries must be included in the system for most common timeouts or noresponse conditions. These retries should occur automatically in the command handling to avoid unnecessary error conditions.
+-- compiles: True · rejects_bad_example: None · checked: True
+
+structure Input where
+  retries : Nat
+  timeout : Nat
+  deriving DecidableEq, Repr
+
+structure Output where
+  retries : Nat
+  timeout : Nat
+  succeeded : Bool
+  deriving DecidableEq, Repr
+
+def Spec : Contract Input Output where
+  pre  := fun i => 0 < i.retries ∧ 0 < i.timeout
+  post := fun i o => (o.succeeded = true ↔
+    i.retries = o.retries ∧ i.timeout = o.timeout ∧
+    ∃ n : Nat, n < i.retries ∧ ∃ t : Nat, t < i.timeout ∧ n ≤ t) ∧
+    o.retries = i.retries ∧ o.timeout = i.timeout
+
+example : Spec.pre { retries := 3, timeout := 5 } ∧
+          Spec.post { retries := 3, timeout := 5 }
+                    { succeeded := true, retries := 3, timeout := 5 } := by
+  unfold Spec; decide

@@ -1,0 +1,29 @@
+import ContractForge
+open ContractForge
+
+-- 2.3.1.6/S1: Systems supporting OM should track the changes made to the status of case records as a result of changes in the case definition.
+-- compiles: True · rejects_bad_example: True · checked: True
+
+structure CaseRecord where
+  status : String
+  deriving DecidableEq, Repr
+
+structure Input where
+  status  : String
+  changes : List CaseRecord
+  deriving DecidableEq, Repr
+
+structure Output where
+  newStatus : String
+  changes   : List CaseRecord
+  deriving DecidableEq, Repr
+
+def Spec : Contract Input Output where
+  pre  := fun i => i.status ≠ ""
+  post := fun i o => o.newStatus = i.status ∧
+                     o.changes = i.changes ++ (List.map (fun cr => { cr with status := i.status }) i.changes)
+
+example : Spec.pre { status := "active", changes := [] } ∧
+          Spec.post { status := "active", changes := [] }
+                    { newStatus := "active", changes := [] } := by
+  unfold Spec; decide

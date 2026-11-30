@@ -1,0 +1,772 @@
+{
+  "source": {
+    "file": "2010-blitdraft.xml",
+    "sha256": "7ce6730644bbf3d01934a79968e2617f60abd2020342b3e2951da03a63909989"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 43,
+    "repetition": 2,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 13,
+    "compiles": 10,
+    "rejects_bad_example": 6,
+    "checked": 8,
+    "failed": 5,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "2.1.1.2.1.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "A user with admin privileges shall be able to Add/Create a new user and associate the user with specified role(s) in the system.",
+      "text_predicate": "Requirement 2.1.1.2.1.1/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nA user with admin privileges shall be able to Add/Create a new user and associate the user with specified role(s) in the system.",
+      "lean_predicate": "structure Role where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure User where\n  username : String\n  roles    : List Role\n  deriving DecidableEq, Repr\n\nstructure Input where\n  username : String\n  roles    : List Role\n  admin    : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  success  : Bool\n  user     : User\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.admin = true\n  post := fun i o => \n    o.success = true ∧\n    (o.user.username = i.username) ∧\n    (o.user.roles = i.roles)\n\nexample : Spec.pre { username := \"admin1\", roles := [], admin := true } ∧\n          Spec.post { username := \"admin1\", roles := [], admin := true }\n                    { success := true, user := { username := \"admin1\", roles := [] } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { username := \"admin1\", roles := [], admin := true } ∧ ¬ Spec.post { username := \"admin1\", roles := [], admin := true } { success := true, user := { username := \"admin1\", roles := [Role.name \"admin\"] } } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { username := \"admin1\", roles := [], admin := true } ∧ ¬ Spec.post { username := \"admin1\", roles := [], admin := true } { success := true, user := { username := \"admin1\", roles := [Role.name \"admin\"] } } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the admin's roles to be modified or added to the output user.",
+          "outcome": "not usable: Application type mismatch: The argument\n  \"admin\"\nhas type\n  String\nbut is expected to have type\n  Role\nin the application\n  Role.name \"admin\""
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 9.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` fixes `o.user` elsewhere, so `o.user.username = i.username` only says `(i.user).username = i.username` about the input, and `pre` does not ensure that: no implementation can make it true. If the requirement assumes it, add it to `pre`; if the output should differ from the input (e.g. keep only the elements that satisfy it), change the condition that fixes `o.user`.\n- `post` fixes `o.user` elsewhere, so `o.user.roles = i.roles` only says `(i.user).roles = i.roles` about the input, and `pre` does not ensure that: no implementation can make it true. If the requirement assumes it, add it to `pre`; if the output should differ from the input (e.g. keep only the elements that satisfy it), change the condition that fixes `o.user`.\n\nThe rejected specification:\n```lean\nstructure Role where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure User where\n  username : String\n  roles    : List Role\n  deriving DecidableEq, Repr\n\nstructure Input where\n  username : String\n  roles    : List Role\n  admin    : Bool\n  user     : User\n  deriving DecidableEq, Repr\n\nstructure Output where\n  success  : Bool\n  user     : User\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.admin = true\n  post := fun i o => \n    o.success = true ∧\n    (o.user.username = i.username) ∧\n    (o.user.roles = i.roles) ∧\n    (o.user = i.user)\n\nexample : Spec.pre { username := \"admin1\", roles := [], admin := true, user := { username := \"admin1\", roles := [] } } ∧\n          Spec.post { username := \"admin1\", roles := [], admin := true, user := { username := \"admin1\", roles := [] } }\n                    { success := true, user := { username := \"admin1\", roles := [] } } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "2.1.1.2.1.5/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user shall be able to create/add a new user manually or from a template.",
+      "text_predicate": "Requirement 2.1.1.2.1.5/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nThe user shall be able to create/add a new user manually or from a template.",
+      "lean_predicate": "structure User where\n  username : String\n  password : String\n  email    : String\n  role     : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  users     : List User\n  template  : Option User\n  deriving DecidableEq, Repr\n\nstructure Output where\n  users     : List User\n  newUsers  : List User\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.template.isNone ∨ i.users.Nodup\n  post := fun i o => o.users = i.users ∧\n                     o.newUsers.length = (i.template.getD { username := \"\", password := \"\", email := \"\", role := \"\" }).isSome + i.users.count (·.username ≠ i.template.getD { username := \"\", password := \"\", email := \"\", role := \"\" }.username)\n\nexample : Spec.pre { users := [{ username := \"user1\", password := \"pass1\", email := \"user1@example.com\", role := \"admin\" }],\n                     template := some { username := \"user2\", password := \"pass2\", email := \"user2@example.com\", role := \"user\" } } ∧\n          Spec.post { users := [{ username := \"user1\", password := \"pass1\", email := \"user1@example.com\", role := \"admin\" }],\n                      template := some { username := \"user2\", password := \"pass2\", email := \"user2@example.com\", role := \"user\" } }\n                    { users := [{ username := \"user1\", password := \"pass1\", email := \"user1@example.com\", role := \"admin\" }],\n                      newUsers := [{ username := \"user2\", password := \"pass2\", email := \"user2@example.com\", role := \"user\" }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 37.5,
+      "error": "<generated>:24:119: error(lean.invalidField): Invalid field `isSome`: The environment does not contain `User.isSome`, so it is not possible to project the field `isSome` from an expression\n  i.template.getD { username := \"\", password := \"\", email := \"\", role := \"\" }\nof type `User`\n<generated>:24:128: error: Application type mismatch: The argument\n  i.users\nhas type\n  List User\nbut is expected to have type\n  List (?m.14 → Prop)\nin the application\n  List.count (fun x => ?m.16 ≠ i.template.getD ?m.18) i.users\n<generated>:24:128: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  BEq (?m.14 → Prop)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:24:143: error(lean.invalidField): Invalid field notation: Type of\n  x✝\nis not known; cannot resolve field `username`\n\nHint: Consider replacing the field projection `.username` with a call to the function `User.username`.\n<generated>:24:172: error: invalid {...} notation, expected type is not known\n<generated>:21:33: error: stuck at solving universe constraint\n  ?u.5103+1 =?= max 1 ?u.5110\nwhile trying to unify\n  ?m.14 → Prop : Sort (max 1 ?u.5110)\nwith\n  ?m.14 → Prop : Sort (max 1 ?u.5110)\n<generated>:26:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.1.1.2.1.6/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user record shall inherit all specified role(s) settings in the template when the user record is created from the user template",
+      "text_predicate": "Requirement 2.1.1.2.1.6/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nThe user record shall inherit all specified role(s) settings in the template when the user record is created from the user template",
+      "lean_predicate": "structure Role where\n  name : String\n  settings : String\n  deriving DecidableEq, Repr\n\nstructure User where\n  name : String\n  roles : List Role\n  deriving DecidableEq, Repr\n\nstructure Input where\n  template : User\n  deriving DecidableEq, Repr\n\nstructure Output where\n  user : User\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.user.name = i.template.name ∧\n                     o.user.roles = i.template.roles\n\nexample : Spec.pre { template := { name := \"admin\", roles := [{ name := \"editor\", settings := \"write\" }]} } ∧\n          Spec.post { template := { name := \"admin\", roles := [{ name := \"editor\", settings := \"write\" }]}}\n                     { user := { name := \"admin\", roles := [{ name := \"editor\", settings := \"write\" }] } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { template := { name := \"admin\", roles := [Role.name \"admin\" settings \"settings\"] } } ∧ ¬ Spec.post { template := { name := \"admin\", roles := [Role.name \"admin\" settings \"settings\"] } } { user := { name := \"admin\", roles := [] } } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { template := { name := \"admin\", roles := [Role.name \"admin\" settings \"settings\"] } } ∧ ¬ Spec.post { template := { name := \"admin\", roles := [Role.name \"admin\" settings \"settings\"] } } { user := { name := \"admin\", roles := [] } } := by\n  unfold Spec; decide",
+          "why": "The output does not inherit all specified role settings from the template",
+          "outcome": "not usable: Application type mismatch: The argument\n  \"admin\"\nhas type\n  String\nbut is expected to have type\n  Role\nin the application\n  Role.name \"admin\""
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 17.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)",
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ user := x.template }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.1.1.2.1.7/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user shall be able to add additional roles manually while creating/adding a new user from a user template.",
+      "text_predicate": "Requirement 2.1.1.2.1.7/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nThe user shall be able to add additional roles manually while creating/adding a new user from a user template.",
+      "lean_predicate": "structure Role where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure User where\n  username : String\n  roles    : List Role\n  deriving DecidableEq, Repr\n\nstructure Input where\n  templateUser : User\n  additionalRoles : List Role\n  deriving DecidableEq, Repr\n\nstructure Output where\n  newUser : User\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.templateUser.username ≠ \"\" ∧ i.additionalRoles.Nodup\n  post := fun i o => o.newUser.username = i.templateUser.username ∧\n                     o.newUser.roles = i.templateUser.roles ++ i.additionalRoles\n\nexample : Spec.pre { templateUser := { username := \"newuser\", roles := [] },\n                     additionalRoles := [{ name := \"admin\" }, { name := \"editor\" }] } ∧\n          Spec.post { templateUser := { username := \"newuser\", roles := [] },\n                      additionalRoles := [{ name := \"admin\" }, { name := \"editor\" }] }\n                    { newUser := { username := \"newuser\", roles := [{ name := \"admin\" }, { name := \"editor\" }] } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { templateUser := { username := \"john\", roles := [] }, additionalRoles := [ { name := \"admin\" } ] } ∧ ¬ Spec.post { templateUser := { username := \"john\", roles := [] }, additionalRoles := [ { name := \"admin\" } ] } { newUser := { username := \"jane\", roles := [ { name := \"admin\" } ] } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { templateUser := { username := \"john\", roles := [] }, additionalRoles := [ { name := \"admin\" } ] } ∧ ¬ Spec.post { templateUser := { username := \"john\", roles := [] }, additionalRoles := [ { name := \"admin\" } ] } { newUser := { username := \"jane\", roles := [ { name := \"admin\" } ] } } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the system to return a user with a different username or roles than what was provided in the template and additional roles.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 7.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.1.1.2.1.8/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system shall save the user info to the database with specified roles associated with divisions for the newly created/added user.",
+      "text_predicate": "Requirement 2.1.1.2.1.8/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nThe system shall save the user info to the database with specified roles associated with divisions for the newly created/added user.",
+      "lean_predicate": "structure Role where\n  name : String\n  division : Nat\n  deriving DecidableEq, Repr\n\nstructure User where\n  username : String\n  password : String\n  roles : List Role\n  deriving DecidableEq, Repr\n\nstructure Input where\n  username : String\n  password : String\n  roles : List Role\n  deriving DecidableEq, Repr\n\nstructure Output where\n  username : String\n  password : String\n  roles : List Role\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.username ≠ \"\" ∧ i.password ≠ \"\" ∧ i.roles.Nodup\n  post := fun i o => (o.username = i.username) ∧\n                     (o.password = i.password) ∧\n                     (o.roles = i.roles)\n\nexample : Spec.pre { username := \"newuser\", password := \"password123\", roles := [{ name := \"admin\", division := 1 }] } ∧\n          Spec.post { username := \"newuser\", password := \"password123\", roles := [{ name := \"admin\", division := 1 }] }\n                    { username := \"newuser\", password := \"password123\", roles := [{ name := \"admin\", division := 1 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 40.7,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { username := x.username, password := x.password, roles := x.roles }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"The system shall save the user info to the database with specified roles associated with divisions for the newly created/added user.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "compiles, but the generation loop's own checks failed: L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec: ```lean def Trivial (x : Input) : Output := { username := x.username, password := x.password, roles := x.roles } ``` So code verified again"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ username := x.username, password := x.password, roles := x.roles }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.1.1.2.1.9/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system shall perform a search on the [system name] user display name and user name columns in the user tables to find the user and verify the user's existence.",
+      "text_predicate": "Requirement 2.1.1.2.1.9/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nThe system shall perform a search on the [system name] user display name and user name columns in the user tables to find the user and verify the user's existence.",
+      "lean_predicate": "structure User where\n  displayName : String\n  userName    : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  searchName : String\n  users      : List User\n  deriving DecidableEq, Repr\n\nstructure Output where\n  found      : Bool\n  user       : Option User\n  message    : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.searchName ≠ \"\"\n  post := fun i o =>\n    (o.message = \"User not found.\" ↔ o.found = false) ∧\n    (o.found = true ↔\n      ∃ u ∈ i.users, u.displayName = i.searchName ∨ u.userName = i.searchName) ∧\n    o.user = some (u | u ∈ i.users ∧ (u.displayName = i.searchName ∨ u.userName = i.searchName))\n\nexample : Spec.pre { searchName := \"john\", users := [{ displayName := \"john\", userName := \"johndoe\" }] } ∧\n          Spec.post { searchName := \"john\", users := [{ displayName := \"john\", userName := \"johndoe\" }] }\n                    { found := true, user := some { displayName := \"john\", userName := \"johndoe\" }, message := \"\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 23.4,
+      "error": "<generated>:26:20: error: unexpected token '|'; expected ')', ',' or ':'\n<generated>:28:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": [
+            "renamed keyword field `exists` to `exists_`"
+          ]
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.1.1.2.1.10/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system shall perform a search in the Active Directory to verify the status of the user - Active/Inactive within the company-when the user attempts to create/add a new user in the [system name] system.",
+      "text_predicate": "Requirement 2.1.1.2.1.10/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nThe system shall perform a search in the Active Directory to verify the status of the user - Active/Inactive within the company-when the user attempts to create/add a new user in the [system name] system.",
+      "lean_predicate": "structure User where\n  username : String\n  status   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  users   : List User\n  deriving DecidableEq, Repr\n\nstructure Output where\n  user    : User\n  status  : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.users.Nodup\n  post := fun i o => o.status = \"Active\" ↔\n    ∃ u ∈ i.users, u.username = o.user.username ∧ u.status = \"Active\"\n\nexample : Spec.pre { users := [{ username := \"john\", status := \"Active\" },\n                               { username := \"jane\", status := \"Inactive\" }] } ∧\n          Spec.post { users := [{ username := \"john\", status := \"Active\" },\n                                 { username := \"jane\", status := \"Inactive\" }] }\n                    { user := { username := \"john\", status := \"Active\" }, status := \"Active\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { users := [User.mk \"user1\" \"Inactive\", User.mk \"user2\" \"Active\"] } ∧ ¬ Spec.post { users := [User.mk \"user1\" \"Inactive\", User.mk \"user2\" \"Active\"] } { user := User.mk \"user1\" \"Active\", status := \"Active\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { users := [User.mk \"user1\" \"Inactive\", User.mk \"user2\" \"Active\"] } ∧ ¬ Spec.post { users := [User.mk \"user1\" \"Inactive\", User.mk \"user2\" \"Active\"] } { user := User.mk \"user1\" \"Active\", status := \"Active\" } := by\n  unfold Spec; decide",
+          "why": "The system should not return a user as active if the user is inactive in Active Directory",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 22.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.1.1.2.1.11/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system shall generate a standard confirmation message after saving data and warning/caution messages after the cancel or close button is clicked.",
+      "text_predicate": "Requirement 2.1.1.2.1.11/S1 (Specific Requirements > Functionality > Module: Admin > Use Case: xxx Page, UC ID: UC_RR_xxx_xxx_000 > Action: Create/Add User):\nThe system shall generate a standard confirmation message after saving data and warning/caution messages after the cancel or close button is clicked.",
+      "lean_predicate": "structure Input where\n  username : String\n  password : String\n  confirm  : Bool\n  cancel   : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  message : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.username ≠ \"\" ∧ i.password ≠ \"\"\n  post := fun i o =>\n    (o.message = \"User data saved successfully.\" ↔ i.confirm) ∧\n    (o.message = \"Operation cancelled.\" ↔ i.cancel)\n\nexample : Spec.pre { username := \"test\", password := \"pass\", confirm := true, cancel := false } ∧\n          Spec.post { username := \"test\", password := \"pass\", confirm := true, cancel := false }\n                    { message := \"User data saved successfully.\" } := by\n  unfold Spec; decide\n\nexample : Spec.pre { username := \"test\", password := \"pass\", confirm := false, cancel := true } ∧\n          Spec.post { username := \"test\", password := \"pass\", confirm := false, cancel := true }\n                    { message := \"Operation cancelled.\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { username := \"testuser\", password := \"testpass\", confirm := false, cancel := true } ∧ ¬ Spec.post { username := \"testuser\", password := \"testpass\", confirm := false, cancel := true } { message := \"User data saved successfully.\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { username := \"testuser\", password := \"testpass\", confirm := false, cancel := true } ∧ ¬ Spec.post { username := \"testuser\", password := \"testpass\", confirm := false, cancel := true } { message := \"User data saved successfully.\" } := by\n  unfold Spec; decide",
+          "why": "The system should not generate a \"User data saved successfully.\" message when the cancel button is clicked",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 8.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.1.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The Project Team must demonstrate mockups of UI changes to project stakeholders early in the development process.",
+      "text_predicate": "Requirement 2.2.1.1/S1 (Specific Requirements > Usability > User Interface Guidelines):\nThe Project Team must demonstrate mockups of UI changes to project stakeholders early in the development process.",
+      "lean_predicate": "structure Mockup where\n  changes : List String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  stakeholders : List String\n  changes      : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  demonstrated : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.stakeholders ≠ [] ∧ i.changes ≠ []\n  post := fun i o => o.demonstrated = true ↔\n    (∃ s ∈ i.stakeholders, ∃ c ∈ i.changes, c ∈ s)\n\nexample : Spec.pre { stakeholders := [\"Alice\", \"Bob\"], changes := [\"Change1\", \"Change2\"] } ∧\n          Spec.post { stakeholders := [\"Alice\", \"Bob\"], changes := [\"Change1\", \"Change2\"] }\n                    { demonstrated := true } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 14.5,
+      "error": "<generated>:20:44: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Membership String String\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:22:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.3.1.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The Project Team shall schedule updates to the production environment only on Tuesdays between 7pm and 7am.",
+      "text_predicate": "Requirement 2.3.1.1/S1 (Specific Requirements > Reliability > System Downtime):\nThe Project Team shall schedule updates to the production environment only on Tuesdays between 7pm and 7am.",
+      "lean_predicate": "structure Input where\n  dayOfWeek : Nat\n  hour      : Nat\n  minute    : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  updateScheduled : Bool\n  deriving DecidableEq, Repr\n\nstructure TimeSlot where\n  hour : Nat\n  minute : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.dayOfWeek = 2 ∧ i.hour = 7 ∧ i.minute = 0 ∨\n                (i.dayOfWeek = 2 ∧ i.hour = 6 ∧ i.minute = 59)\n  post := fun i o => o.updateScheduled = true ↔\n    (i.dayOfWeek = 2 ∧ i.hour = 7 ∧ i.minute = 0 ∨\n     i.dayOfWeek = 2 ∧ i.hour = 6 ∧ i.minute = 59)\n\nexample : Spec.pre { dayOfWeek := 2, hour := 7, minute := 0 } ∧\n          Spec.post { dayOfWeek := 2, hour := 7, minute := 0 }\n                    { updateScheduled := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 34.1,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { updateScheduled := true }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"The Project Team shall schedule updates to the production environment only on Tuesdays between 7pm and 7am.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "returned"
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:15:75: error: unexpected '..'\n<generated>:15:58: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Singleton ?m.18 ?m.19\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:15:58: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Insert (?m.15 × ?m.14) ?m.19\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:17:61: error: unexpected '..'\n<generated>:17:44: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Singleton ?m.42 ?m.43\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:17:44: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Insert (?m.39 × ?m.38) ?m.43\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:19:0: warning: declaration uses `sorry`\n\n\nThe rejected specification:\n```lean\nstructure Input where\n  dayOfWeek : Nat\n  hour      : Nat\n  minute    : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  updateScheduled : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.dayOfWeek = 2 ∧ (i.hour, i.minute) ∈ {(7, _), (_ , 0) .. (6, 59)}\n  post := fun i o => o.updateScheduled = true ↔\n    (i.dayOfWeek = 2 ∧ (i.hour, i.minute) ∈ {(7, _), (_ , 0) .. (6, 59)})\n\nexample : Spec.pre { dayOfWeek := 2, hour := 7, minute := 0 } ∧\n          Spec.post { dayOfWeek := 2, hour := 7, minute := 0 }\n                    { updateScheduled := true } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "compiles, but the generation loop's own checks failed: L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec: ```lean def Trivial (x : Input) : Output := { updateScheduled := true } ``` So code verified against this spec need not do anything the req"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ updateScheduled := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "2.5.2.4/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system shall send a notification email to a Client Services email distribution list if the user is directed to the xxx error page.",
+      "text_predicate": "Requirement 2.5.2.4/S1 (Specific Requirements > Supportability > Maintainability Standards):\nThe system shall send a notification email to a Client Services email distribution list if the user is directed to the xxx error page.",
+      "lean_predicate": "structure Input where\n  userRedirected : Bool\n  errorPage      : String\n  clientServicesEmails : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  notificationSent : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.userRedirected = true ∧ i.errorPage = \"xxx\"\n  post := fun i o => o.notificationSent = true ↔\n    i.clientServicesEmails.Nodup ∧\n    i.clientServicesEmails.all (·.isEmpty = false) ∧\n    ∃ emails ∈ i.clientServicesEmails, emails.length > 0\n\nexample : Spec.pre { userRedirected := true, errorPage := \"xxx\",\n                     clientServicesEmails := [\"cs1@example.com\", \"cs2@example.com\"] } ∧\n          Spec.post { userRedirected := true, errorPage := \"xxx\",\n                      clientServicesEmails := [\"cs1@example.com\", \"cs2@example.com\"] }\n                    { notificationSent := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { userRedirected := true, errorPage := \"xxx\", clientServicesEmails := [\"cs@example.com\"] } ∧ ¬ Spec.post { userRedirected := true, errorPage := \"xxx\", clientServicesEmails := [\"cs@example.com\"] } { notificationSent := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { userRedirected := true, errorPage := \"xxx\", clientServicesEmails := [\"cs@example.com\"] } ∧ ¬ Spec.post { userRedirected := true, errorPage := \"xxx\", clientServicesEmails := [\"cs@example.com\"] } { notificationSent := false } := by\n  unfold Spec; decide",
+          "why": "The system should send a notification email, but a buggy system might not send any.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 8.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.6.3.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The Development Team shall perform weekly integrations of the [SYSTEM NAME] system and deploy these system updates to the Staging environment.",
+      "text_predicate": "Requirement 2.6.3.1/S1 (Specific Requirements > Design Constraints > Development Process):\nThe Development Team shall perform weekly integrations of the [SYSTEM NAME] system and deploy these system updates to the Staging environment.",
+      "lean_predicate": "structure SystemStatus where\n  version : Nat\n  deployed : Bool\n  deriving DecidableEq, Repr\n\nstructure Input where\n  version : Nat\n  deploying : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  version : Nat\n  deployed : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.version > 0 ∧ i.deploying\n  post := fun i o => o.version = i.version ∧\n                     o.deployed = true\n\nexample : Spec.pre { version := 1, deploying := true } ∧\n          Spec.post { version := 1, deploying := true }\n                    { version := 1, deployed := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { version := 1, deploying := true } ∧ ¬ Spec.post { version := 1, deploying := true } { version := 1, deployed := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { version := 1, deploying := true } ∧ ¬ Spec.post { version := 1, deploying := true } { version := 1, deployed := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system updates should be deployed to the Staging environment, so a buggy system would not deploy the updates.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 18.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ version := x.version, deployed := x.deploying }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.6.3.4/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The Development Team shall develop and then send out release notes via e-mail to all Project Team after each [SYSTEM NAME] build deployed to the Staging environment.",
+      "text_predicate": "Requirement 2.6.3.4/S1 (Specific Requirements > Design Constraints > Development Process):\nThe Development Team shall develop and then send out release notes via e-mail to all Project Team after each [SYSTEM NAME] build deployed to the Staging environment.\nThis requirement prescribes HOW to build something (a method, algorithm or\ntechnology). Record that in a `-- IMPL:` comment above `def Spec`, and specify\nonly the observable result in `pre`/`post`.",
+      "lean_predicate": "structure Input where\n  buildNotes : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sentToTeam : Bool\n  deriving DecidableEq, Repr\n\n-- IMPL: Send e-mail to the Project Team with the build notes\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.buildNotes ≠ \"\"\n  post := fun i o => o.sentToTeam = true\n\nexample : Spec.pre { buildNotes := \"Staging environment build notes.\" } ∧\n          Spec.post { buildNotes := \"Staging environment build notes.\" }\n                    { sentToTeam := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { buildNotes := \"Staging build 123 notes\" } ∧ ¬ Spec.post { buildNotes := \"Staging build 123 notes\" } { sentToTeam := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { buildNotes := \"Staging build 123 notes\" } ∧ ¬ Spec.post { buildNotes := \"Staging build 123 notes\" } { sentToTeam := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the build notes must be sent to the Project Team, so a false sentToTeam field breaks this.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 21.9,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { sentToTeam := true }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"The Development Team shall develop and then send out release notes via e-mail to all Project Team after each [SYSTEM NAME] build deployed to the Staging environment.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ sentToTeam := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 6,
+    "flag": 4,
+    "fail": 3
+  }
+}

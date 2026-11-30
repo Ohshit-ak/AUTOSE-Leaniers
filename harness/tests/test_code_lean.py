@@ -247,5 +247,113 @@ theorem Audit_impl_op_audit_ok : ∀ i : L0_op_audit.Input, Audit_pre_op_audit i
                 temp_path.unlink()
 
 
+_ARCH = """\
+import ContractForge
+open ContractForge
+
+-- L1 architecture of ShopSys
+
+set_option linter.unusedVariables false
+
+namespace Domain
+structure Item where
+  price : Nat
+deriving Repr
+def cost (x : Item) : Nat := x.price
+end Domain
+
+namespace L0_op_restock
+open Domain
+structure Input where
+  stock : Nat
+  amount : Nat
+structure Output where
+  stock : Nat
+def Spec : Contract Input Output where
+  pre := fun _ => True
+  post := fun i o => o.stock = i.stock + i.amount
+end L0_op_restock
+
+namespace L0_op_sell
+structure Input where
+  stock : Nat
+  item : Domain.Item
+structure Output where
+  stock : Nat
+def Spec : Contract Input Output where
+  pre := fun i => i.stock > 0
+  post := fun i o => o.stock + 1 = i.stock
+end L0_op_sell
+
+def stockCap : Nat := 1000
+
+/-- the restock contract -/
+def Stock_pre_op_restock (i : L0_op_restock.Input) : Prop := True
+def Stock_post_op_restock (i : L0_op_restock.Input) (o : L0_op_restock.Output) : Prop :=
+  o.stock = i.stock + i.amount ∧
+  o.stock ≤ i.stock + i.amount + stockCap
+
+def Stock_pre_op_sell (i : L0_op_sell.Input) : Prop := i.stock > 0 ∧ Domain.cost i.item ≥ 0
+def Stock_post_op_sell (i : L0_op_sell.Input) (o : L0_op_sell.Output) : Prop := o.stock + 1 = i.stock
+
+theorem trace_post_Stock_op_sell : ∀ i o, Stock_post_op_sell i o → L0_op_sell.Spec.post i o := by
+  intro i o h
+  exact h
+"""
+
+
+class TestOpPromptContext(unittest.TestCase):
+    """The L2 coder prompt shows only what one operation needs (a whole Arch.lean exceeded Qwen's 16k context)."""
+
+    def test_only_the_operation_and_what_it_references(self):
+        s = code_lean.op_prompt_context(_ARCH, "Stock", "OP-restock")
+        self.assertIn("import ContractForge", s)
+        self.assertIn("namespace L0_op_restock", s)
+        self.assertIn("def Stock_post_op_restock", s)
+        self.assertIn("def stockCap", s)              # referenced by the post
+        self.assertIn("namespace Domain", s)          # `open Domain` inside the L0 namespace
+        self.assertIn("the restock contract", s)      # doc comment kept with its declaration
+        self.assertNotIn("L0_op_sell", s)
+        self.assertNotIn("Stock_post_op_sell", s)
+        self.assertNotIn("theorem", s)
+
+    def test_dotted_reference_pulls_in_its_namespace(self):
+        s = code_lean.op_prompt_context(_ARCH, "Stock", "OP-sell")
+        self.assertIn("namespace Domain", s)
+        self.assertIn("def Stock_pre_op_sell", s)
+        self.assertNotIn("stockCap", s)
+        self.assertNotIn("trace_post_Stock_op_sell", s)
+
+    @unittest.skipIf(not HAS_LEAN, "lake not installed")
+    def test_slice_compiles_on_its_own(self):
+        from lean_runner import check_lean
+        for op in ("OP-restock", "OP-sell"):
+            r = check_lean(code_lean.op_prompt_context(_ARCH, "Stock", op))
+            self.assertTrue(r["success"], r.get("error"))
+
+
+class TestOpAutoProve(unittest.TestCase):
+    """Graph L2: a correct implementation with a broken model proof is proved by the harness (as in the chain)."""
+
+    @unittest.skipIf(not HAS_LEAN, "lake not installed")
+    def test_broken_model_proof_is_replaced(self):
+        from agents.coding_agent import op_auto_prove
+        ctx = code_lean.op_prompt_context(_ARCH, "Stock", "OP-sell")
+        code = ("def Stock_impl_op_sell (i : L0_op_sell.Input) : L0_op_sell.Output :=\n  { stock := i.stock - 1 }\n\n"
+                + code_lean.impl_op_ok_statement("Stock", "OP-sell") + " := by\n  intro i hpre\n  split\n  rfl")
+        got = op_auto_prove("Stock", "OP-sell")(code, ctx)
+        self.assertIsNotNone(got)
+        self.assertIn("{ stock := i.stock - 1 }", got)   # the model's implementation is kept
+        self.assertNotIn("split\n  rfl", got)              # its proof is not
+
+    @unittest.skipIf(not HAS_LEAN, "lake not installed")
+    def test_wrong_implementation_is_not_proved(self):
+        from agents.coding_agent import op_auto_prove
+        ctx = code_lean.op_prompt_context(_ARCH, "Stock", "OP-sell")
+        code = ("def Stock_impl_op_sell (i : L0_op_sell.Input) : L0_op_sell.Output :=\n  { stock := i.stock }\n\n"
+                + code_lean.impl_op_ok_statement("Stock", "OP-sell") + " := by\n  simp")
+        self.assertIsNone(op_auto_prove("Stock", "OP-sell")(code, ctx))
+
+
 if __name__ == "__main__":
     unittest.main()

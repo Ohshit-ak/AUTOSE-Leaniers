@@ -162,6 +162,32 @@ class OutputMention(unittest.TestCase):
         self.assertEqual(echo(code), [])                                # copy-ok: never reported
 
     @unittest.skipUnless(HAS_LEAN, "needs lake")
+    def test_weak_repair_that_invents_a_constant_is_sent_back_once(self):
+        weak = ITEMS.format(post="∀ t ∈ o.items, t ∈ i.items")
+        invented = ITEMS.format(post="o.items = i.items.filter (fun t => t.id ≤ 7)")
+        check = SC.loop_checks({"kind": "requirement", "text": "The system shall remove items."})
+        self.assertIn("too weak", check(weak)[0])
+        got = check(invented)
+        self.assertEqual(len(got), 1)
+        self.assertIn("`7`", got[0])
+        self.assertIn("does not state", got[0])
+        self.assertEqual(check(invented), [])                          # reported once, then accepted…
+        self.assertEqual(check.added_constants(invented), ["7"])      # …and run_spec can fall back
+        self.assertEqual(check.before_repair(), weak)
+
+    @unittest.skipUnless(HAS_LEAN, "needs lake")
+    def test_weak_repair_with_a_stated_constant_passes(self):
+        weak = ITEMS.format(post="∀ t ∈ o.items, t ∈ i.items")
+        repaired = ITEMS.format(post="o.items = i.items.filter (fun t => t.id ≤ 7)")
+        check = SC.loop_checks({"kind": "requirement", "text": "The system shall remove the items with an id above 7."})
+        self.assertIn("too weak", check(weak)[0])
+        self.assertEqual(check(repaired), [])
+        with mock.patch.object(SC, "WEAK_GROUND", False):                # CF_WEAK_GROUND=0: the old behaviour
+            off = SC.loop_checks({"kind": "requirement", "text": "The system shall remove items."})
+            off(weak)
+            self.assertEqual(off(ITEMS.format(post="o.items = i.items.filter (fun t => t.id ≤ 7)")), [])
+
+    @unittest.skipUnless(HAS_LEAN, "needs lake")
     def test_strength_record(self):
         code = ITEMS.format(post="∀ t ∈ o.items, t ∈ i.items")
         st = SC.spec_strength(code, {"kind": "requirement", "text": "The system shall remove items."})
@@ -312,6 +338,25 @@ class WeakFallback(unittest.TestCase):
         self.assertTrue(r["success"])
         self.assertTrue(r["weak_fallback"])
         self.assertEqual(r["code"].strip(), weak.strip())
+
+    def test_repair_that_keeps_an_invented_constant_falls_back(self):
+        """CF_WEAK_GROUND: the repair invents `7`; told so once, the model keeps it; the spec from
+        before the weak finding is kept (weak, but nothing invented)."""
+        import agents.base as base
+        import agents.spec_agent as sa
+        from validate import hard_checks
+        weak = ITEMS.format(post="o.items = i.items")
+        invented = ITEMS.format(post="o.items = i.items.filter (fun t => t.id ≤ 7)")
+        entry = {"kind": "requirement", "text": "The system shall remove items."}
+        model = Scripted([weak, invented, invented])
+        with mock.patch.object(base, "call_llm", model), mock.patch.object(base, "MAX_RETRIES", 4), \
+                mock.patch.object(sa, "NEGATIVE_CHECK", False):
+            r = sa.run_spec("req", "fake", validate=hard_checks(entry), entry=entry)
+        self.assertIn("too weak", model.prompts[1])
+        self.assertIn("does not state", model.prompts[2])
+        self.assertTrue(r["success"])
+        self.assertEqual(r["code"].strip(), weak.strip())
+        self.assertEqual(r["ground_fallback"], {"invented": ["7"]})
 
 
 @unittest.skipUnless(HAS_LEAN, "needs lake")

@@ -1,0 +1,35 @@
+import ContractForge
+open ContractForge
+
+-- 0/I2: The goals of chapter 3 will be described in more detail. The term "framework" thereby seems to be misleading and will be replaced by a more suitable expression. The general descriptions and structure of chapter 3 will be maintained. Responding to criticism from the review, strong interconnections will be added to the subsequent deliverable D2.2, which will give a more detailed description of the organisational, semantic, technical and legal specifications of the VCD concept. In D2.2., the requirements stated in D 2.1 will be reconsidered and transformed into a tabular collection of functional and non-functional requirements grouped for different components of the overall VCD concept (see subsequent contents of D 2.2)
+-- compiles: True · rejects_bad_example: True · checked: True
+
+structure Input where
+  document : String
+  components : List String
+  detailedSpecs : List (String × String)
+  deriving DecidableEq, Repr
+
+structure Output where
+  document : String
+  components : List String
+  detailedSpecs : List (String × String)
+  deriving DecidableEq, Repr
+
+def Spec : Contract Input Output where
+  pre  := fun i => i.document ≠ "" ∧ i.components.Nodup
+  post := fun i o => o.document = i.document ∧
+                     o.components = i.components ∧
+                     (o.detailedSpecs.length = i.components.length) ∧
+                     (∀ c ∈ i.components, ∃ s ∈ o.detailedSpecs, s.1 = c)
+
+example : Spec.pre { document := "VCD concept", components := ["org", "sem", "tech", "legal"],
+                     detailedSpecs := [("org", "Organisational specifications"), ("sem", "Semantic specifications"),
+                                       ("tech", "Technical specifications"), ("legal", "Legal specifications")] } ∧
+          Spec.post { document := "VCD concept", components := ["org", "sem", "tech", "legal"],
+                      detailedSpecs := [("org", "Organisational specifications"), ("sem", "Semantic specifications"),
+                                        ("tech", "Technical specifications"), ("legal", "Legal specifications")] }
+                    { document := "VCD concept", components := ["org", "sem", "tech", "legal"],
+                      detailedSpecs := [("org", "Organisational specifications"), ("sem", "Semantic specifications"),
+                                        ("tech", "Technical specifications"), ("legal", "Legal specifications")] } := by
+  unfold Spec; decide

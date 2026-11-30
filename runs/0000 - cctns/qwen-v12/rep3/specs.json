@@ -1,0 +1,1265 @@
+{
+  "source": {
+    "file": "0000 - cctns.xml",
+    "sha256": "13b2cce138133a0cca3526d29133a24f1c0ba29fce84a394a4a9a5745f33c1ce"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 44,
+    "repetition": 3,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 22,
+    "compiles": 14,
+    "rejects_bad_example": 11,
+    "checked": 13,
+    "failed": 9,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "3/registration/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Citizens can register their complaints with police and then based on the evidence, facts and following investigation, police shall take the complaint forward.",
+      "text_predicate": "Requirement 3/registration/S1 (DESCRIPTION OF THE MODULES AND FUNCTIONAL REQUIREMENTS > Registration):\nCitizens can register their complaints with police and then based on the evidence, facts and following investigation, police shall take the complaint forward.",
+      "lean_predicate": "structure Complaint where\n  citizenID : Nat\n  complaint : String\n  evidence   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  citizenID : Nat\n  complaint : String\n  evidence  : String\n  casesOpen : List Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  caseID   : Nat\n  forwarded : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.citizenID ≠ 0 ∧ i.complaint ≠ \"\" ∧ i.evidence ≠ \"\"\n  post := fun i o => (o.forwarded = true ↔\n    ∃ c ∈ i.casesOpen, c = i.citizenID) ∧\n    (o.forwarded = false → o.caseID = 0)\n\nexample : Spec.pre { citizenID := 1, complaint := \"Theft at home\", evidence := \"Police report\", casesOpen := [1, 2] } ∧\n          Spec.post { citizenID := 1, complaint := \"Theft at home\", evidence := \"Police report\", casesOpen := [1, 2] }\n                    { caseID := 3, forwarded := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { citizenID := 1, complaint := \"Test complaint\", evidence := \"Test evidence\", casesOpen := [2, 3] } ∧ ¬ Spec.post { citizenID := 1, complaint := \"Test complaint\", evidence := \"Test evidence\", casesOpen := [2, 3] } { caseID := 1, forwarded := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { citizenID := 1, complaint := \"Test complaint\", evidence := \"Test evidence\", casesOpen := [2, 3] } ∧ ¬ Spec.post { citizenID := 1, complaint := \"Test complaint\", evidence := \"Test evidence\", casesOpen := [2, 3] } { caseID := 1, forwarded := true } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the case to be forwarded without being in the casesOpen list",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 21.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "4/R2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The solution should send alerts (e.g., email, SMS) to the user if the user chooses to whenever any action has been taken on the alert.",
+      "text_predicate": "Requirement 4/R2 (NON-FUNCTIONAL REQUIREMENTS):\nThe solution should send alerts (e.g., email, SMS) to the user if the user chooses to whenever any action has been taken on the alert.",
+      "lean_predicate": "structure Alert where\n  id     : Nat\n  user   : String\n  action : String\n  sent   : Bool\n  deriving DecidableEq, Repr\n\nstructure Input where\n  alerts : List Alert\n  user   : String\n  action : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  alerts : List Alert\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.user ≠ \"\"\n  post := fun i o => (o.alerts.length = i.alerts.length ∧\n    ∀ a ∈ o.alerts, a.id = i.alerts.find? (·.user = a.user ∧ ·.action = a.action).get.id ∧\n    a.sent = true) ↔\n    ∃ a ∈ i.alerts, a.user = i.user ∧ a.action = i.action ∧ a.sent = false\n\nexample : Spec.pre { alerts := [{ id := 1, user := \"user1\", action := \"login\", sent := false }],\n                     user := \"user1\", action := \"login\" } ∧\n          Spec.post { alerts := [{ id := 1, user := \"user1\", action := \"login\", sent := false }],\n                      user := \"user1\", action := \"login\" }\n                    { alerts := [{ id := 1, user := \"user1\", action := \"login\", sent := true }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 23.0,
+      "error": "<generated>:24:82: error(lean.invalidField): Invalid field `get`: The environment does not contain `Function.get`, so it is not possible to project the field `get` from an expression\n  fun x1 x2 => ?m.18 = a.user ∧ ?m.21 = a.action\nof type `(x1 : ?m.15) → ?m.23 x1 → Prop`\n<generated>:24:43: error(lean.invalidField): Invalid field notation: Type of\n  x1✝\nis not known; cannot resolve field `user`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `Alert.user`\n  • `Input.user`\n  • `IO.FileRight.user`\n<generated>:24:61: error(lean.invalidField): Invalid field notation: Type of\n  x2✝\nis not known; cannot resolve field `action`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `Alert.action`\n  • `Input.action`\n<generated>:28:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "4/audit-module/R2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Once the audit trail functionality has been activated, the System must track events without manual intervention, and store in the audit trail information about them.",
+      "text_predicate": "Requirement 4/audit-module/R2 (NON-FUNCTIONAL REQUIREMENTS > Audit Module):\nOnce the audit trail functionality has been activated, the System must track events without manual intervention, and store in the audit trail information about them.",
+      "lean_predicate": "structure Event where\n  name   : String\n  details: String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  activated : Bool\n  events    : List Event\n  deriving DecidableEq, Repr\n\nstructure Output where\n  storedEvents : List Event\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.activated = true\n  post := fun i o => o.storedEvents = i.events\n\nexample : Spec.pre { activated := true, events := [{ name := \"login\", details := \"user1\" }] } ∧\n          Spec.post { activated := true, events := [{ name := \"login\", details := \"user1\" }] }\n                     { storedEvents := [{ name := \"login\", details := \"user1\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { activated := true, events := [ { name := \"Login\", details := \"User logged in\" } ] } ∧ ¬ Spec.post { activated := true, events := [ { name := \"Login\", details := \"User logged in\" } ] } { storedEvents := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { activated := true, events := [ { name := \"Login\", details := \"User logged in\" } ] } ∧ ¬ Spec.post { activated := true, events := [ { name := \"Login\", details := \"User logged in\" } ] } { storedEvents := [] } := by\n  unfold Spec; decide",
+          "why": "The system should store events without manual intervention, but a buggy system might not store any events.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 14.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ storedEvents := x.events }",
+          "copy_ok": true,
+          "class": "copy-ok"
+        }
+      }
+    },
+    {
+      "id": "4/audit-module/R5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The System must be able to export audit trails for specified cases (without affecting the audit trail stored by the System). This functionality can be used by external auditors who wish to examine or analyse system activity.",
+      "text_predicate": "Requirement 4/audit-module/R5 (NON-FUNCTIONAL REQUIREMENTS > Audit Module):\nThe System must be able to export audit trails for specified cases (without affecting the audit trail stored by the System). This functionality can be used by external auditors who wish to examine or analyse system activity.",
+      "lean_predicate": "structure AuditCase where\n  caseId : Nat\n  description : String\n  deriving DecidableEq, Repr\n\nstructure AuditTrail where\n  caseId : Nat\n  activity : String\n  timestamp : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  cases : List AuditCase\n  deriving DecidableEq, Repr\n\nstructure Output where\n  exportedCases : List AuditCase\n  exportedTrails : List AuditTrail\n  remainingTrails : List AuditTrail\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.cases.Nodup\n  post := fun i o =>\n    o.exportedCases.Nodup ∧\n    o.exportedTrails.Nodup ∧\n    o.remainingTrails.Nodup ∧\n    o.exportedCases.length + o.exportedTrails.length + o.remainingTrails.length = i.cases.length ∧\n    ∀ c ∈ o.exportedCases, ∃ t ∈ i.cases, c.caseId = t.caseId ∧\n    ∀ t ∈ o.exportedTrails, ∃ c ∈ i.cases, t.caseId = c.caseId ∧\n    ∀ t ∈ o.remainingTrails, ∃ c ∈ i.cases, t.caseId = c.caseId ∧\n    ∀ c ∈ i.cases, (c.caseId ∈ o.exportedCases.caseId ∨ c.caseId ∈ o.remainingTrails.caseId) ∧\n    ∀ t ∈ o.exportedTrails, ∃ c ∈ o.exportedCases, t.caseId = c.caseId ∧\n    ∀ t ∈ o.remainingTrails, ∃ c ∈ o.exportedCases, t.caseId = c.caseId\n\nexample : Spec.pre { cases := [{ caseId := 1, description := \"Case 1\" },\n                               { caseId := 2, description := \"Case 2\" }] } ∧\n          Spec.post { cases := [{ caseId := 1, description := \"Case 1\" },\n                                { caseId := 2, description := \"Case 2\" }] }\n                    { exportedCases := [{ caseId := 1, description := \"Case 1\" }],\n                      exportedTrails := [{ caseId := 1, activity := \"Activity 1\", timestamp := 100 }],\n                      remainingTrails := [{ caseId := 2, activity := \"Activity 2\", timestamp := 200 }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 36.6,
+      "error": "<generated>:35:47: error(lean.invalidField): Invalid field `caseId`: The environment does not contain `List.caseId`, so it is not possible to project the field `caseId` from an expression\n  o.exportedCases\nof type `List AuditCase`\n<generated>:35:85: error(lean.invalidField): Invalid field `caseId`: The environment does not contain `List.caseId`, so it is not possible to project the field `caseId` from an expression\n  o.remainingTrails\nof type `List AuditTrail`\n<generated>:39:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "4/audit-module/R6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The System must be able to capture and store violations (i.e. A user's attempts to access a case to which he is denied access), and (where violations can validly be attempted) attempted violations, of access control mechanisms.",
+      "text_predicate": "Requirement 4/audit-module/R6 (NON-FUNCTIONAL REQUIREMENTS > Audit Module):\nThe System must be able to capture and store violations (i.e. A user's attempts to access a case to which he is denied access), and (where violations can validly be attempted) attempted violations, of access control mechanisms.",
+      "lean_predicate": "structure Input where\n  user_id   : Nat\n  case_id   : Nat\n  access    : Bool\n  timestamp : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  user_id   : Nat\n  case_id   : Nat\n  access    : Bool\n  timestamp : Nat\n  violation : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.access = false\n  post := fun i o => o.user_id = i.user_id ∧\n                     o.case_id = i.case_id ∧\n                     o.access = i.access ∧\n                     o.timestamp = i.timestamp ∧\n                     o.violation = true\n\nexample : Spec.pre { user_id := 1, case_id := 2, access := false, timestamp := 100 } ∧\n          Spec.post { user_id := 1, case_id := 2, access := false, timestamp := 100 }\n                    { user_id := 1, case_id := 2, access := false, timestamp := 100, violation := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { user_id := 1, case_id := 2, access := false, timestamp := 100 } ∧ ¬ Spec.post { user_id := 1, case_id := 2, access := false, timestamp := 100 } { user_id := 1, case_id := 2, access := false, timestamp := 100, violation := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { user_id := 1, case_id := 2, access := false, timestamp := 100 } ∧ ¬ Spec.post { user_id := 1, case_id := 2, access := false, timestamp := 100 } { user_id := 1, case_id := 2, access := false, timestamp := 100, violation := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system must capture and store violations,",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 7.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ user_id := x.user_id, case_id := x.case_id, access := x.access, timestamp := x.timestamp, violation := true }",
+          "copy_ok": true,
+          "class": "copy-ok"
+        }
+      }
+    },
+    {
+      "id": "4/access-module/R6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The System must allow changes to security attributes for groups or users (such as access rights, security level, privileges, password allocation and management) to be made only by super-user.",
+      "text_predicate": "Requirement 4/access-module/R6 (NON-FUNCTIONAL REQUIREMENTS > Access Module):\nThe System must allow changes to security attributes for groups or users (such as access rights, security level, privileges, password allocation and management) to be made only by super-user.",
+      "lean_predicate": "structure SecurityAttribute where\n  accessRights  : Nat\n  securityLevel : Nat\n  privileges    : Nat\n  password      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  superUser   : Bool\n  attributes  : Option SecurityAttribute\n  deriving DecidableEq, Repr\n\nstructure Output where\n  attributes  : Option SecurityAttribute\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.superUser\n  post := fun i o => (o.attributes = i.attributes ↔\n    i.attributes.isNone ∨\n    (i.attributes.getD { accessRights := 0, securityLevel := 0, privileges := 0, password := \"\" }).accessRights = 0 ∧\n    (i.attributes.getD { accessRights := 0, securityLevel := 0, privileges := 0, password := \"\" }).securityLevel = 0 ∧\n    (i.attributes.getD { accessRights := 0, securityLevel := 0, privileges := 0, password := \"\" }).privileges = 0 ∧\n    (i.attributes.getD { accessRights := 0, securityLevel := 0, privileges := 0, password := \"\" }).password = \"\")\n\nexample : Spec.pre { superUser := true, attributes := some { accessRights := 0, securityLevel := 0, privileges := 0, password := \"\" } } ∧\n          Spec.post { superUser := true, attributes := some { accessRights := 0, securityLevel := 0, privileges := 0, password := \"\" } }\n                    { attributes := some { accessRights := 0, securityLevel := 0, privileges := 0, password := \"\" } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { superUser := false, attributes := some { accessRights := 1, securityLevel := 1, privileges := 1, password := \"test\" } } ∧ ¬ Spec.post { superUser := false, attributes := some { accessRights := 1, securityLevel := 1, privileges := 1, password := \"test\" } } { attributes := some { accessRights := 1, securityLevel := 1, privileges := 1, password := \"test\" } } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { superUser := false, attributes := some { accessRights := 1, securityLevel := 1, privileges := 1, password := \"test\" } } ∧ ¬ Spec.post { superUser := false, attributes := some { accessRights := 1, securityLevel := 1, privileges := 1, password := \"test\" } } { attributes := some { accessRights := 1, securityLevel := 1, privileges := 1, password := \"test\" } } := by\n  unfold Spec; decide",
+          "why": "The output allows changes to security attributes without being a super-user",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 19.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "4/access-module/R10",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Any access to cases, and all other activities involving the cases and related documents or data should also need to be stored in the audit trail to ensure legal admissibility and to assist in data recovery.",
+      "text_predicate": "Requirement 4/access-module/R10 (NON-FUNCTIONAL REQUIREMENTS > Access Module):\nAny access to cases, and all other activities involving the cases and related documents or data should also need to be stored in the audit trail to ensure legal admissibility and to assist in data recovery.",
+      "lean_predicate": "structure Case where\n  id : Nat\n  title : String\n  status : String\n  deriving DecidableEq, Repr\n\nstructure AuditEntry where\n  timestamp : Nat\n  action : String\n  details : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  cases : List Case\n  action : String\n  details : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  cases : List Case\n  auditEntries : List AuditEntry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.action ≠ \"\"\n  post := fun i o => o.cases = i.cases ∧\n                     o.auditEntries.length = i.cases.length + 1 ∧\n                     o.auditEntries.last.action = i.action ∧\n                     o.auditEntries.last.details = i.details\n\nexample : Spec.pre { cases := [{ id := 1, title := \"Case 1\", status := \"Open\" }],\n                     action := \"Update status\", details := \"Status changed to Closed\" } ∧\n          Spec.post { cases := [{ id := 1, title := \"Case 1\", status := \"Open\" }],\n                      action := \"Update status\", details := \"Status changed to Closed\" }\n                    { cases := [{ id := 1, title := \"Case 1\", status := \"Open\" }],\n                      auditEntries := [{ timestamp := 123456, action := \"Update status\",\n                                        details := \"Status changed to Closed\" }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 33.8,
+      "error": "<generated>:31:36: error(lean.invalidField): Invalid field `last`: The environment does not contain `List.last`, so it is not possible to project the field `last` from an expression\n  o.auditEntries\nof type `List AuditEntry`\n<generated>:32:36: error(lean.invalidField): Invalid field `last`: The environment does not contain `List.last`, so it is not possible to project the field `last` from an expression\n  o.auditEntries\nof type `List AuditEntry`\n<generated>:39:88: error: unexpected identifier; expected '}'\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "4/ease-of-use/R2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The System must employ a single set of user interface rules, or a small number of sets to provide a familiar and common look and feel for the application.",
+      "text_predicate": "Requirement 4/ease-of-use/R2 (NON-FUNCTIONAL REQUIREMENTS > Ease of Use):\nThe System must employ a single set of user interface rules, or a small number of sets to provide a familiar and common look and feel for the application.",
+      "lean_predicate": "structure Input where\n  deriving DecidableEq, Repr\n\nstructure Output where\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun _ _ => True\n\nexample : Spec.pre {} ∧ Spec.post {} {} := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { field := \"value\" } ∧ ¬ Spec.post { field := \"value\" } { field := \"incorrect_value\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { field := \"value\" } ∧ ¬ Spec.post { field := \"value\" } { field := \"incorrect_value\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system must employ a single set of user interface rules.",
+          "outcome": "not usable: `field` is not a field of structure `Input`"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 5.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (example not in `Spec.post {…} {…}` form)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "4/ease-of-use/R7",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The System must allow persistent defaults for data entry where desirable. These defaults should include: user-definable values; values same as previous item; values derived from context, e.g. date, file reference, user identifier;",
+      "text_predicate": "Requirement 4/ease-of-use/R7 (NON-FUNCTIONAL REQUIREMENTS > Ease of Use):\nThe System must allow persistent defaults for data entry where desirable. These defaults should include: user-definable values; values same as previous item; values derived from context, e.g. date, file reference, user identifier;",
+      "lean_predicate": "structure Input where\n  defaults : List String\n  previous : String\n  context  : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entry : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.defaults ≠ [] ∧ i.previous ≠ \"\" ∧ i.context ≠ \"\"\n  post := fun i o => o.entry = i.defaults.headD \"\" ∨\n                      o.entry = i.previous ∨\n                      o.entry = i.context\n\nexample : Spec.pre { defaults := [\"default1\", \"default2\"], previous := \"prev1\", context := \"ctx1\" } ∧\n          Spec.post { defaults := [\"default1\", \"default2\"], previous := \"prev1\", context := \"ctx1\" }\n                    { entry := \"default1\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { defaults := [\"userDefined\", \"prevItem\", \"contextValue\"], previous := \"prevItem\", context := \"contextValue\" } ∧ ¬ Spec.post { defaults := [\"userDefined\", \"prevItem\", \"contextValue\"], previous := \"prevItem\", context := \"contextValue\" } { entry := \"unrelatedValue\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { defaults := [\"userDefined\", \"prevItem\", \"contextValue\"], previous := \"prevItem\", context := \"contextValue\" } ∧ ¬ Spec.post { defaults := [\"userDefined\", \"prevItem\", \"contextValue\"], previous := \"prevItem\", context := \"contextValue\" } { entry := \"unrelatedValue\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system must allow persistent defaults for data entry, including user-definable values, values same as previous item, and values derived from context. A buggy system might return a default value that is neither user-definable, from the previous item, nor derived from context.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 26.9,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { entry := x.previous }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"The System must allow persistent defaults for data entry where desirable. These defaults should include: user-definable values; values same as previous item; values derived from context, e.g. date, file reference, user identifier;\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ entry := x.previous }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "4/ease-of-use/R8",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Frequently-executed System transactions must be designed so that they can be completed with a small number of interactions (e.g. mouse clicks).",
+      "text_predicate": "Requirement 4/ease-of-use/R8 (NON-FUNCTIONAL REQUIREMENTS > Ease of Use):\nFrequently-executed System transactions must be designed so that they can be completed with a small number of interactions (e.g. mouse clicks).",
+      "lean_predicate": "structure Input where\n  transactions : List String\n  maxInteractions : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  completed : Bool\n  interactions : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.transactions.length > 0 ∧ 1 ≤ i.maxInteractions\n  post := fun i o => o.completed = true ↔\n                     (o.interactions ≤ i.maxInteractions) ∧\n                     (o.interactions = i.transactions.length →\n                      o.interactions = i.transactions.length - 1)\n\nexample : Spec.pre { transactions := [\"login\", \"view cart\", \"checkout\"], maxInteractions := 3 } ∧\n          Spec.post { transactions := [\"login\", \"view cart\", \"checkout\"], maxInteractions := 3 }\n                    { completed := true, interactions := 2 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { transactions := [\"transaction1\", \"transaction2\"], maxInteractions := 2 } ∧ ¬ Spec.post { transactions := [\"transaction1\", \"transaction2\"], maxInteractions := 2 } { completed := true, interactions := 3 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { transactions := [\"transaction1\", \"transaction2\"], maxInteractions := 2 } ∧ ¬ Spec.post { transactions := [\"transaction1\", \"transaction2\"], maxInteractions := 2 } { completed := true, interactions := 3 } := by\n  unfold Spec; decide",
+          "why": "The output allows more interactions than the maximum allowed, violating R8",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 24.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ completed := true, interactions := 0 }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "4/ease-of-use/R9",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Where the System employs a graphical user interface, it must allow users to customise it. Customisation should include, but need not be limited to the following changes: menu contents; layout of screens; use of function keys; on-screen colours, fonts and font sizes;",
+      "text_predicate": "Requirement 4/ease-of-use/R9 (NON-FUNCTIONAL REQUIREMENTS > Ease of Use):\nWhere the System employs a graphical user interface, it must allow users to customise it. Customisation should include, but need not be limited to the following changes: menu contents; layout of screens; use of function keys; on-screen colours, fonts and font sizes;",
+      "lean_predicate": "structure Input where\n  menuContents   : List String\n  screenLayout   : List String\n  functionKeys  : List String\n  onScreenColors : List String\n  fonts         : List String\n  fontSizes     : List Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  menuContents   : List String\n  screenLayout   : List String\n  functionKeys  : List String\n  onScreenColors : List String\n  fonts         : List String\n  fontSizes     : List Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => True\n  post := fun i o => o.menuContents = i.menuContents ∧\n                     o.screenLayout = i.screenLayout ∧\n                     o.functionKeys = i.functionKeys ∧\n                     o.onScreenColors = i.onScreenColors ∧\n                     o.fonts = i.fonts ∧\n                     o.fontSizes = i.fontSizes\n\nexample : Spec.pre { menuContents := [\"File\", \"Edit\", \"View\"],\n                     screenLayout := [\"Main\", \"Settings\"],\n                     functionKeys := [\"F1\", \"F2\", \"F3\"],\n                     onScreenColors := [\"Red\", \"Green\", \"Blue\"],\n                     fonts := [\"Arial\", \"Times New Roman\"],\n                     fontSizes := [12, 14, 16] } ∧\n          Spec.post { menuContents := [\"File\", \"Edit\", \"View\"],\n                      screenLayout := [\"Main\", \"Settings\"],\n                      functionKeys := [\"F1\", \"F2\", \"F3\"],\n                      onScreenColors := [\"Red\", \"Green\", \"Blue\"],\n                      fonts := [\"Arial\", \"Times New Roman\"],\n                      fontSizes := [12, 14, 16] }\n                    { menuContents := [\"File\", \"Edit\", \"View\"],\n                      screenLayout := [\"Main\", \"Settings\"],\n                      functionKeys := [\"F1\", \"F2\", \"F3\"],\n                      onScreenColors := [\"Red\", \"Green\", \"Blue\"],\n                      fonts := [\"Arial\", \"Times New Roman\"],\n                      fontSizes := [12, 14, 16] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": false,
+      "bad_example": "example : Spec.pre { menuContents := [\"File\", \"Edit\", \"View\"], screenLayout := [\"Main\", \"Settings\"], functionKeys := [\"F1\", \"F2\", \"F3\"], onScreenColors := [\"red\", \"green\", \"blue\"], fonts := [\"Arial\", \"Times New Roman\"], fontSizes := [12, 14] } ∧ ¬ Spec.post { menuContents := [\"File\", \"Edit\", \"View\"], screenLayout := [\"Main\", \"Settings\"], functionKeys := [\"F1\", \"F2\", \"F3\"], onScreenColors := [\"red\", \"green\", \"blue\"], fonts := [\"Arial\", \"Times New Roman\"], fontSizes := [12, 14] } { menuContents := [\"File\", \"Edit\", \"View\"], screenLayout := [\"Main\", \"Settings\"], functionKeys := [\"F1\", \"F2\", \"F3\"], onScreenColors := [\"red\", \"green\", \"blue\"], fonts := [\"Arial\", \"Times New Roman\"], fontSizes := [12, 14] } := by\n  unfold Spec; decide",
+      "negative_verdict": "accepts_forbidden",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 57.0,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { menuContents := x.menuContents, screenLayout := x.screenLayout, functionKeys := x.functionKeys, onScreenColors := x.onScreenColors, fonts := x.fonts, fontSizes := x.fontSizes }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Where the System employs a graphical user interface, it must allow users to customise it. Customisation should include, but need not be limited to the following changes: menu contents; layout of screens; use of function keys; on-screen colours, fonts and font sizes;\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` accepts an output the requirement forbids: example : Spec.pre { menuContents := [\"File\", \"Edit\", \"View\"], screenLayout := [\"Main\", \"Settings\"], functionKeys := [\"F1\", \"F2\", \"F3\"], onScreenColors := [\"red\", \"green\", \"blue\"], fonts := [\"Arial\", \"Times New Roman\"], fontSizes := [12, 14] } ∧ ¬ Spec.post { menuContents := [\"File\", \"Edit\", \"View\"], screenLayout := [\"Main\", \"Settings\"], functionKeys := [\"F1\", \"F2\", \"F3\"], onScreenColors := [\"red\", \"green\", \"blue\"], fonts := [\"Arial\", \"Times New Roman\"], fontSizes := [12, 14] } { menuContents := [\"File\", \"Edit\", \"View\"], screenLayout := [\"Main\", \"Settings\"], functionKeys := [\"F1\", \"F2\", \"F3\"], onScreenColors := [\"red\", \"green\", \"blue\"], fonts := [\"Arial\", \"Times New Roman\"], fontSizes := [12, 14] } := by unfold Spec; decide"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "4/usability/R8",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Minimizing navigation effort: The number of navigation steps needed to reach a certain piece of content should be minimized as long as different mental models, navigation strategies and tasks of the user are taken into account.",
+      "text_predicate": "Requirement 4/usability/R8 (NON-FUNCTIONAL REQUIREMENTS > Usability):\nMinimizing navigation effort: The number of navigation steps needed to reach a certain piece of content should be minimized as long as different mental models, navigation strategies and tasks of the user are taken into account.",
+      "lean_predicate": "structure Input where\n  task : String\n  navigationSteps : Nat\n  totalSteps : Nat\n  isMinimized : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  task : String\n  navigationSteps : Nat\n  totalSteps : Nat\n  deriving DecidableEq, Repr\n\n-- An item is wanted if its navigation steps match the input navigation steps and the total steps are minimized.\ndef Wanted (i : Input) (it : Output) : Bool :=\n  it.navigationSteps = i.navigationSteps ∧\n  (i.isMinimized → it.totalSteps = i.navigationSteps) ∧\n  (¬ i.isMinimized → it.totalSteps > i.navigationSteps)\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.navigationSteps > 0\n  post := fun i o => o.task = i.task ∧\n                     o.navigationSteps = i.navigationSteps ∧\n                     o.totalSteps = i.totalSteps ∧\n                     Wanted i o\n\nexample : Spec.pre { task := \"Find product details\", navigationSteps := 4, totalSteps := 4, isMinimized := true } ∧\n          Spec.post { task := \"Find product details\", navigationSteps := 4, totalSteps := 4, isMinimized := true }\n                    { task := \"Find product details\", navigationSteps := 4, totalSteps := 4 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { task := \"Find product details\", navigationSteps := 3, totalSteps := 5, isMinimized := true } ∧ ¬ Spec.post { task := \"Find product details\", navigationSteps := 3, totalSteps := 5, isMinimized := true } { task := \"Find product details\", navigationSteps := 3, totalSteps := 5 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { task := \"Find product details\", navigationSteps := 3, totalSteps := 5, isMinimized := true } ∧ ¬ Spec.post { task := \"Find product details\", navigationSteps := 3, totalSteps := 5, isMinimized := true } { task := \"Find product details\", navigationSteps := 3, totalSteps := 5 } := by\n  unfold Spec; decide",
+          "why": "The output does not minimize navigation steps even though the input indicates it should.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 43.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepts an output the requirement forbids: example : Spec.pre { task := \"Find product details\", navigationSteps := 4 } ∧ ¬ Spec.post { task := \"Find product details\", navigationSteps := 4 } { task := \"Find product details\", navigationSteps := 4, totalSteps := 4 } := by unfold Spec; decide\n\nThe rejected specification:\n```lean\nstructure Input where\n  task : String\n  navigationSteps : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  task : String\n  navigationSteps : Nat\n  totalSteps : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.navigationSteps > 0\n  post := fun i o => o.task = i.task ∧\n                     o.navigationSteps = i.navigationSteps ∧\n                     o.totalSteps = i.navigationSteps\n\nexample : Spec.pre { task := \"Find user profile\", navigationSteps := 3 } ∧\n          Spec.post { task := \"Find user profile\", navigationSteps := 3 }\n                    { task := \"Find user profile\", navigationSteps := 3, totalSteps := 3 } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "4/usability/R46",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Allowing users to see and change profiles: If user-specified profiles are used, users should be able to see, modify and delete that profile on demand.",
+      "text_predicate": "Requirement 4/usability/R46 (NON-FUNCTIONAL REQUIREMENTS > Usability):\nAllowing users to see and change profiles: If user-specified profiles are used, users should be able to see, modify and delete that profile on demand.",
+      "lean_predicate": "structure Profile where\n  name   : String\n  email  : String\n  phone  : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  profiles : List Profile\n  profileName : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  profiles : List Profile\n  modified : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.profiles.Nodup ∧ i.profileName ≠ \"\"\n  post := fun i o =>\n    (∀ p ∈ o.profiles, p ∈ i.profiles ∧\n      (p.name = i.profileName → o.modified = true) ∧\n      (p.name ≠ i.profileName → o.modified = false)) ∧\n    o.profiles.length = i.profiles.length ∧\n    (o.modified = true →\n      ∃ p ∈ i.profiles, p.name = i.profileName ∧\n      (o.profiles.count p = i.profiles.count p ∧\n       o.profiles.count { name := p.name, email := p.email, phone := p.phone } = i.profiles.count { name := p.name, email := p.email, phone := p.phone }))\n\nexample : Spec.pre { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }, { name := \"Bob\", email := \"bob@example.com\", phone := \"0987654321\" }], profileName := \"a\" } ∧ Spec.post { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }, { name := \"Bob\", email := \"bob@example.com\", phone := \"0987654321\" }], profileName := \"a\" } { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }, { name := \"Bob\", email := \"bob@example.com\", phone := \"0987654321\" }], modified := false } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }], profileName := \"Bob\" } ∧ ¬ Spec.post { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }], profileName := \"Bob\" } { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }], modified := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }], profileName := \"Bob\" } ∧ ¬ Spec.post { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }], profileName := \"Bob\" } { profiles := [{ name := \"Alice\", email := \"alice@example.com\", phone := \"1234567890\" }], modified := true } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow modifying a profile that does not exist.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 17.2,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "4/system-availability/R4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The number of incidents of unplanned downtime for the System must not exceed <x> per <rolling three month period>.",
+      "text_predicate": "Requirement 4/system-availability/R4 (NON-FUNCTIONAL REQUIREMENTS > System Availability):\nThe number of incidents of unplanned downtime for the System must not exceed <x> per <rolling three month period>.",
+      "lean_predicate": "structure Input where\n  incidents : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  incidents : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.incidents ≤ 3\n  post := fun i o => o.incidents = i.incidents ∧ i.incidents ≤ 3\n\nexample : Spec.pre { incidents := 2 } ∧ Spec.post { incidents := 2 } { incidents := 2 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { incidents := 3 } ∧ ¬ Spec.post { incidents := 3 } { incidents := 4 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { incidents := 3 } ∧ ¬ Spec.post { incidents := 3 } { incidents := 4 } := by\n  unfold Spec; decide",
+          "why": "The output allows more than 3 incidents in a rolling three month period",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 25.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `i.incidents ≥ 0` is always true for a `Nat` and says nothing; state a real condition on it or drop it\n\nThe rejected specification:\n```lean\nstructure Input where\n  incidents : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  incidents : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.incidents = i.incidents ∧ 0 ≤ i.incidents\n\nexample : Spec.pre { incidents := 2 } ∧ Spec.post { incidents := 2 } { incidents := 2 } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ incidents := x.incidents }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "4/system-availability/R5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "In the event of any software or hardware failure, it must be possible to restore the System (with inline synchronization) within no more than <xx> hours.",
+      "text_predicate": "Requirement 4/system-availability/R5 (NON-FUNCTIONAL REQUIREMENTS > System Availability):\nIn the event of any software or hardware failure, it must be possible to restore the System (with inline synchronization) within no more than <xx> hours.",
+      "lean_predicate": "structure Input where\n  failedAttempts : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  failedAttempts : Nat\n  restored       : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.failedAttempts < 5  -- Example condition: failure attempts should be less than 5\n  post := fun i o => o.restored = true ∧ o.failedAttempts = i.failedAttempts + 1\n\nexample : Spec.pre { failedAttempts := 0 } ∧\n          Spec.post { failedAttempts := 0 } { restored := true, failedAttempts := 1 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { failedAttempts := 4 } ∧ ¬ Spec.post { failedAttempts := 4 } { failedAttempts := 5, restored := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { failedAttempts := 4 } ∧ ¬ Spec.post { failedAttempts := 4 } { failedAttempts := 5, restored := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system must be restored within no more than <xx> hours,",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 9.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "4/performance-and-scalability/R2",
+      "kind": "requirement",
+      "verification": "lean+python_runtime",
+      "requirement_text": "The System must be able to perform a simple search within 5-8 seconds and a advanced search (multiple search criteria) within 10-15 seconds regardless of the storage capacity or number of cases in the system. In this context, performing a search means returning a result list. It does not include retrieving the records themselves.",
+      "text_predicate": "Requirement 4/performance-and-scalability/R2 (NON-FUNCTIONAL REQUIREMENTS > Performance and Scalability):\nThe System must be able to perform a simple search within 5-8 seconds and a advanced search (multiple search criteria) within 10-15 seconds regardless of the storage capacity or number of cases in the system. In this context, performing a search means returning a result list. It does not include retrieving the records themselves.\nIgnore these non-formal words: simple, advanced.\nPart of this requirement is a runtime bound. A Python benchmark measures it and\nthe measured value is checked against your spec with `decide`. Add each measured\nvalue as a `Nat` field of `Output` with the field name given below, and state\nthe bound on it in `post`.\n- `elapsedMicros` <= 8000000 (us, operation: perform a simple search)\n- `elapsedMicros` <= 15000000 (us, operation: perform a simple search)",
+      "lean_predicate": "structure Input where\n  query          : String\n  items          : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results        : List String\n  elapsedMicros  : Nat\n  operation      : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.operation = \"perform a simple search\" ↔\n                     (o.elapsedMicros ≤ 8000000) ∧\n                     o.results.length ≤ i.items.length ∧\n                     o.elapsedMicros ≤ 15000000\n\nexample : Spec.pre { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] } ∧\n          Spec.post { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] }\n                    { results := [\"cat1\", \"cat2\", \"cat3\"], elapsedMicros := 7000000, operation := \"perform a simple search\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] } ∧ ¬ Spec.post { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] } { results := [\"cat1\", \"cat2\", \"cat3\"], elapsedMicros := 8000001, operation := \"perform a simple search\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] } ∧ ¬ Spec.post { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] } { results := [\"cat1\", \"cat2\", \"cat3\"], elapsedMicros := 8000001, operation := \"perform a simple search\" } := by\n  unfold Spec; decide",
+          "why": "The output exceeds the allowed microsecond bound of 8,000,000 for a simple search",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 14.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- the runtime bound `elapsedMicros <= 15000000` is missing from `post`\n\nThe rejected specification:\n```lean\nstructure Input where\n  query          : String\n  items          : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results        : List String\n  elapsedMicros  : Nat\n  operation      : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.operation = \"perform a simple search\" ↔\n                     (o.elapsedMicros ≤ 8000000) ∧\n                     o.results.length ≤ i.items.length\n\nexample : Spec.pre { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] } ∧\n          Spec.post { query := \"cats\", items := [\"cat1\", \"cat2\", \"cat3\"] }\n                    { results := [\"cat1\", \"cat2\", \"cat3\"], elapsedMicros := 7000000, operation := \"perform a simple search\" } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "4/performance-and-scalability/R3",
+      "kind": "requirement",
+      "verification": "lean+python_runtime",
+      "requirement_text": "The System must be able to retrieve and display within 5-8 seconds the case which has been accessed within the previous 2 months, regardless of storage capacity or number of cases in the system. This requirement is intended to allow for rapid retrieval of frequently-used cases, on the understanding that frequency of use is typically correlated with recent use.",
+      "text_predicate": "Requirement 4/performance-and-scalability/R3 (NON-FUNCTIONAL REQUIREMENTS > Performance and Scalability):\nThe System must be able to retrieve and display within 5-8 seconds the case which has been accessed within the previous 2 months, regardless of storage capacity or number of cases in the system. This requirement is intended to allow for rapid retrieval of frequently-used cases, on the understanding that frequency of use is typically correlated with recent use.\nPart of this requirement is a runtime bound. A Python benchmark measures it and\nthe measured value is checked against your spec with `decide`. Add each measured\nvalue as a `Nat` field of `Output` with the field name given below, and state\nthe bound on it in `post`.\n- `elapsedMicros` <= 8000000 (us, operation: retrieve and display)",
+      "lean_predicate": "structure Input where\n  caseId : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  elapsedMicros : Nat\n  caseData      : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => True\n  post := fun i o => o.elapsedMicros ≤ 8000000\n\nexample : Spec.pre { caseId := 12345 } ∧\n          Spec.post { caseId := 12345, elapsedMicros := 7000000, caseData := \"Case data\" }\n                    { elapsedMicros := 7000000, caseData := \"Case data\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 13.3,
+      "error": "<generated>:14:14: warning: unused variable `i`\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n<generated>:15:14: warning: unused variable `i`\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n<generated>:18:39: error: `elapsedMicros` is not a field of structure `Input`\n<generated>:18:65: error: `caseData` is not a field of structure `Input`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [
+            "removed a record field written twice with the same value"
+          ],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "4/performance-and-scalability/R4",
+      "kind": "requirement",
+      "verification": "lean+python_runtime",
+      "requirement_text": "The System must be able to retrieve and display within 20 seconds the case which has not been accessed within the previous 2 months, regardless of storage capacity or number of cases in the system. This requirement is intended to allow for cases where cases used infrequently are stored on slower media than more active records.",
+      "text_predicate": "Requirement 4/performance-and-scalability/R4 (NON-FUNCTIONAL REQUIREMENTS > Performance and Scalability):\nThe System must be able to retrieve and display within 20 seconds the case which has not been accessed within the previous 2 months, regardless of storage capacity or number of cases in the system. This requirement is intended to allow for cases where cases used infrequently are stored on slower media than more active records.\nPart of this requirement is a runtime bound. A Python benchmark measures it and\nthe measured value is checked against your spec with `decide`. Add each measured\nvalue as a `Nat` field of `Output` with the field name given below, and state\nthe bound on it in `post`.\n- `elapsedMicros` <= 20000000 (us, operation: retrieve and display)",
+      "lean_predicate": "structure Case where\n  id : Nat\n  lastAccessed : Nat\n  title : String\n  content : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  cases : List Case\n  deriving DecidableEq, Repr\n\nstructure Output where\n  case : Case\n  elapsedMicros : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.cases.Nodup\n  post := fun i o => o.case.lastAccessed < i.cases.map (fun c => c.lastAccessed).max - 60 * 24 * 60 * 60 &&\n                     o.elapsedMicros ≤ 20000000\n\nexample : Spec.pre { cases := [{ id := 1, lastAccessed := 1600000000, title := \"Case 1\", content := \"Content 1\" },\n                                { id := 2, lastAccessed := 1600000001, title := \"Case 2\", content := \"Content 2\" }] } ∧\n          Spec.post { cases := [{ id := 1, lastAccessed := 1600000000, title := \"Case 1\", content := \"Content 1\" },\n                                { id := 2, lastAccessed := 1600000001, title := \"Case 2\", content := \"Content 2\" }],\n                      elapsedMicros := 19999999 } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 30.1,
+      "error": "<generated>:22:81: error(lean.invalidField): Invalid field `max`: The environment does not contain `Function.max`, so it is not possible to project the field `max` from an expression\n  fun c => ?m.11\nof type `(c : ?m.9) → ?m.12 c`\n<generated>:22:43: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  HSub (List (?m.44 i o)) Nat Nat\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:22:65: error(lean.invalidField): Invalid field notation: Type of\n  c\nis not known; cannot resolve field `lastAccessed`\n\nHint: Consider replacing the field projection `.lastAccessed` with a call to the function `Case.lastAccessed`.\n<generated>:29:22: error: `elapsedMicros` is not a field of structure `Input`\n<generated>:27:10: error: Application type mismatch: The argument\n  Spec.post\n    {\n      cases :=\n        [{ id := 1, lastAccessed := 1600000000, title := \"Case 1\", content := \"Content 1\" },\n          { id := 2, lastAccessed := 1600000001, title := \"Case 2\", content := \"Content 2\" }] }\nhas type\n  Output → Prop\nbut is expected to have type\n  Prop\nin the application\n  Spec.pre\n      {\n        cases :=\n          [{ id := 1, lastAccessed := 1600000000, title := \"Case 1\", content := \"Content 1\" },\n            { id := 2, lastAccessed := 1600000001, title := \"Case 2\", content := \"Content 2\" }] } ∧\n    Spec.post\n      {\n        cases :=\n          [{ id := 1, lastAccessed := 1600000000, title := \"Case 1\", content := \"Content 1\" },\n            { id := 2, lastAccessed := 1600000001, title := \"Case 2\", content := \"Content 2\" }] }\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "5/S6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The core services, support layer and security and access control components can be deployed as standard components with necessary configuration changes.",
+      "text_predicate": "Requirement 5/S6 (FUNCTIONAL ARCHITECTURE RECOMMENDATIONS):\nThe core services, support layer and security and access control components can be deployed as standard components with necessary configuration changes.",
+      "lean_predicate": "structure Input where\n  coreServices : List String\n  supportLayer : List String\n  securityCtrl : List String\n  configChanges : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  deployedServices : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.coreServices.Nodup ∧ i.supportLayer.Nodup ∧ i.securityCtrl.Nodup ∧ i.configChanges.Nodup\n  post := fun i o => o.deployedServices = i.coreServices ++ i.supportLayer ++ i.securityCtrl ∧\n                     (∀ c ∈ i.configChanges, o.deployedServices.contains c)\n\nexample : Spec.pre { coreServices := [\"cs1\", \"cs2\"], supportLayer := [\"sl1\", \"sl2\"], securityCtrl := [\"sc1\", \"sc2\"], configChanges := [\"cc1\", \"cc2\"] } ∧\n          Spec.post { coreServices := [\"cs1\", \"cs2\"], supportLayer := [\"sl1\", \"sl2\"], securityCtrl := [\"sc1\", \"sc2\"], configChanges := [\"cc1\", \"cc2\"] }\n                    { deployedServices := [\"cs1\", \"cs2\", \"sl1\", \"sl2\", \"sc1\", \"sc2\", \"cc1\", \"cc2\"] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 3,
+      "seconds": 19.7,
+      "error": "<generated>:23:15: error: Tactic `decide` proved that the proposition\n  { pre := fun i => i.coreServices.Nodup ∧ i.supportLayer.Nodup ∧ i.securityCtrl.Nodup ∧ i.configChanges.Nodup,\n          post := fun i o =>\n            o.deployedServices = i.coreServices ++ i.supportLayer ++ i.securityCtrl ∧\n              ∀ (c : String), c ∈ i.configChanges → o.deployedServices.contains c = true }.pre\n      { coreServices := [\"cs1\", \"cs2\"], supportLayer := [\"sl1\", \"sl2\"], securityCtrl := [\"sc1\", \"sc2\"],\n        configChanges := [\"cc1\", \"cc2\"] } ∧\n    { pre := fun i => i.coreServices.Nodup ∧ i.supportLayer.Nodup ∧ i.securityCtrl.Nodup ∧ i.configChanges.Nodup,\n          post := fun i o =>\n            o.deployedServices = i.coreServices ++ i.supportLayer ++ i.securityCtrl ∧\n              ∀ (c : String), c ∈ i.configChanges → o.deployedServices.contains c = true }.post\n      { coreServices := [\"cs1\", \"cs2\"], supportLayer := [\"sl1\", \"sl2\"], securityCtrl := [\"sc1\", \"sc2\"],\n        configChanges := [\"cc1\", \"cc2\"] }\n      { deployedServices := [\"cs1\", \"cs2\", \"sl1\", \"sl2\", \"sc1\", \"sc2\", \"cc1\", \"cc2\"] }\nis false\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "5/S7",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The customization layer can override and add to the core services based on the specific state requirements and can be plugged with the core services.",
+      "text_predicate": "Requirement 5/S7 (FUNCTIONAL ARCHITECTURE RECOMMENDATIONS):\nThe customization layer can override and add to the core services based on the specific state requirements and can be plugged with the core services.",
+      "lean_predicate": "structure Input where\n  coreServices : List String\n  customizations : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  services : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.coreServices.Nodup ∧ i.customizations.Nodup\n  post := fun i o => o.services = i.coreServices ++ i.customizations\n\nexample : Spec.pre { coreServices := [\"service1\", \"service2\"], customizations := [\"service3\"] } ∧\n          Spec.post { coreServices := [\"service1\", \"service2\"], customizations := [\"service3\"] }\n                    { services := [\"service1\", \"service2\", \"service3\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { coreServices := [\"service1\", \"service2\"], customizations := [\"custom1\", \"custom2\"] } ∧ ¬ Spec.post { coreServices := [\"service1\", \"service2\"], customizations := [\"custom1\", \"custom2\"] } { services := [\"service1\", \"service2\", \"custom1\", \"custom2\", \"extraService\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { coreServices := [\"service1\", \"service2\"], customizations := [\"custom1\", \"custom2\"] } ∧ ¬ Spec.post { coreServices := [\"service1\", \"service2\"], customizations := [\"custom1\", \"custom2\"] } { services := [\"service1\", \"service2\", \"custom1\", \"custom2\", \"extraService\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids the customization layer from changing the core services list.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 7.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "5/system-functionality/R21",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system should support selective encryption of the stored data",
+      "text_predicate": "Requirement 5/system-functionality/R21 (FUNCTIONAL ARCHITECTURE RECOMMENDATIONS > System Functionality):\nThe system should support selective encryption of the stored data",
+      "lean_predicate": "structure Input where\n  data : List String\n  encryptionKeys : List String\n  selective : List Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  encryptedData : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.data.length = i.selective.length\n  post := fun i o => o.encryptedData.length = i.data.length ∧\n                     (o.encryptedData = i.data.map (fun (data, sel, key) =>\n                       if sel > 0 then\n                         -- IMPL: Encryption algorithm\n                         \"encrypted\" -- placeholder for actual encryption\n                       else\n                         data\n                     ) where\n                       data := i.data,\n                       sel := i.selective,\n                       key := i.encryptionKeys)\n\nexample : Spec.pre { data := [\"a\", \"b\", \"c\"], encryptionKeys := [\"k1\", \"k2\", \"k3\"],\n                     selective := [1, 0, 1] } ∧\n          Spec.post { data := [\"a\", \"b\", \"c\"], encryptionKeys := [\"k1\", \"k2\", \"k3\"],\n                      selective := [1, 0, 1] }\n                    { encryptedData := [\"encrypted\", \"b\", \"encrypted\"] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 19.2,
+      "error": "<generated>:23:22: error: unexpected token 'where'; expected ')', ',' or ':'\n<generated>:28:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "5/system-functionality/R24",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The system should ensure high scalability and performance through: Use of cache for storing frequent data Use of AJAX based technology to improve user experience. Aggressive page loading to be considered based on the screen and estimate usage pattern Leverage Asynchronous HTTP socket capabilities of web server for scalability and performance Host all the static content (documents, images) on the web server The search results should be fetched from the database in batches of 10 or 20 maximum as configured within the application Display of records on the screen in batches/paged manner The search should fetch only the fields that need to be displayed to the user. Only when the user clicks on a particular record to view its further details should a query be fired to fetch the additional details for this particular record only A hierarchical cache should be configured and used for caching of results of most frequently used searches Database Indexes should be applied on the key columns used for searching",
+      "text_predicate": "Requirement 5/system-functionality/R24 (FUNCTIONAL ARCHITECTURE RECOMMENDATIONS > System Functionality):\nThe system should ensure high scalability and performance through: Use of cache for storing frequent data Use of AJAX based technology to improve user experience. Aggressive page loading to be considered based on the screen and estimate usage pattern Leverage Asynchronous HTTP socket capabilities of web server for scalability and performance Host all the static content (documents, images) on the web server The search results should be fetched from the database in batches of 10 or 20 maximum as configured within the application Display of records on the screen in batches/paged manner The search should fetch only the fields that need to be displayed to the user. Only when the user clicks on a particular record to view its further details should a query be fired to fetch the additional details for this particular record only A hierarchical cache should be configured and used for caching of results of most frequently used searches Database Indexes should be applied on the key columns used for searching",
+      "lean_predicate": "structure Input where\n  searchQuery : String\n  fieldsToDisplay : List String\n  records : List Record\n  cache : List CacheEntry\n  deriving DecidableEq, Repr\n\nstructure Output where\n  searchResults : List Record\n  additionalDetails : List Record\n  cache : List CacheEntry\n  deriving DecidableEq, Repr\n\nstructure Record where\n  id : Nat\n  name : String\n  details : String\n  deriving DecidableEq, Repr\n\nstructure CacheEntry where\n  key : String\n  value : String\n  hits : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.searchQuery ≠ \"\" ∧ i.fieldsToDisplay.Nodup\n  post := fun i o =>\n    (∀ r ∈ o.searchResults, r.id < 100) ∧\n    (o.searchResults.length ≤ 20) ∧\n    (o.additionalDetails.length = 0 ∨\n     (∃ r ∈ i.records, r.id ∈ o.searchResults.map (fun r => r.id) ∧\n      o.additionalDetails.length = 1 ∧\n      o.additionalDetails.head.details = r.details)) ∧\n    (o.cache.Nodup ∧\n     ∀ ce ∈ o.cache, ce.key ∈ i.cache.map (fun ce => ce.key) ∧\n     ce.hits > 0)\n\nexample : Spec.pre { searchQuery := \"query\", fieldsToDisplay := [\"name\"], records := [{ id := 1, name := \"record1\", details := \"details1\" }],\n                     cache := [{ key := \"key1\", value := \"value1\", hits := 10 }] } ∧\n          Spec.post { searchQuery := \"query\", fieldsToDisplay := [\"name\"], records := [{ id := 1, name := \"record1\", details := \"details1\" }],\n                      cache := [{ key := \"key1\", value := \"value1\", hits := 10 }] }\n                    { searchResults := [{ id := 1, name := \"record1\", details := \"details1\" }], additionalDetails := [], cache := [{ key := \"key1\", value := \"value1\", hits := 10 }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 32.5,
+      "error": "<generated>:9:11: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Decidable (a✝¹ = b✝¹)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:9:11: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Decidable (a✝ = b✝)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:9:24: error: typeclass instance problem is stuck\n  Repr (List ?m.18)\n\nNote: Lean will not try to resolve this typeclass instance problem because the type argument to `Repr` contains metavariables. This argument must be fully determined before Lean will try to resolve the typeclass.\n\nHint: Adding type annotations and supplying implicit arguments to functions can give Lean more information for typeclass resolution. For example, if you have a variable `x` that you intend to be a `Nat`, but Lean reports it as having an unresolved type like `?m`, replacing `x` with `(x : Nat)` can get typeclass resolution un-stuck.\n<generated>:15:11: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Decidable (a✝² = b✝²)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:15:11: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Decidable (a✝¹ = b✝¹)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:15:11: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Decidable (a✝ = b✝)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:15:24: error: typeclass instance problem is stuck\n  Repr (List ?m.15)\n\nNote: Lean will not try to resolve this typeclass instance problem because the type argument to `Repr` contains metavariables. This argument must be fully determined before Lean will try to resolve the typeclass.\n\nHint: Adding type annotations and supplying implicit arguments to functions can give Lean more information for typeclass resolution. For example, if you have a variable `x` that you intend to be a `Nat`, but Lean reports it as having an unresolved type like `?m`, replacing `x` with `(x : Nat)` can get typeclass resolution un-stuck.\n<generated>:29:20: error: Application type mismatch: The argument\n  Input\nhas type\n  Type 1\nof sort `Type 2` but is expected to have type\n  Type\nof sort `Type 1` in the application\n  Contract Input\n<generated>:32:28: error(lean.invalidField): Invalid field notation: Type of\n  r\nis not known; cannot resolve field `id`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `id`\n  • `Record.id`\n  • `Function.LeftInverse.id`\n  • `Function.RightInverse.id`\n  • `Std.Internal.LawfulMonadLiftBindFunction.id`\n<generated>:35:23: error(lean.invalidField): Invalid field notation: Type of\n  r\nis not known; cannot resolve field `id`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `id`\n  • `Record.id`\n  • `Function.LeftInverse.id`\n  • `Function.RightInverse.id`\n  • `Std.Internal.LawfulMonadLiftBindFunction.id`\n<generated>:37:41: error(lean.invalidField): Invalid field notation: Type of\n  r\nis not known; cannot resolve field `details`\n\nHint: Consider replacing the field projection `.details` with a call to the function `Record.details`.\n<generated>:39:21: error(lean.invalidField): Invalid field notation: Type of\n  ce\nis not known; cannot resolve field `key`\n\nHint: Consider replacing the field projection `.key` with a call to the function `CacheEntry.key`.\n<generated>:40:5: error(lean.invalidField): Invalid field notation: Type of\n  ce\nis not known; cannot resolve field `hits`\n\nHint: Consider replacing the field projection `.hits` with a call to the function `CacheEntry.hits`.\n<generated>:42:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    }
+  ],
+  "l05_summary": {
+    "pass": 12,
+    "flag": 1,
+    "fail": 9
+  }
+}

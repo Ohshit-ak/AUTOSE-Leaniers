@@ -1,0 +1,2486 @@
+[
+  {
+    "id": "1.2.2/S4",
+    "kind": "requirement",
+    "requirement_text": "Although developed as a total package, the TCS will be scaleable to meet the user's requirements for deployment.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 4,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "L1: `ComputeMidContract` computes nothing: for every input that satisfies its `pre`, `m.numControllers`, `m.numSensors` is a copy of an `Input` field, so it is an identity with a constant added and `FinalizeOutputContract` does all the work of `Spec`. The first component must produce a result that is different for different inputs (a filtered list, a computed value, a decision that can be true or false under `ComputeMidContract.pre`).",
+        "error_class": "identity",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "structure Mid where\n  deploymentSize : Nat\n  numControllers : Nat\n  numSensors     : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeMidContract : Contract Input Mid where\n  pre  := fun i => i.deploymentSize > 0\n  post := fun i m => m.deploymentSize = i.deploymentSize ∧\n                     (if i.deploymentSize ≥ 100 then\n                       m.numControllers = i.numControllers ∧\n                       m.numSensors = i.numSensors\n                     else\n                       m.numControllers = i.numControllers ∧\n                       m.numSensors = i.numSensors)\n\ndef FinalizeOutputContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.deploymentSize = m.deploymentSize ∧\n                     (if m.deploymentSize ≥ 100 then\n                       o.numControllers = m.numControllers ∧\n                       o.numSensors = m.numSensors\n                     else\n                       o.numControllers ≥ m.deploymentSize / 10 ∧\n                       o.numControllers ≤ m.numControllers ∧\n                       o.numSensors ≥ m.deploymentSize / 5 ∧\n                       o.numSensors ≤ m.numSensors)"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `if i.deploymentSize ≥ 100 then\n                       o.numControllers = i.numControllers ∧\n                       o.numSensors = i.numSensors\n                     else\n                       o.numControllers ≥ i.deploymentSize / 10 ∧\n                       o.numControllers ≤ i.numControllers ∧\n                       o.numSensors ≥ i.deploymentSize / 5 ∧\n                       o.numSensors ≤ i.numSensors`. Change the function so that they hold (the contract is locked). What to do: (1) compute `numControllers`, `numSensors` from the input (count / compare / arithmetic) so that `if x.deploymentSize ≥ 100 then o.numControllers = x.numControllers ∧ o.numSensors = x.numSensors else o.numControllers ≥ x.deploymentSize / 10 ∧ o.numControllers ≤ x.numControllers ∧ o.numSensors ≥ x.deploymentSize / 5 ∧ o.numSensors ≤ x.numSensors` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ deploymentSize := 99, numControllers := 6, numSensors := 10 }` your function `SpecImpl` returns `{ deploymentSize := 99, numControllers := 9, numSensors := 19 }`, which `Spec.post` rejects; false for this input: `if i.deploymentSize ≥ 100 then o.numControllers = i.numControllers ∧ o.numSensors = i.numSensors else o.numControllers ≥ i.deploymentSize / 10 ∧ o.numControllers ≤ i.numControllers ∧ o.numSensors ≥ i.deploymentSize / 5 ∧ o.numSensors ≤ i.numSensors`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "names",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { deploymentSize := x.deploymentSize,\n    numControllers := if x.deploymentSize ≥ 100 then x.numControllers else x.deploymentSize / 10,\n    numSensors := if x.deploymentSize ≥ 100 then x.numSensors else x.deploymentSize / 5 }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ deploymentSize := 99, numControllers := 6, numSensors := 10 }` your function `SpecImpl` returns `{ deploymentSize := 99, numControllers := 9, numSensors := 19 }`, which `Spec.post` rejects; false for this input: `if i.deploymentSize ≥ 100 then o.numControllers = i.numControllers ∧ o.numSensors = i.numSensors else o.numControllers ≥ i.deploymentSize / 10 ∧ o.numControllers ≤ i.numControllers ∧ o.numSensors ≥ i.deploymentSize / 5 ∧ o.numSensors ≤ i.numSensors`.",
+          "for input `{ deploymentSize := 50, numControllers := 0, numSensors := 10 }` your function `SpecImpl` returns `{ deploymentSize := 50, numControllers := 5, numSensors := 10 }`, which `Spec.post` rejects; false for this input: `if i.deploymentSize ≥ 100 then o.numControllers = i.numControllers ∧ o.numSensors = i.numSensors else o.numControllers ≥ i.deploymentSize / 10 ∧ o.numControllers ≤ i.numControllers ∧ o.numSensors ≥ i.deploymentSize / 5 ∧ o.numSensors ≤ i.numSensors`.",
+          "for input `{ deploymentSize := 99, numControllers := 6, numSensors := 10 }` your function `SpecImpl` returns `{ deploymentSize := 99, numControllers := 9, numSensors := 19 }`, which `Spec.post` rejects; false for this input: `if i.deploymentSize ≥ 100 then o.numControllers = i.numControllers ∧ o.numSensors = i.numSensors else o.numControllers ≥ i.deploymentSize / 10 ∧ o.numControllers ≤ i.numControllers ∧ o.numSensors ≥ i.deploymentSize / 5 ∧ o.numSensors ≤ i.numSensors`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 127.8
+  },
+  {
+    "id": "3.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The states of operation of the TCS shall include Startup, Operation, and Shutdown. [SSS014] The TCS states shall not exist concurrently. [SSS015] Figure 3.1-1 shows the existing states of the TCS.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ state := x.state }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { state := x.state }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "state"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.7
+  },
+  {
+    "id": "3.1.1/S2",
+    "kind": "requirement",
+    "requirement_text": "When the TCS Software is terminated normally the TCS shall enter the Normal Startup Mode of operation upon application of power. [SSS019] When the TCS software is halted due to an unplanned power interruption as well as abnormal program termination, then the TCS shall enter the Recovery Startup Mode upon application of power. [SSS020] During startup, the TCS shall determine which of the 5 levels of interaction are achievable by the TCS configuration. [SSS021] Levels of interaction higher than those achievable by a particular TCS configuration shall be prohibited. [SSS022] The TCS shall inform the operator if the operator attempts to execute a function prohibited as a result of the determined level of interaction. [SSS023]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": false,
+      "mode": "chain",
+      "attempts": 5,
+      "contracts": [
+        "ComputeMidContract",
+        "FinalizeOutputContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 4,
+        "of": 5
+      },
+      "error": "<generated>:33:10: error: Application type mismatch: The argument\n  fun i m => ?m.7 = \"Normal\" ↔ ?m.10 = \"Planned\" ∧ ?m.13 = \"Recovery\"\nhas type\n  (i : ?m.4) → ?m.15 i → Prop\nbut is expected to have type\n  Prop\nin the application\n  Iff fun i m => ?m.7 = \"Normal\" ↔ ?m.10 = \"Planned\" ∧ ?m.13 = \"Recovery\"\n<generated>:34:50: error(lean.unknownIdentifier): Unknown identifier `i.haltedReason`\n<generated>:34:81: error(lean.unknownIdentifier): Unknown identifier `i.haltedReason`\n<generated>:35:21: error(lean.unknownIdentifier): Unknown identifier `m.interactionLevel`\n<generated>:33:21: error(lean.invalidField): Invalid field notation: Type of\n  m\nis not known; cannot resolve field `startupMode`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `Mid.startupMode`\n  • `Output.startupMode`\n<generated>:33:48: error(lean.invalidField): Invalid field notation: Type of\n  i\nis not known; cannot resolve field `haltedReason`\n\nHint: Consider replacing the field projection `.haltedReason` with a call to the function `Input.haltedReason`.\n<generated>:34:21: error(lean.invalidField): Invalid field notation: Type of\n  m\nis not known; cannot resolve field `startupMode`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `Mid.startupMode`\n  • `Output.startupMode`\n",
+      "error_class": "type-error",
+      "stages": [
+        "names",
+        "names",
+        "static",
+        "names",
+        "names",
+        "returned"
+      ],
+      "code": "structure Mid where\n  startupMode : String\n  interactionLevel : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeMidContract : Contract Input Mid where\n  pre  := fun i => i.powerApplied\n  post := fun i m => m.startupMode = \"Normal\" ↔ i.haltedReason = \"Planned\" ∧\n                     m.startupMode = \"Recovery\" ↔ i.haltedReason = \"Unplanned\" ∨ i.haltedReason = \"Abnormal\" ∧\n                     m.interactionLevel ≤ 5\n\ndef FinalizeOutputContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.startupMode = m.startupMode ∧\n                     o.interactionLevel = m.interactionLevel ∧\n                     (o.functionProhibited = true ↔ m.interactionLevel < 5)"
+    },
+    "l2": [],
+    "seconds": 19.2
+  },
+  {
+    "id": "3.1.1.2/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS in the Recovery Startup Mode shall provide the system functionality to resume the Operations State within 45 seconds. [SSS029] 10 Recovery of the TCS HWCIs shall include startup of HWCIs [SSS543], download of software [SSS544], startup of CSCIs [SSS545], and establishment of the state of readiness of all interfaces. [SSS546] The TCS shall be capable of automatically recording system state data, interface communications and other information necessary to support event reconstruction. [SSS528] **DELETED**. [SSS030] For recovery from abnormal termination, TCS shall prompt the operator to select the type of recovery to be executed: (1)Resume in the Same Modes And Data; (2)Resume in the Same Modes but Review and Modify the Command Data as Necessary; or, (3) Perform a Command Shutdown and Startup Via the Normal Startup Mode. [SSS031]",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ elapsedMicros := 0, operation := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { elapsedMicros := x.elapsedMicros, operation := decide (x.elapsedMicros ≤ 45000000) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "elapsedMicros",
+            "operation"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.8
+  },
+  {
+    "id": "3.2.1/S4",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall be capable of storing a minimum of 500 mission plans under unique names to allow for later retrieval. [SSS058] The TCS mission planning function shall provide a graphical user interface that gives the operator the ability to define waypoints on a map based display using a pointing device with full keyset redundancy. [SSS059] The TCS shall provide the capability to compute the range and bearing between two geographic positions on the map display. [SSS561].",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.plans.length = i.plans.length + 1`; `o.plans.all (fun mp => IsUnique i mp)`; `o.plans.all (fun mp => IsValid mp)`. Change the function so that they hold (the contract is locked). What to do: (1) compute `plans` from the input (count / compare / arithmetic) so that `o.plans.length = x.plans.length + 1` holds; do not copy it unchanged. (2) compute `plans` from the input (count / compare / arithmetic) so that `o.plans.all (fun mp => IsUnique x mp)` holds; do not copy it unchanged. (3) compute `plans` from the input (count / compare / arithmetic) so that `o.plans.all (fun mp => IsValid mp)` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ plans := [{ name := \"\", content := \"\" }] }` your function `SpecImpl` returns `{ plans := [{ name := \"Plan1\", content := \"Content1\" }] }`, which `Spec.post` rejects; false for this input: `o.plans.length = i.plans.length + 1`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "static",
+          "check",
+          "check",
+          "syntax",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { plans := x.plans.filter (fun mp => IsUnique x mp) ++ [{ name := \"Plan1\", content := \"Content1\" }] }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ plans := [{ name := \"\", content := \"\" }] }` your function `SpecImpl` returns `{ plans := [{ name := \"Plan1\", content := \"Content1\" }] }`, which `Spec.post` rejects; false for this input: `o.plans.length = i.plans.length + 1`.",
+          "for input `{ plans := [{ name := \"\", content := \"\" }] }` your function `SpecImpl` returns `{ plans := [{ name := \"Plan1\", content := \"Content1\" }] }`, which `Spec.post` rejects; false for this input: `o.plans.length = i.plans.length + 1`.",
+          "for input `{ plans := [{ name := \"\", content := \"\" }] }` your function `SpecImpl` returns `{ plans := [{ name := \"Plan1\", content := \"Content1\" }] }`, which `Spec.post` rejects; false for this input: `o.plans.length = i.plans.length + 1`."
+        ],
+        "cex_found": 3,
+        "cex_tried": 3
+      }
+    ],
+    "seconds": 33.0
+  },
+  {
+    "id": "3.2.1/S6",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall automatically check the validity of the intended mission plan prior to being uploaded including altitude constraints, payload constraints, data link range constraints, airspace restrictions, fuel limitations, threat constraints, data link terrain masking effects, and Loss of Link (LOL) Plan. [SSS073] The TCS shall notify the operator of all discrepancies found during the mission plan check as well as indicate successful completion of the mission plan check. [SSS074] The TCS shall provide the capability to override validation faults after the fault is acknowledged by the operator. [SSS540] The TCS shall allow the operator to set the LOL delay timer(s) during mission planning. [SSS075] The LOL delay is the time from when the AV detects an unplanned LOL to the time it initiates LOL procedures.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 3,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ComputeValidityContract` reads `m.override`, but `structure Mid` has no field `override` (its fields: valid, discrepancies, lolDelayTimer). Declare it or use an existing field.",
+        "error_class": "visibility",
+        "stages": [
+          "static",
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  valid : Bool\n  discrepancies : List String\n  lolDelayTimer : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeValidityContract : Contract Input Mid where\n  pre  := fun i => i.missionPlan ≠ \"\" ∧ 0 < i.altConstraints ∧ 0 < i.payloadConstraints ∧\n                   0 < i.dataLinkRange ∧ i.airspaceRestrictions.Nodup ∧ 0 < i.fuelLimit ∧\n                   i.threatConstraints.Nodup ∧ i.dataLinkTerrainMasking.Nodup ∧\n                   i.lolPlan.Nodup ∧ 0 < i.lolDelayTimer\n  post := fun i m => ((m.valid = true ↔\n                       i.altConstraints ≤ 10000 ∧\n                       i.payloadConstraints ≤ 1000 ∧\n                       i.dataLinkRange ≤ 50000 ∧\n                       i.airspaceRestrictions.all (fun s => s.length ≤ 100) ∧\n                       i.fuelLimit ≤ 50000 ∧\n                       i.threatConstraints.all (fun s => s.length ≤ 100) ∧\n                       i.dataLinkTerrainMasking.all (fun s => s.length ≤ 100) ∧\n                       i.lolPlan.all (fun s => s.length ≤ 100) ∧\n                       i.lolDelayTimer ≤ 3600) ∧\n                 (m.valid = false →\n                  m.discrepancies.length > 0 ∧\n                  m.lolDelayTimer = i.lolDelayTimer ∧\n                  m.override = false)) ∧ m.lolDelayTimer = i.lolDelayTimer\n\ndef GenerateOutputContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.valid = m.valid) ∧\n                     (o.discrepancies = m.discrepancies) ∧\n                     (o.lolDelayTimer = m.lolDelayTimer) ∧\n                     (o.override = false)\n\n"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 2,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "syntax",
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { valid := decide (x.altConstraints ≤ 10000 ∧\n                       x.payloadConstraints ≤ 1000 ∧\n                       x.dataLinkRange ≤ 50000 ∧\n                       x.airspaceRestrictions.all (fun s => s.length ≤ 100) ∧\n                       x.fuelLimit ≤ 50000 ∧\n                       x.threatConstraints.all (fun s => s.length ≤ 100) ∧\n                       x.dataLinkTerrainMasking.all (fun s => s.length ≤ 100) ∧\n                       x.lolPlan.all (fun s => s.length ≤ 100) ∧\n                       x.lolDelayTimer ≤ 3600),\n    discrepancies := if x.altConstraints > 10000 ∨\n                           x.payloadConstraints > 1000 ∨\n                           x.dataLinkRange > 50000 ∨\n                           x.airspaceRestrictions.any (fun s => s.length > 100) ∨\n                           x.fuelLimit > 50000 ∨\n                           x.threatConstraints.any (fun s => s.length > 100) ∨\n                           x.dataLinkTerrainMasking.any (fun s => s.length > 100) ∨\n                           x.lolPlan.any (fun s => s.length > 100) ∨\n                           x.lolDelayTimer > 3600 then\n                     [\"altConstraints: {x.altConstraints} > 10000\" , \"payloadConstraints: {x.payloadConstraints} > 1000\" , \"dataLinkRange: {x.dataLinkRange} > 50000\" , \"airspaceRestrictions: {x.airspaceRestrictions.any (fun s => s.length > 100)}\" , \"fuelLimit: {x.fuelLimit} > 50000\" , \"threatConstraints: {x.threatConstraints.any (fun s => s.length > 100)}\" , \"dataLinkTerrainMasking: {x.dataLinkTerrainMasking.any (fun s => s.length > 100)}\" , \"lolPlan: {x.lolPlan.any (fun s => s.length > 100)}\" , \"lolDelayTimer: {x.lolDelayTimer} > 3600\"]\n                   else [],\n    lolDelayTimer := x.lolDelayTimer,\n    override := false }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "valid"
+          ],
+          "model": [
+            "discrepancies",
+            "lolDelayTimer",
+            "override"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 58.3
+  },
+  {
+    "id": "3.2.1.1/I5",
+    "kind": "requirement",
+    "requirement_text": "Payload search area information such as: visual acuity range due to atmospheric conditions, diurnal transition periods for thermal imagery, and lunar and solar terrain shadowing. [SSS086]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { visualAcuityRangeInfo := x.visualAcuityRange,\n    diurnalTransitionPeriodInfo := x.diurnalTransitionPeriod,\n    lunarShadowingInfo := x.lunarShadowing,\n    solarShadowingInfo := x.solarShadowing }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "visualAcuityRangeInfo",
+            "diurnalTransitionPeriodInfo",
+            "lunarShadowingInfo",
+            "solarShadowingInfo"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.5
+  },
+  {
+    "id": "3.2.1.2/S1",
+    "kind": "requirement",
+    "requirement_text": "For those payloads identified in Table 3-2, the TCS shall be able to generate payload planning information to be uplinked to the AV separate from a flight route plan. [SSS103] The TCS shall provide the system functionality necessary to generate a payload plan that, as a minimum, shall include the following information: [SSS104]",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ payloadPlan := x.payloads, routePlan := x.route }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { payloadPlan := x.payloads, routePlan := x.route }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "payloadPlan",
+            "routePlan"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.2
+  },
+  {
+    "id": "3.2.2/S2",
+    "kind": "requirement",
+    "requirement_text": "While flying two MAE AVs Beyond Line Of Sight (BLOS), the TCS shall provide full control functionality of each AV. [SSS108] AV specific components used to perform ground based closed loop command and control functions for TCS shall be initialized upon operator selection of a specific AV. [SSS109] The TCS shall transmit command and control information to the AV via the uplink to the AV [SSS110], and receive AV telemetry and payload information via downlink from the AV [SSS111].",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ controlFunctionality := true, telemetryReceived := true, payloadReceived := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { controlFunctionality := true,\n    telemetryReceived := if x.operatorSelection = x.av1 then true else false,\n    payloadReceived := if x.operatorSelection = x.av2 then true else false }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "controlFunctionality"
+          ],
+          "model": [
+            "telemetryReceived",
+            "payloadReceived"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.7
+  },
+  {
+    "id": "3.2.2.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall be capable of being interoperable with Predator and Outrider UAVs across the 5 levels of UAV interaction. [SSS011] The TCS shall have the capability to control and monitor multiple types of AVs. [SSS112] TCS shall notify the operator when AV performance parameters are out of limits. [SSS113] The TCS shall provide the capability to pass control of an AV to another TCS [SSS114], and receive control of an AV from another TCS [SSS115].",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { control := decide (x.control = true),\n    performanceParams := x.performanceParams,\n    notify := decide (∃ p ∈ x.performanceParams, p > 100) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "control",
+            "performanceParams",
+            "notify"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.4
+  },
+  {
+    "id": "3.2.2.1/S2",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall provide the capability to control the AV flight commands as well as to release the AV to an autonomous flight control mode. [SSS118] AV telemetry data shall be available to support other TCS functions as required. [SSS119] The TCS shall provide the capability to control the flight of the selected AV in accordance with the specific AV's operational performance capabilities. [SSS120] The TCS shall provide the capability to fully control and display the AV's Identification Friend or Foe (IFF). [SSS121] The TCS shall provide the capability to enter AV preset limits which, as a minimum, will include airspeed limits, altitude limits, and fuel limits. [SSS122]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": false,
+      "mode": "chain",
+      "attempts": 4,
+      "contracts": [
+        "ComputeStateContract",
+        "GenerateOutputContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 4,
+        "of": 5
+      },
+      "error": "<generated>:60:35: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  OfNat ((m : ?m.4) → ?m.11 m → Prop) 0\nnumerals are polymorphic in Lean, but the numeral `0` cannot be used in a context where the expected type is\n  (m : ?m.4) → ?m.11 m → Prop\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:60:39: error(lean.unknownIdentifier): Unknown identifier `m.altitude`\n<generated>:60:56: error(lean.unknownIdentifier): Unknown identifier `m.fuel`\n<generated>:61:8: error(lean.unknownIdentifier): Unknown identifier `o.iFFStatus`\n<generated>:62:6: error(lean.unknownIdentifier): Unknown identifier `o.avControlMode`\n<generated>:63:6: error(lean.unknownIdentifier): Unknown identifier `o.airspeed`\n<generated>:63:19: error(lean.unknownIdentifier): Unknown identifier `m.airspeed`\n<generated>:64:6: error(lean.unknownIdentifier): Unknown identifier `o.altitude`\n<generated>:64:19: error(lean.unknownIdentifier): Unknown identifier `m.altitude`\n<generated>:65:6: error(lean.unknownIdentifier): Unknown identifier `o.fuel`\n<generated>:65:15: error(lean.unknownIdentifier): Unknown identifier `m.fuel`\n<generated>:66:6: error(lean.unknownIdentifier): Unknown identifier `o.avControlMode`\n<generated>:67:6: error(lean.unknownIdentifier): Unknown identifier `o.airspeed`\n<generated>:68:6: error(lean.unknownIdentifier): Unknown identifier `o.altitude`\n<g",
+      "error_class": "type-error",
+      "stages": [
+        "names",
+        "names",
+        "names",
+        "names",
+        "returned"
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "code": "structure Mid where\n  airspeed       : Nat\n  altitude       : Nat\n  fuel           : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeStateContract : Contract Input Mid where\n  pre  := fun i => \n    0 < i.airspeedLimit ∧ \n    0 < i.altitudeLimit ∧ \n    0 < i.fuelLimit\n  post := fun i m => \n    m.airspeed ≤ i.airspeedLimit ∧ \n    m.altitude ≤ i.altitudeLimit ∧ \n    m.fuel ≤ i.fuelLimit\n\ndef GenerateOutputContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => \n    o.avControlMode = m.airspeed = 0 ∨ m.altitude = 0 ∨ m.fuel = 0\n      → o.iFFStatus = True\n    ∧ o.avControlMode = true → \n      o.airspeed = m.airspeed ∧ \n      o.altitude = m.altitude ∧ \n      o.fuel = m.fuel\n    ∧ o.avControlMode = false → \n      o.airspeed = 0 ∧ \n      o.altitude = 0 ∧ \n      o.fuel = 0 ∧ \n      o.iFFStatus = True"
+    },
+    "l2": [],
+    "seconds": 22.8
+  },
+  {
+    "id": "3.2.2.1.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall allow the operator to control an AV using the LOS as well as SATCOM data links. [SSS124] The TCS shall provide the necessary system capabilities required for AV flight control BLOS via uplink command to two MAE air vehicles. [SSS125] The TCS shall support operation of the AV via all flight modes, to include manual controls. [SSS126102] The TCS shall provide the capability to implement an emergency action plan, if supported by the AV, to control the AV during equipment failures. [SSS539] The TCS shall provide interactive displays necessary to command the flight of an AV. [SSS127]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { controlMode := x.mode,\n    actionPlanStatus := if x.mode = \"manual\" then true else if x.mode = \"BLOS\" then false else false }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "controlMode"
+          ],
+          "model": [
+            "actionPlanStatus"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.1
+  },
+  {
+    "id": "3.2.2.1.1.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall allow the operator to command the flight behavior characteristics inherent to the selected AV. [SSS128] The operator shall have the capability to initiate as well as change, to include as a minimum manual override, flight behaviors by sending the proper control commands to the UAV. [SSS129]",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ flightBehavior := \"\", accepted := false }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 2,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "check",
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { flightBehavior := if x.manualOverride then x.flightBehavior else x.controlCommand, accepted := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "flightBehavior",
+            "accepted"
+          ]
+        },
+        "counterexamples": [
+          "for input `{ flightBehavior := \"descend\", controlCommand := \"manual\", manualOverride := false }` your function `SpecImpl` returns `{ flightBehavior := \"descend\", accepted := true }`, but `Spec.post` needs e.g. `{ flightBehavior := \"manual\", accepted := true }` (change `flightBehavior`); false for this input: `o.accepted = true ↔ (i.manualOverride = true → i.flightBehavior = o.flightBehavior) ∧ (i.manualOverride = false → i.controlCommand = o.flightBehavior)`."
+        ],
+        "cex_found": 1,
+        "cex_tried": 1
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 16.0
+  },
+  {
+    "id": "3.2.2.1.2/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall have the capability to command the AV to use the navigation methods inherent to the selected AV. [SSS130] The operator shall have the capability to initiate as well as change, to include as a minimum manual override, UAV navigation methods by sending the proper control commands to the UAV. [SSS131]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.navigationMethod = i.navigationMethod ↔ i.operatorCommand = \"continue\"`; `o.navigationMethod = \"manual override\" ↔ i.operatorCommand = \"override\"`; `o.controlCommand = \"continue\" ↔ i.operatorCommand = \"continue\"`. Change the function so that they hold (the contract is locked). What to do: (1) add a branch on `x.operatorCommand = \"continue\"`: `navigationMethod := if x.operatorCommand = \"continue\" then x.navigationMethod else <value otherwise>`. (2) add a branch on `x.operatorCommand = \"override\"`: `navigationMethod := if x.operatorCommand = \"override\" then \"manual override\" else <value otherwise>`. (3) add a branch on `x.operatorCommand = \"continue\"`: `controlCommand := if x.operatorCommand = \"continue\" then \"continue\" else <value otherwise>`. Counterexample (evaluated by Lean): for input `{ navigationMethod := \"manual override\", operatorCommand := \"override\" }` your function `SpecImpl` returns `{ navigationMethod := \"manual override\", controlCommand := \"override\" }`, which `Spec.post` rejects; false for this input: `o.navigationMethod = i.navigationMethod ↔ i.operatorCommand = \"continue\"`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { navigationMethod := if x.operatorCommand = \"continue\" then x.navigationMethod else if x.operatorCommand = \"override\" then \"manual override\" else \"auto\",\n    controlCommand := if x.operatorCommand = \"continue\" then \"continue\" else if x.operatorCommand = \"override\" then \"override\" else \"continue\" }",
+        "harness_only": false,
+        "stopped": "the same check failed 4 times in a row",
+        "counterexamples": [
+          "for input `{ navigationMethod := \"manual override\", operatorCommand := \"override\" }` your function `SpecImpl` returns `{ navigationMethod := \"manual override\", controlCommand := \"override\" }`, which `Spec.post` rejects; false for this input: `o.navigationMethod = i.navigationMethod ↔ i.operatorCommand = \"continue\"`.",
+          "for input `{ navigationMethod := \"manual override\", operatorCommand := \"override\" }` your function `SpecImpl` returns `{ navigationMethod := \"manual override\", controlCommand := \"override\" }`, which `Spec.post` rejects; false for this input: `o.navigationMethod = i.navigationMethod ↔ i.operatorCommand = \"continue\"`.",
+          "for input `{ navigationMethod := \"manual override\", operatorCommand := \"override\" }` your function `SpecImpl` returns `{ navigationMethod := \"manual override\", controlCommand := \"override\" }`, which `Spec.post` rejects; false for this input: `o.navigationMethod = i.navigationMethod ↔ i.operatorCommand = \"continue\"`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 64.5
+  },
+  {
+    "id": "3.2.2.1.5/S1",
+    "kind": "requirement",
+    "requirement_text": "TCS shall provide the capability to monitor specific telemetry elements real-time, and record all telemetry elements for future review and processing. [SSS140] TCS shall provide the capability to monitor AV adherence to the uplinked mission plan, detecting any deviations greater than 10% from projected flight path, and notifying the operator if deviations are detected. [SSS141] TCS shall provide the capability to monitor the status of all AV subsystems reporting status. [SSS142]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { monitoredElements := x.telemetryElements.filter (fun te => decide (te ∈ x.telemetryElements)),\n    deviationsDetected := decide (∃ te ∈ x.missionPlan, ∃ tei ∈ x.telemetryElements,\n        tei.name = te.name ∧\n        (te.value + 10 * te.value / 100 < tei.value) ∨\n        (te.value - 10 * te.value / 100 > tei.value)),\n    subsystemStatuses := x.telemetryElements.filter (fun ss => decide (ss ∈ x.subsystemStatus)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "monitoredElements",
+            "deviationsDetected",
+            "subsystemStatuses"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 15.8
+  },
+  {
+    "id": "3.2.2.1.5.1/S2",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall compute the estimated position of the AV during Loss of Link (LOL) based upon the last known AV position and anticipated flight path based on current flight mode (e.g. flight route plan mode, emergency flight route plan mode, maintain current heading mode). [SSS146] TCS shall display a LOL timer to the operator initiating a LOL onset. [SSS536]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { estimatedPosition := x.lastKnownPosition + (match x.flightMode with\n    | \"flight route plan mode\" => 10\n    | \"emergency flight route plan mode\" => 5\n    | \"maintain current heading mode\" => 2\n    | _ => 0),\n    lolTimerActive := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "estimatedPosition",
+            "lolTimerActive"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.1
+  },
+  {
+    "id": "3.2.2.2/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall be capable of being interoperable with the installed payloads across the 5 levels of UAV interaction. [SSS012] The TCS will have the capability to control and monitor the AV payload(s). [SSS147] The TCS shall have the capability to receive data from and control payloads on an AV that is being controlled from another TCS. [SSS148] The TCS shall provide the necessary system capabilities required for payload control beyond line of sight via uplink command of two air vehicles of the same type using sequential communication techniques. [SSS149] Sequential communication means alternatively communicating with one air vehicle and then the other.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { tcsId := x.tcsId,\n    payloadId := x.payloadId,\n    data := x.data,\n    controlStatus := decide ((∃ j ∈ [0, 1], x.data.length > 0 ∧\n                       (j = 0 → x.data.any (fun d => d = \"start\") ∧\n                       x.data.any (fun d => d = \"end\")) ∧\n                       (j = 1 → x.data.any (fun d => d = \"start1\") ∧\n                       x.data.any (fun d => d = \"end1\")))) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "tcsId",
+            "payloadId",
+            "data",
+            "controlStatus"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 14.8
+  },
+  {
+    "id": "3.2.2.2/S3",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall receive, process, and present payload data to the operator so that the status of the payload can be determined. [SSS151]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { presentedData := x.payloadData.filter (fun pd => pd.status ≠ \"\") }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "presentedData"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.1
+  },
+  {
+    "id": "3.2.2.2.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall permit the operator to control the payload using all methods supported by the payload installed in the selected AV. [SSS152] The TCS shall provide a graphical user interface display for the purpose of controlling the payload. [SSS153] The TCS shall provide override of payload automated as well as preprogrammed inputs. [SSS154]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.payloadControl ∈ i.payloadMethods`. Change the function so that they hold (the contract is locked). What to do: (1) change `payloadControl` so that `o.payloadControl ∈ x.payloadMethods` holds. Counterexample (evaluated by Lean): for input `{ payloadMethods := [], override := true }` your function `SpecImpl` returns `{ payloadControl := \"override\" }`, which `Spec.post` rejects; false for this input: `o.payloadControl ∈ i.payloadMethods`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "types",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { payloadControl := if x.override = true then \"override\" else \"manual\" }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ payloadMethods := [], override := true }` your function `SpecImpl` returns `{ payloadControl := \"override\" }`, which `Spec.post` rejects; false for this input: `o.payloadControl ∈ i.payloadMethods`.",
+          "for input `{ payloadMethods := [\"manual\", \"override\"], override := true }` your function `SpecImpl` returns `{ payloadControl := \"manual\" }`, but `Spec.post` needs e.g. `{ payloadControl := \"override\" }` (change `payloadControl`); false for this input: `o.payloadControl = \"override\" ↔ i.override = true`.",
+          "for input `{ payloadMethods := [], override := true }` your function `SpecImpl` returns `{ payloadControl := \"override\" }`, which `Spec.post` rejects; false for this input: `o.payloadControl ∈ i.payloadMethods`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 40.5
+  },
+  {
+    "id": "3.2.2.3.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall be capable of interfacing with the specified data terminal and issuing data link terminal commands required to establish, control, and maintain the data link with a selected AV. [SSS159] Data terminal control shall include, but is not limited to, antenna pointing control, transmitter control, and receiver control. [SSS160] The TCS shall be capable of automatically selecting the proper mode of operation for the selected data terminal. [SSS161] As a minimum the TCS LOS data terminal control modes shall include acquisition, autotrack, search, manual point, omni directional, as well as directional modes of operation, if applicable to the selected data link. [SSS162] The operator shall be able to manually override any automatic data terminal control mode selection if desired, except during Emission Control (EMCON) and Hazards of Electromagnetic Radiation to Ordnance (HERO) conditions. [SSS163] The TCS shall support a LOS data link and SATCOM data link capability. [SSS164] For shipboard operations, the TCS shall provide the capability to switch to a second LOS antenna, if a second antenna is available, when desired (e.g. the currently active antenna is masked by shipboard obstructions). [SSS116] The TCS shall provide the capability to switch to a SATellite COMmunication (SATCOM) antenna, if the selected AV has SATCOM capability, when desire (e.g. the AV proceeds beyond LOS range as well as when LOS is obstructed). [SSS117] The TCS shall provide an interactive display for the purpose of controlling the data link terminal. [SSS165]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": false,
+      "mode": "chain",
+      "attempts": 3,
+      "contracts": [
+        "ComputeAntennaContract",
+        "ApplyModeContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 4,
+        "of": 5
+      },
+      "error": "L1: PO2 could not be proved: `grind` failed\ncase grind.2.2.2.2.2.2.2.2.2\nmode : String\nantenna : Option Nat\navHasSatcom : Bool\nhpre :\n  { mode := mode, antenna := antenna, avHasSatcom := avHasSatcom }.mode ∈\n      [\"acquisition\", \"autotrack\", \"search\", \"manual point\", \"omni directional\", \"directional\"] ∨",
+      "error_class": "po2",
+      "stages": [
+        "check",
+        "check",
+        "check",
+        "returned"
+      ],
+      "carried_by_harness": [
+        "mode"
+      ],
+      "stopped": "the same failure 3 times",
+      "code": "structure Mid where\n  antenna : Option Nat\n  mode : String\n  deriving DecidableEq, Repr\n\ndef ComputeAntennaContract : Contract Input Mid where\n  pre  := fun i => i.mode ∈ [\"acquisition\", \"autotrack\", \"search\", \"manual point\", \"omni directional\", \"directional\"] ∨\n                   (i.mode = \"EMCON\" ∧ i.antenna.isSome) ∨\n                   (i.mode = \"HERO\" ∧ i.antenna.isSome) ∨\n                   i.avHasSatcom\n  post := fun i m => (m.antenna = if i.mode = \"omni directional\" then none else i.antenna) ∧ m.mode = i.mode\n\ndef ApplyModeContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.mode = m.mode) ∧\n                     (o.antenna = if m.mode = \"omni directional\" then none else m.antenna) ∧\n                     (m.mode = \"acquisition\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"autotrack\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"search\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"manual point\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"directional\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"EMCON\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"HERO\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"SATCOM\" → o.antenna = m.antenna) ∧\n                     (m.mode = \"EMCON\" ∨ m.mode = \"HERO\" ∨ m.mode = \"SATCOM\" → o.antenna = m.antenna)\n\n"
+    },
+    "l2": [],
+    "seconds": 65.3
+  },
+  {
+    "id": "3.2.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS will have the functionality necessary to manage all aspects of payload product handling to include receiving, processing, displaying, and performing limited exploitation.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { success := decide ((x.operation = \"receive\" → x.data ≠ \"\" ∧ x.data.length ≤ 1000) ∧\n    (x.operation = \"process\" → x.data ≠ \"\" ∧ x.data.length ≤ 1000) ∧\n    (x.operation = \"display\" → x.data ≠ \"\" ∧ x.data.length ≤ 1000) ∧\n    (x.operation = \"exploit\" → x.data ≠ \"\" ∧ x.data.length ≤ 1000)),\n    message := \"\",\n    payloadId := x.payloadId }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "success",
+            "message",
+            "payloadId"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 16.8
+  },
+  {
+    "id": "3.2.3.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall have the functionality to process payload product data from Electro Optical (EO), Infrared (IR), and Synthetic Aperture Radar (SAR) payloads. [SSS182] This functionality, as a minimum, shall include: formatting, storing, internally routing, and recording the video [SSS190]; creating and storing a freeze frame of the video [SSS191]; retrieving and displaying the video [SSS192]; printing a hard copy of freeze frame video [SSS193]; and processing digital imagery for export and dissemination [SSS194].",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { formatted := x.video,\n    stored := x.video,\n    routed := x.video,\n    recorded := x.video,\n    freezeFrameStored := x.freezeFrame,\n    videoRetrieved := x.video,\n    freezeFramePrinted := x.freezeFrame,\n    imageryProcessed := x.video }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "formatted",
+            "stored",
+            "routed",
+            "recorded",
+            "freezeFrameStored",
+            "videoRetrieved",
+            "freezeFramePrinted",
+            "imageryProcessed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.9
+  },
+  {
+    "id": "3.2.3.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall have the functionality to conduct limited exploitation, to include voice and textual reporting for spot and mission objectives, on the payload product data. [SSS200] Limited exploitation, as a minimum, will include image enhancement and annotation.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { enhancedImage := if x.payloadData ≠ \"\" ∧ x.spotObjective ∨ x.missionObjective then \"enhanced123\" else \"\",\n    annotation := if x.payloadData ≠ \"\" ∧ x.spotObjective ∨ x.missionObjective then \"annotated123\" else \"\",\n    report := if x.payloadData ≠ \"\" ∧ x.spotObjective ∨ x.missionObjective then \"report123\" else \"\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "enhancedImage",
+            "annotation",
+            "report"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 6.7
+  },
+  {
+    "id": "3.2.3.3/S2",
+    "kind": "requirement",
+    "requirement_text": "The image enhancement capability shall include contrast, brightness, edge enhancement, and sharpness. [SSS201] The TCS shall provide the capability to capture frozen-frames of imagery and store these frozen images for further review and processing. [SSS202] The TCS shall have the capability to display Near-Real Time (NRT) imagery to include, as a minimum, date/time group, target location coordinates when the target is in the center of the field of view, north seeking arrow, and AV position and heading. [SSS203] The TCS shall provide the capability to compute the range and bearing between two geographic positions located on the payload imagery display. [SSS560]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `(o.frozen_frame = i.imagery) ∧\n                     (o.nrt_imagery = i.imagery) ∧\n                     (o.range = 0) ∧\n                     (o.bearing = 0) ↔\n                     (i.north_arrow = true) ∧\n                     (i.target_location = \"center\") ∧\n                     (i.pos1 ≠ i.pos2)`. Change the function so that they hold (the contract is locked). What to do: (1) change `frozen_frame`, `nrt_imagery`, `range`, `bearing` so that `(o.frozen_frame = x.imagery) ∧ (o.nrt_imagery = x.imagery) ∧ (o.range = 0) ∧ (o.bearing = 0) ↔ (x.north_arrow = true) ∧ (x.target_location = \"center\") ∧ (x.pos1 ≠ x.pos2)` holds. Counterexample (evaluated by Lean): for input `{ imagery := \"image1\", date_time_group := \"2023-10-01 12:00:00\", target_location := \"a\", north_arrow := true, av_position := \"AV1\", av_heading := \"N10\", pos1 := \"P1\", pos2 := \"P2\" }` your function `SpecImpl` returns `{ frozen_frame := \"image1\", nrt_imagery := \"image1\", range := 0, bearing := 0 }`, but `Spec.post` needs e.g. `{ frozen_frame := \"2023-10-01 12:00:00\", nrt_imagery := \"image1\", range := 0, bearing := 0 }` (change `frozen_frame`); false for this input: `(o.frozen_frame = i.imagery) ∧ (o.nrt_imagery = i.imagery) ∧ (o.range = 0) ∧ (o.bearing = 0) ↔ (i.north_arrow = true) ∧ (i.target_location = \"center\") ∧ (i.pos1 ≠ i.pos2)`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "static",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { frozen_frame := x.imagery,\n    nrt_imagery := x.imagery,\n    range := 0,\n    bearing := 0 }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ imagery := \"image1\", date_time_group := \"2023-10-01 12:00:00\", target_location := \"a\", north_arrow := true, av_position := \"AV1\", av_heading := \"N10\", pos1 := \"P1\", pos2 := \"P2\" }` your function `SpecImpl` returns `{ frozen_frame := \"image1\", nrt_imagery := \"image1\", range := 0, bearing := 0 }`, but `Spec.post` needs e.g. `{ frozen_frame := \"2023-10-01 12:00:00\", nrt_imagery := \"image1\", range := 0, bearing := 0 }` (change `frozen_frame`); false for this input: `(o.frozen_frame = i.imagery) ∧ (o.nrt_imagery = i.imagery) ∧ (o.range = 0) ∧ (o.bearing = 0) ↔ (i.north_arrow = true) ∧ (i.target_location = \"center\") ∧ (i.pos1 ≠ i.pos2)`.",
+          "for input `{ imagery := \"image1\", date_time_group := \"2023-10-01 12:00:00\", target_location := \"center\", north_arrow := true, av_position := \"AV1\", av_heading := \"N10\", pos1 := \"P1\", pos2 := \"P2\" }` your function `SpecImpl` returns `{ frozen_frame := \"2023-10-01 12:00:00\", nrt_imagery := \"image1\", range := 0, bearing := 0 }`, but `Spec.post` needs e.g. `{ frozen_frame := \"image1\", nrt_imagery := \"image1\", range := 0, bearing := 0 }` (change `frozen_frame`); false for this input: `(o.frozen_frame = i.imagery) ∧ (o.nrt_imagery = i.imagery) ∧ (o.range = 0) ∧ (o.bearing = 0) ↔ (i.north_arrow = true) ∧ (i.target_location = \"center\") ∧ (i.pos1 ≠ i.pos2)`.",
+          "for input `{ imagery := \"image1\", date_time_group := \"2023-10-01 12:00:00\", target_location := \"a\", north_arrow := true, av_position := \"AV1\", av_heading := \"N10\", pos1 := \"P1\", pos2 := \"P2\" }` your function `SpecImpl` returns `{ frozen_frame := \"image1\", nrt_imagery := \"image1\", range := 0, bearing := 0 }`, but `Spec.post` needs e.g. `{ frozen_frame := \"2023-10-01 12:00:00\", nrt_imagery := \"image1\", range := 0, bearing := 0 }` (change `frozen_frame`); false for this input: `(o.frozen_frame = i.imagery) ∧ (o.nrt_imagery = i.imagery) ∧ (o.range = 0) ∧ (o.bearing = 0) ↔ (i.north_arrow = true) ∧ (i.target_location = \"center\") ∧ (i.pos1 ≠ i.pos2)`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 84.5
+  },
+  {
+    "id": "3.2.5.2/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS will have the functionality to process received C4I messages and to prepare C4I messages for transmission.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ processedMessages := x.receivedMessages, transmittedMessages := x.receivedMessages }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": false,
+      "mode": "chain",
+      "attempts": 5,
+      "contracts": [
+        "ProcessMessagesContract",
+        "TransmitMessagesContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 4,
+        "of": 5
+      },
+      "error": "<generated>:39:56: error(lean.invalidField): Invalid field `processedMessages`: The environment does not contain `C4IMessage.processedMessages`, so it is not possible to project the field `processedMessages` from an expression\n  m\nof type `C4IMessage`\n<generated>:39:87: error(lean.invalidField): Invalid field notation: Type of\n  p\nis not known; cannot resolve field `content`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `C4IMessage.content`\n  • `Mid.content`\n",
+      "error_class": "unknown-field",
+      "stages": [
+        "static",
+        "names",
+        "names",
+        "static",
+        "names",
+        "returned"
+      ],
+      "code": "structure Mid where\n  processedMessages : List C4IMessage\n  content : String\n  deriving DecidableEq, Repr\n\ndef ProcessMessagesContract : Contract Input Mid where\n  pre  := fun i => i.receivedMessages.Nodup\n  post := fun i m => m.processedMessages.length = i.receivedMessages.length ∧\n                     (∀ m ∈ i.receivedMessages, ∃ p ∈ m.processedMessages, m.content = p.content)\n\ndef TransmitMessagesContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.processedMessages.length = m.processedMessages.length ∧\n                     o.transmittedMessages.length = o.processedMessages.length ∧\n                     (∀ p ∈ m.processedMessages, ∃ t ∈ o.transmittedMessages, p.content = t.content)"
+    },
+    "l2": [],
+    "seconds": 14.5
+  },
+  {
+    "id": "3.2.5.2/S2",
+    "kind": "requirement",
+    "requirement_text": "Processing will include formatting, storing, routing, and display.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { formatted := x.data ++ x.format,\n    stored := true,\n    routed := true,\n    displayed := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "formatted",
+            "stored",
+            "routed",
+            "displayed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.5
+  },
+  {
+    "id": "3.2.5.2.1/S2",
+    "kind": "requirement",
+    "requirement_text": "Create Tactical Communications Messages to include United States Message Text Format (USMTF), Tactical Fire (TACFIRE), Over The Horizon Gold (OTH-Gold), and Intelligence and Electronic Warfare Character Oriented Message Catalog (IEWCOMCAT) For Transmission (specific message types will be identified in the all applicable TCS to C4I IDDs) [SSS230] 2.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { usmtf := x.messages.filter (fun m => m.all (fun c => c.isAlphanum)),\n    tacfire := x.messages.filter (fun m => m.all (fun c => c.isAlphanum) ∧ m.length = 4),\n    othgold := x.messages.filter (fun m => m.all (fun c => c.isAlphanum) ∧ m.length = 6),\n    iewcomcat := x.messages.filter (fun m => m.all (fun c => c.isAlphanum) ∧ m.length = 8) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "usmtf",
+            "tacfire",
+            "othgold",
+            "iewcomcat"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.8
+  },
+  {
+    "id": "3.2.11/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall allow authorized operators to install software upgrades via CD-ROM as well as other media storage devices. [SSS276] The TCS shall restrict operator access to this capability via password protection. [SSS277] The TCS shall provide the capability for Authorized Operators to modify all TCS programmable parameters. [SSS278] As a minimum, the TCS shall restrict Operator access to this capability via password protection. [SSS279] The TCS shall be capable of importing National Imagery Mapping Agency (NIMA) Digital Terrain Elevation Data (DTED), Digital Feature Analysis Data (DFAD), Arc Digitized Raster Graphic and scanned hard copy maps, via compact disk. [SSS280] The TCS shall be capable of importing map information via operator procedure [SSS555] and shall be capable of incorporating vector format and Compressed ADRG (CADRG) maps. [SSS281]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { success := decide (x.operatorPassword = \"authorized\" ∧\n    (x.mediaType = \"CD-ROM\" ∨ x.mediaType = \"other storage device\") ∧\n    (x.mediaData = \"NIMA DTED\" ∨ x.mediaData = \"NIMA DFAD\" ∨\n     x.mediaData = \"Arc Digitized Raster Graphic\" ∨ x.mediaData = \"scanned hard copy maps\" ∨\n     x.mediaData = \"vector format\" ∨ x.mediaData = \"CADRG\")),\n    message := \"\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "success",
+            "message"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.0
+  },
+  {
+    "id": "3.3/S2",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall provide the capability to interface with equipment necessary to provide connectivity with standard DoD tactical (VHF, UHF, and UHF/VHF) radios, Mobile Subscriber Equipment, and military and commercial satellite communications equipment. [SSS285] The TCS shall interface with external mission tasking systems (e.g., receive tasking orders, coordinate mission certification). [SSS286] The TCS shall provide the system functionality necessary to interface with the data terminal. [SSS287] The TCS shall provide the system functionality to allow interfacing with external systems via a local area network. [SSS288] The TCS shall provide external interfaces to launch and recovery systems. [SSS289]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "<generated>:35:25: error(lean.unknownIdentifier): Unknown constant `List.mk`\n",
+        "error_class": "unknown-name",
+        "stages": [
+          "names",
+          "names",
+          "names",
+          "names",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { taskingAcknowledged := decide (x.taskingOrders.any (fun order => order = \"ACKNOWLEDGE\")),\n    networkInterfaces := List.mk \"LAN1\",\n    launchRecovery := true }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times"
+      }
+    ],
+    "seconds": 8.4
+  },
+  {
+    "id": "3.3.1.4/S2",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall provide an interface between the TCS and external data storage systems. [SSS317] The TCS shall have the functionality to transfer digital data as well as digital imagery to and from external data storage systems. [SSS318] Details of the Tactical Control System (TCS) to external data storage interface will be defined in the TCS to External Data Storage IDD, TCS256.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transferred := decide ((x.data.all (fun d => d ≠ \"\") →\n     x.data.length ≤ 1000) ∧\n    (x.data.any (fun d => d = \"\") →\n     x.data.length = 0)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transferred"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.3
+  },
+  {
+    "id": "3.3.1.6/S2",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall have an interface to a source of current navigation information. [SSS321] As a minimum this information will include the location of all data terminals, launch and recovery sites, and the controlling TCS.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `∀ g ∈ o.geopositionalData, g ∈ i.locationData ∧\n                     (o.geopositionalData = i.locationData ↔\n                      (∃ g ∈ i.locationData, g = \"controllingTCS\") ∧\n                      (∃ l ∈ i.locationData, l = \"launchSite\") ∧\n                      (∃ r ∈ i.locationData, r = \"recoverySite\") ∧\n                      (∃ t ∈ i.locationData, t = \"dataTerminal\"))`. Change the function so that they hold (the contract is locked). What to do: (1) build `geopositionalData` with `List.filter` / `List.map` over an input list so that `∀ g ∈ o.geopositionalData, g ∈ x.locationData ∧ (o.geopositionalData = x.locationData ↔ (∃ g ∈ x.locationData, g = \"controllingTCS\") ∧ (∃ l ∈ x.locationData, l = \"launchSite\") ∧ (∃ r ∈ x.locationData, r = \"recoverySite\") ∧ (∃ t ∈ x.locationData, t = \"dataTerminal\"))` holds for every element. Counterexample (evaluated by Lean): for input `{ locationData := [\"\"] }` your function `SpecImpl` returns `{ geopositionalData := [\"\"] }`, which `Spec.post` rejects; false for this input: `∀ g ∈ o.geopositionalData, g ∈ i.locationData ∧ (o.geopositionalData = i.locationData ↔ (∃ g ∈ i.locationData, g = \"controllingTCS\") ∧ (∃ l ∈ i.locationData, l = \"launchSite\") ∧ (∃ r ∈ i.locationData, r = \"recoverySite\") ∧ (∃ t ∈ i.locationData, t = \"dataTerminal\"))`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { geopositionalData := x.locationData }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ locationData := [\"\"] }` your function `SpecImpl` returns `{ geopositionalData := [\"\"] }`, which `Spec.post` rejects; false for this input: `∀ g ∈ o.geopositionalData, g ∈ i.locationData ∧ (o.geopositionalData = i.locationData ↔ (∃ g ∈ i.locationData, g = \"controllingTCS\") ∧ (∃ l ∈ i.locationData, l = \"launchSite\") ∧ (∃ r ∈ i.locationData, r = \"recoverySite\") ∧ (∃ t ∈ i.locationData, t = \"dataTerminal\"))`.",
+          "for input `{ locationData := [\"\"] }` your function `SpecImpl` returns `{ geopositionalData := [] }`, which `Spec.post` rejects; false for this input: `o.geopositionalData.length = i.locationData.length`.",
+          "for input `{ locationData := [\"\"] }` your function `SpecImpl` returns `{ geopositionalData := [] }`, which `Spec.post` rejects; false for this input: `o.geopositionalData.length = i.locationData.length`."
+        ],
+        "cex_found": 5,
+        "cex_tried": 5
+      }
+    ],
+    "seconds": 78.8
+  },
+  {
+    "id": "3.4.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall provide an internal interface for the SAR Processor in order to disseminate SAR information (to include imagery and telemetry) to other components of the TCS. [SSS330] The SAR Processor interface requirements and specifications will be defined in the TCS to SAR Processor IDD, TCS 240.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ disseminated := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { disseminated := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "disseminated"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.5
+  },
+  {
+    "id": "3.4.7/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall be able to access data storage devices. [SSS339] The TCS shall have the functionality to transfer digital data as well as digital imagery to and from data storage devices. [SSS340]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 2,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "check",
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { success := (x.data = \"\" ∧ x.image = \"\") ∨ (x.data ≠ \"\" ∧ x.image = \"\" ∧ x.device = x.device) ∨ (x.image ≠ \"\" ∧ x.data = \"\" ∧ x.device = x.device), device := x.device }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "success",
+            "device"
+          ]
+        },
+        "counterexamples": [
+          "for input `{ data := \"12345\", image := \"a\", device := \"storage1\" }` your function `SpecImpl` returns `{ success := true, device := \"storage1\" }`, but `Spec.post` needs e.g. `{ success := false, device := \"storage1\" }` (change `success`); false for this input: `o.success = true ↔ (i.data ≠ \"\" → i.image = \"\" ∧ i.device = o.device) ∧ (i.image ≠ \"\" → i.data = \"\" ∧ i.device = o.device)`."
+        ],
+        "cex_found": 1,
+        "cex_tried": 1
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 17.3
+  },
+  {
+    "id": "3.8.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall be designed to protect its communication and data links against enemy Electronic Warfare (EW) threats, physical anti-radiation weaponry and physical destruction. [SSS366] All hardware, software, documentation, and sensitive information processed by TCS shall be physically protected, minimally at the level determined by the risk index computed in Section 3.8.1, to prevent intentional as well as unintentional disclosure, destruction, and modification. [SSS367] The TCS shall be approved for operation at the same level as the systems with which it interfaces. [SSS368]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { approved := decide ((x.documentation ≠ \"\" ∧ x.sensitiveInfo ≠ \"\" ∧\n     x.riskIndex ≤ x.riskIndex)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "approved"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "3.10.1/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS hardware will provide the functionality and capability to receive, process, and disseminate video and telemetry data from the AV and payload; perform mission planning; monitor and control the payload; monitor and control the AV; and monitor and control the data links.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { processedVideoData := x.videoData,\n    processedTelemetryData := x.telemetryData,\n    missionPlanStatus := \"processed\",\n    payloadControlStatus := \"monitored and controlled\",\n    avControlStatus := \"monitored and controlled\",\n    dataLinkControlStatus := \"monitored and controlled\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "processedVideoData",
+            "processedTelemetryData",
+            "missionPlanStatus",
+            "payloadControlStatus",
+            "avControlStatus",
+            "dataLinkControlStatus"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 8.4
+  },
+  {
+    "id": "3.10.2/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS throughput shall not exceed 50% of the throughput capability delivered over any 10 second period [SSS389], and as an objective throughput shall not exceed 25% of throughput capability delivered over any 10 second period. [SSS390].",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ elapsedMicros := 0 }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { elapsedMicros := 10000000 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "elapsedMicros"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.7
+  },
+  {
+    "id": "3.10.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS software will provide the functionality and capability to receive, process, and disseminate video and telemetry data from the AV and payload; perform mission planning; monitor and control the payload; monitor and control the AV; and monitor and control the data links.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { processedVideoData := x.videoData,\n    processedTelemetry := x.telemetry,\n    missionPlanStatus := if x.missionPlan ≠ \"\" then \"planned\" else \"not planned\",\n    payloadStatus := if true then \"monitored\" else \"not monitored\",\n    avStatus := if true then \"controlled\" else \"not controlled\",\n    dataLinksStatus := if true then \"monitored\" else \"not monitored\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "processedVideoData",
+            "processedTelemetry"
+          ],
+          "model": [
+            "missionPlanStatus",
+            "payloadStatus",
+            "avStatus",
+            "dataLinksStatus"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 10.0
+  },
+  {
+    "id": "3.11.3/S1",
+    "kind": "requirement",
+    "requirement_text": "The TCS maintainability will be considered in every phase of the design and development process and shall achieve a system maintainability (Mean Time To Repair MTTR) equal to or greater than that which is specified in the Predator and Outrider ORDs. [SSS411] The Design features shall be included to: [SSS412]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 2,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "check",
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { mttrAchieved := x.mttrSpec + 1 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "mttrAchieved"
+          ]
+        },
+        "counterexamples": [
+          "for input `{ mttrSpec := 0 }` your function `SpecImpl` returns `{ mttrAchieved := 0 }`, but `Spec.post` needs e.g. `{ mttrAchieved := 1 }` (change `mttrAchieved`); false for this input: `o.mttrAchieved = i.mttrSpec → i.mttrSpec.any (fun x _ => x ≥ 0) ∧ o.mttrAchieved.any (fun x _ => x ≥ 0)`."
+        ],
+        "cex_found": 1,
+        "cex_tried": 1
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 13.8
+  },
+  {
+    "id": "3.11.4/I3",
+    "kind": "requirement",
+    "requirement_text": "TPM denotes Total Preventative Maintenance",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { TPM := x.TPM,\n    failures := x.failures,\n    uptime := x.TPM - x.failures }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "TPM",
+            "failures",
+            "uptime"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 6.0
+  },
+  {
+    "id": "3.11.4/I4",
+    "kind": "requirement",
+    "requirement_text": "TCM denotes Total Corrective Maintenance",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ApplyResultContract` is an identity: its `post` only copies `Mid` fields to `Output`, so `ComputeMaintenanceContract` does all the work of `Spec`. Leave part of the work to `ApplyResultContract`: `ComputeMaintenanceContract` states an intermediate result in `Mid`, and `ApplyResultContract` states `o` in terms of it.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  succeeded : Bool\n  totalMaintenance : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeMaintenanceContract : Contract Input Mid where\n  pre  := fun i => i.failedAttempts < 3\n  post := fun i m => m.succeeded = true ↔ i.failedAttempts < 3 ∧\n                     m.totalMaintenance = i.totalMaintenance + 1\n\ndef ApplyResultContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.succeeded = m.succeeded ∧\n                     o.totalMaintenance = m.totalMaintenance"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { succeeded := decide (x.failedAttempts < 3),\n    totalMaintenance := if x.failedAttempts < 3 then x.totalMaintenance + 1 else x.totalMaintenance }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "succeeded"
+          ],
+          "model": [
+            "totalMaintenance"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 7.9
+  },
+  {
+    "id": "3.11.4/I5",
+    "kind": "requirement",
+    "requirement_text": "TALDT denotes Total Administrative and Logistic Downtime",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { availability := 100 - x.downtime }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "availability"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "3.11.6/S1",
+    "kind": "requirement",
+    "requirement_text": "Hardware and software shall be selected for use in the TCS with the goal of providing ease of future changes to the TCS elements. [SSS418] The object of portability for the TCS is to select or develop hardware which will readily host emerging software packages and software which will be as independent of host hardware as possible.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ hardware := x.hardware, software := x.software }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ComputeHardwareContract` is an identity: its `post` only copies `Input` fields, so `DecideSoftwareContract` does all the work of `Spec`. The first component must compute a result that is different for different inputs: give `Mid` a field for it and state it in the `post` of `ComputeHardwareContract` in terms of `i`. A field that is always the same (`m.ok = true`) does not count.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  hardware : String\n  software : String\n  deriving DecidableEq, Repr\n\ndef ComputeHardwareContract : Contract Input Mid where\n  pre  := fun i => true\n  post := fun i m => (m.hardware = i.hardware ∧ m.software = i.software) ∧ m.software = i.software\n\ndef DecideSoftwareContract : Contract Mid Output where\n  pre  := fun _ => true\n  post := fun m o => (o.hardware = m.hardware ∧ o.software = m.software) ∨\n                     (o.hardware ≠ m.hardware ∧ o.software = m.software ∧\n                      (o.hardware.contains \"emerging\" ∨ o.hardware.contains \"flexible\" ∨\n                       o.hardware.contains \"modular\" ∨ o.hardware.contains \"adaptable\")) ∧\n                     (o.software ≠ m.software ∧ o.hardware = m.hardware ∧\n                      (o.software.contains \"independent\" ∨\n                       o.software.contains \"portable\" ∨\n                       o.software.contains \"cross-platform\"))\n\n"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `(o.hardware = i.hardware ∧ o.software = i.software) ∨\n                     (o.hardware ≠ i.hardware ∧ o.software = i.software ∧\n                      \n                      (o.hardware.contains \"emerging\" ∨ o.hardware.contains \"flexible\" ∨\n                       o.hardware.contains \"modular\" ∨ o.hardware.contains \"adaptable\"))`; `o.software ≠ i.software`; `o.software.contains \"independent\" ∨\n                      o.software.contains \"portable\" ∨\n                      o.software.contains \"cross-platform\"`. Change the function so that they hold (the contract is locked). What to do: (1) change `hardware`, `software` so that `(o.hardware = x.hardware ∧ o.software = x.software) ∨ (o.hardware ≠ x.hardware ∧ o.software = x.software ∧ (o.hardware.contains \"emerging\" ∨ o.hardware.contains \"flexible\" ∨ o.hardware.contains \"modular\" ∨ o.hardware.contains \"adaptable\"))` holds. (2) change `software` so that `o.software ≠ x.software` holds. (3) compute `software` from the input (count / compare / arithmetic) so that `o.software.contains \"independent\" ∨ o.software.contains \"portable\" ∨ o.software.contains \"cross-platform\"` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ hardware := \"emerging\", software := \"\" }` your function `SpecImpl` returns `{ hardware := \"emerging\", software := \"independent\" }`, but `Spec.post` needs e.g. `{ hardware := \"eme",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { hardware := x.hardware,\n    software := if x.software.contains \"independent\" ∨ x.software.contains \"portable\" ∨ x.software.contains \"cross-platform\" then\n                  if x.hardware.contains \"emerging\" ∨ x.hardware.contains \"flexible\" ∨ x.hardware.contains \"modular\" ∨ x.hardware.contains \"adaptable\" then\n                    x.software\n                  else\n                    \"independent\"\n                else\n                  \"independent\" }",
+        "harness_only": false,
+        "stopped": "the same check failed 4 times in a row",
+        "counterexamples": [
+          "for input `{ hardware := \"emerging\", software := \"\" }` your function `SpecImpl` returns `{ hardware := \"emerging\", software := \"independent\" }`, but `Spec.post` needs e.g. `{ hardware := \"emerging\", software := \"\" }` (change `software`); false for this input: `(o.hardware = i.hardware ∧ o.software = i.software) ∨ (o.hardware ≠ i.hardware ∧ o.software = i.software ∧ (o.hardware.contains \"emerging\" ∨ o.hardware.contains \"flexible\" ∨ o.hardware.contains \"modular\" ∨ o.hardware.contains \"adaptable\"))`.",
+          "for input `{ hardware := \"emerging\", software := \"\" }` your function `SpecImpl` returns `{ hardware := \"emerging\", software := \"portable\" }`, but `Spec.post` needs e.g. `{ hardware := \"emerging\", software := \"\" }` (change `software`); false for this input: `(o.hardware = i.hardware ∧ o.software = i.software) ∨ (o.hardware ≠ i.hardware ∧ o.software = i.software ∧ (o.hardware.contains \"emerging\" ∨ o.hardware.contains \"flexible\" ∨ o.hardware.contains \"modular\" ∨ o.hardware.contains \"adaptable\"))`.",
+          "for input `{ hardware := \"emerging\", software := \"\" }` your function `SpecImpl` returns `{ hardware := \"emerging\", software := \"independent\" }`, but `Spec.post` needs e.g. `{ hardware := \"emerging\", software := \"\" }` (change `software`); false for this input: `(o.hardware = i.hardware ∧ o.software = i.software) ∨ (o.hardware ≠ i.hardware ∧ o.software = i.software ∧ (o.hardware.contains \"emerging\" ∨ o.hardware.contains \"flexible\" ∨ o.hardware.contains \"modular\" ∨ o.hardware.contains \"adaptable\"))`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 91.9
+  },
+  {
+    "id": "3.12.6/S1",
+    "kind": "requirement",
+    "requirement_text": "After emplacement at the operational site, the TCS shall be capable of planning and launching a mission within 1 hour of tasking. [SSS441] Required activities include 1) mission planning of a minimum 1 waypoint mission, 2) preparing 2 AVs for flight, 3) data terminal set-up, 4) safety equipment emplaced, 5) and a single AV launched.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ elapsedMicros := 0, missionPlanned := true, avsPrepared := true, dataTerminalSetUp := true, safetyEquipmentEmplaced := true, avLaunched := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { elapsedMicros := 3600000000,\n    missionPlanned := true,\n    avsPrepared := true,\n    dataTerminalSetUp := true,\n    safetyEquipmentEmplaced := true,\n    avLaunched := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "missionPlanned",
+            "avsPrepared",
+            "dataTerminalSetUp",
+            "safetyEquipmentEmplaced",
+            "avLaunched"
+          ],
+          "model": [
+            "elapsedMicros"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 6.0
+  },
+  {
+    "id": "3.13.1/S4",
+    "kind": "requirement",
+    "requirement_text": "The TCS shall facilitate Human-Computer Interfaces (HCIs) that support operation of all system modes, functions, and capabilities. [SSS461] The Human Computer Interface (HCI) shall be designed and implemented in accordance with the TCS HCI Specification, TCS 108.[SSS462] The HCI shall provide redundancy in all operations, so that the loss of any one HCI input device does not prohibit operation of any TCS function. [SSS463] The TCS shall provide the functionality to display all HCI elements on any available monitor on the TCS workstation. [SSS464] The TCS shall be capable of displaying a window within a window format to include, as a minimum, displaying a video window overlaid on a map screen as well as a map screen overlaid on a video screen. [SSS465] The TCS shall provide full complementary control operations from the keyset as well as the X/Y control device (e.g., trackball, mouse, joystick). [SSS466] The TCS shall provide access to the DII Style Manager so that pointing device characteristics can be modified. [SSS467] The shall provide the functionality to have a maximum delay time of 1 second from operator command to system acknowledgement and response.[SSS 559] The TCS shall provide a capability for porting an off-the-shelf, complex control joystick with multiple toggle and multi-position switches as part of the TCS hardware suite. [SSS468] The TCS shall use graphical representations to convey information, such as system status, C4I links, and AV-GDT links. [SSS469] The TCS shall provide for multi-level information display tailoring by the operator. [SSS470] The TCS shall provide automated TCS system information, control options, and logical and simple operator guidance and support for immediate and adaptive responding to crisis situations. [SSS471] The TCS shall provide maximum automated system software support to system status monitoring and alerting of the TCS operator when a preset system parameter goes under as well as over a set threshold. [SSS472] The TCS shall provide the necessary processing, display, and control capabilities to ensure dynamic situational awareness input to the TCS operator. [SSS473] The TCS shall minimize alphanumeric data display in favor of graphic, pictorial information display [SSS474] The TCS HCI shall provide unambiguous AV and payload control and status feedback indicators to ensure safe, efficient operations of two AVs and their payloads by a single TCS station. [SSS475] The TCS shall provide for a specific icon shape on a constant contrast background, as well as other visual information coding mechanisms, to cue the TCS operator regarding which UAVs are under his or her primary control. [SSS476] The TCS HCI shall provide the capability to select and amplify an object and point on a map as well as payload screen. [SSS477] The TCS HCI shall provide coarse and fine payload control capabilities directly on the payload screen. [SSS478] The TCS HCI shall display the SAR imaging swath on the map display. [SSS479] The TCS HCI shall provide the on-screen capability to select and efficiently move as well as reorient a previously defined SAR imaging swath. [SSS480] The TCS HCI shall provide the capability to lock onto and hold a coordinate point on the payload imagery window. [SSS481] The TCS HCI shall provide the capability to display operator definable \"Lock Out\" zones around waypoints, Launch and Recovery Point (LRP), as well as any selected point on the AV flight path. [SSS482] The TCS HCI shall provide for a rapid means to cancel aural warnings. [SSS484] The TCS HCI shall provide for separation, grouping, and visual coding of multiple categories of alerts, to include Warnings, Cautions, and Advisories. [SSS485] The TCS HCI shall provide for visual Warnings, Cautions, and Advisories to be displayed at or near the center of the field of view, i.e., within a 30o cone, of all monitors in a TCS system. [SSS486] For AV safety as well as mission-critical Warnings, the TCS HCI shall provide a default selection as well as an override option, along with a selection of adaptive responses, and the minimum information necessary to assist the operator in responding quickly and adaptively to the emergency. [SSS487] The TCS HCI shall provide for on-screen information to include, as a minimum, overlays, headers, cursors, alphanumeric annotation, waypoints, crosshairs, designed to be visible against the complete spectrum of map and payload video backgrounds. [SSS488] The TCS HCI shall provide continuously-available, on-screen control functions for time and missioncritical operations, to include as a minimum print, freeze, declassification, mark VCR, declutter, cease RF transmission. [SSS489] The TCS HCI shall provide for the capability to automatically designate target locations from the payload screen onto the map screen. [SSS490]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ApplyMidContract` is an identity: its `post` only copies `Mid` fields to `Output`, so `ComputeElapsedContract` does all the work of `Spec`. Leave part of the work to `ApplyMidContract`: `ComputeElapsedContract` states an intermediate result in `Mid`, and `ApplyMidContract` states `o` in terms of it.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  elapsedMicros : Nat\n  mode : String\n  function : String\n  capability : String\n  deriving DecidableEq, Repr\n\ndef ComputeElapsedContract : Contract Input Mid where\n  pre  := fun i => i.mode ≠ \"\" ∧ i.function ≠ \"\" ∧ i.capability ≠ \"\"\n  post := fun i m => (m.elapsedMicros ≤ 1000000 ∧\n                     (m.elapsedMicros = 0 → i.mode = \"\" ∨ i.function = \"\" ∨ i.capability = \"\") ∧\n                     (m.elapsedMicros > 0 →\n                       i.mode ≠ \"\" ∧ i.function ≠ \"\" ∧ i.capability ≠ \"\" ∧\n                       m.elapsedMicros ≤ 1000000)) ∧ m.mode = i.mode ∧ m.function = i.function ∧ m.capability = i.capability\n\ndef ApplyMidContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.elapsedMicros = m.elapsedMicros ∧\n                     o.mode = m.mode ∧ o.function = m.function ∧ o.capability = m.capability\n\n"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { elapsedMicros := if x.mode = \"\" ∨ x.function = \"\" ∨ x.capability = \"\" then 0 else 1000000,\n    mode := x.mode,\n    function := x.function,\n    capability := x.capability }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "mode",
+            "function",
+            "capability"
+          ],
+          "model": [
+            "elapsedMicros"
+          ]
+        },
+        "counterexamples": [],
+        "cex_found": 0,
+        "cex_tried": 1
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 24.9
+  },
+  {
+    "id": "3.14/S3",
+    "kind": "requirement",
+    "requirement_text": "TCS training and training support shall include the processes, procedures, techniques, training devices and equipment to train civilian, active duty and reserve military personnel to operate and support the TCS system. [SSS491] This will include: individual and crew training; new equipment training; initial, formal, and on-the-job training.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "<generated>:53:103: error: unexpected token ')'; expected '}'\n",
+        "error_class": "syntax",
+        "stages": [
+          "syntax",
+          "syntax",
+          "syntax",
+          "syntax",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { trainingComplete := decide (x.personnelType = \"civilian\" →\n                                 (x.trainingType = \"individual\" ∨ x.trainingType = \"new equipment\" ∨\n                                  x.trainingType = \"initial\" ∨ x.trainingType = \"formal\" ∨\n                                  x.trainingType = \"on-the-job\")) ∧\n                           (x.personnelType = \"active duty\" →\n                             (x.trainingType = \"individual\" ∨ x.trainingType = \"crew\" ∨\n                              x.trainingType = \"new equipment\" ∨ x.trainingType = \"initial\" ∨\n                              x.trainingType = \"formal\" ∨ x.trainingType = \"on-the-job\")) ∧\n                           (x.personnelType = \"reserve military\" →\n                             (x.trainingType = \"individual\" ∨ x.trainingType = \"new equipment\" ∨\n                              x.trainingType = \"initial\" ∨ x.trainingType = \"formal\" ∨\n                              x.trainingType = \"on-the-job\") ∧\n                             ¬ (x.personnelType = \"reserve military\" ∧ x.trainingType = \"crew\" ∧ true)))",
+        "harness_only": false,
+        "stopped": "the same failure 3 times"
+      }
+    ],
+    "seconds": 17.2
+  },
+  {
+    "id": "3.14/S5",
+    "kind": "requirement",
+    "requirement_text": "The TCS system shall provide, for the operator and maintainer, an embedded or add-on interactive training courseware with self-paced instruction, duplicating UAV flight performance characteristics, capabilities, and limitations. [SSS492] The OUTRIDER TCS system shall be compatible with the U.S.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 3,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "L1: `ComputeTrainingCoursewareContract` computes nothing: for every input that satisfies its `pre`, `m.trainingCourseware` always has the same value, so it is an identity with a constant added and `ApplyTrainingCoursewareContract` does all the work of `Spec`. The first component must produce a result that is different for different inputs (a filtered list, a computed value, a decision that can be true or false under `ComputeTrainingCoursewareContract.pre`).; PO2 fails: the two contracts together do not give these parts of `Spec.post`: `o.trainingCourseware = true ↔ i.operator ∨ i.maintainer`; `o.flightPerformance = true ↔ o.trainingCourseware`; `o.capabilities = true ↔ o.trainingCourseware`; `o.limitations = true ↔ o.trainingCourseware`. Whatever `Spec.post` says about the input must pass through `Mid`: `ComputeTrainingCoursewareContract.post` relates `Mid` to `Input` (copy a field with `m.f = i.f`, or state a result with `↔`), and `ApplyTrainingCoursewareContract.post` relates `Output` to `Mid`. A condition that is only in `ApplyTrainingCoursewareContract.pre` is not guaranteed by the chain.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "syntax",
+          "check",
+          "returned"
+        ],
+        "code": "structure Mid where\n  trainingCourseware : Bool\n  deriving DecidableEq, Repr\n\ndef ComputeTrainingCoursewareContract : Contract Input Mid where\n  pre  := fun i => i.operator ∨ i.maintainer\n  post := fun i m => m.trainingCourseware = true ↔ i.operator ∨ i.maintainer\n\ndef ApplyTrainingCoursewareContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.flightPerformance = true → m.trainingCourseware ∧\n                     o.capabilities = true → m.trainingCourseware ∧\n                     o.limitations = true → m.trainingCourseware"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "<generated>:34:25: error(lean.unknownIdentifier): Unknown identifier `trainingCourseware`\n<generated>:35:20: error(lean.unknownIdentifier): Unknown identifier `trainingCourseware`\n<generated>:36:19: error(lean.unknownIdentifier): Unknown identifier `trainingCourseware`\n",
+        "error_class": "unknown-name",
+        "stages": [
+          "names",
+          "names",
+          "names",
+          "names",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { trainingCourseware := decide (x.operator ∨ x.maintainer),\n    flightPerformance := trainingCourseware,\n    capabilities := trainingCourseware,\n    limitations := trainingCourseware }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times"
+      }
+    ],
+    "seconds": 22.7
+  },
+  {
+    "id": "3.14/S6",
+    "kind": "requirement",
+    "requirement_text": "Army Intelligence and Electronic Warfare Tactical Proficiency Trainer as an objective. [SSS493] The interactive courseware training capability for TCS shall be developed during Phase I and introduced to the user during scheduled demonstrations and tests. [SSS494] The training capability for performance of TCS functions shall include primary mission (flight route/payload) planning, mission control and monitoring, imagery processing, tactical communications, AV control communications and TCS system on line diagnostics. [SSS495] This capability will be qualified and improved during Phase I based upon use and feedback from qualified operators and users demonstrating TCS system equipment throughout Phase I.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `(o.flightRoute = i.flightRoute ∧\n                      o.payload = i.payload ∧\n                      o.imagery = i.imagery ∧\n                      o.comm = i.comm ∧\n                      o.avControl = i.avControl ∧\n                      o.diagnostics = i.diagnostics ∧\n                      o.qualified = true) ↔\n                    (i.flightRoute = \"example_route\" ∧\n                     i.payload = \"example_payload\" ∧\n                     i.imagery = \"example_imagery\" ∧\n                     i.comm = \"example_comm\" ∧\n                     i.avControl = \"example_av_control\" ∧\n                     i.diagnostics = \"example_diagnostics\")`. Change the function so that they hold (the contract is locked). What to do: (1) change `flightRoute`, `payload`, `imagery`, `comm`, `avControl`, `diagnostics`, `qualified` so that `(o.flightRoute = x.flightRoute ∧ o.payload = x.payload ∧ o.imagery = x.imagery ∧ o.comm = x.comm ∧ o.avControl = x.avControl ∧ o.diagnostics = x.diagnostics ∧ o.qualified = true) ↔ (x.flightRoute = \"example_route\" ∧ x.payload = \"example_payload\" ∧ x.imagery = \"example_imagery\" ∧ x.comm = \"example_comm\" ∧ x.avControl = \"example_av_control\" ∧ x.diagnostics = \"example_diagnostics\")` holds. Counterexample (evaluated by Lean): for input `{ flightRoute := \"a\", payload := \"example_payload\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { flightRoute := x.flightRoute,\n    payload := x.payload,\n    imagery := x.imagery,\n    comm := x.comm,\n    avControl := x.avControl,\n    diagnostics := x.diagnostics,\n    qualified := true }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ flightRoute := \"a\", payload := \"example_payload\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\" }` your function `SpecImpl` returns `{ flightRoute := \"a\", payload := \"example_payload\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\", qualified := true }`, but `Spec.post` needs e.g. `{ flightRoute := \"example_payload\", payload := \"example_payload\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\", qualified := true }` (change `flightRoute`); false for this input: `(o.flightRoute = i.flightRoute ∧ o.payload = i.payload ∧ o.imagery = i.imagery ∧ o.comm = i.comm ∧ o.avControl = i.avControl ∧ o.diagnostics = i.diagnostics ∧ o.qualified = true) ↔ (i.flightRoute = \"example_route\" ∧ i.payload = \"example_payload\" ∧ i.imagery = \"example_imagery\" ∧ i.comm = \"example_comm\" ∧ i.avControl = \"example_av_control\" ∧ i.diagnostics = \"example_diagnostics\")`.",
+          "for input `{ flightRoute := \"example_route\", payload := \"a\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\" }` your function `SpecImpl` returns `{ flightRoute := \"example_route\", payload := \"a\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\", qualified := true }`, but `Spec.post` needs e.g. `{ flightRoute := \"a\", payload := \"a\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\", qualified := true }` (change `flightRoute`); false for this input: `(o.flightRoute = i.flightRoute ∧ o.payload = i.payload ∧ o.imagery = i.imagery ∧ o.comm = i.comm ∧ o.avControl = i.avControl ∧ o.diagnostics = i.diagnostics ∧ o.qualified = true) ↔ (i.flightRoute = \"example_route\" ∧ i.payload = \"example_payload\" ∧ i.imagery = \"example_imagery\" ∧ i.comm = \"example_comm\" ∧ i.avControl = \"example_av_control\" ∧ i.diagnostics = \"example_diagnostics\")`.",
+          "for input `{ flightRoute := \"a\", payload := \"example_payload\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\" }` your function `SpecImpl` returns `{ flightRoute := \"a\", payload := \"example_payload\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\", qualified := true }`, but `Spec.post` needs e.g. `{ flightRoute := \"example_payload\", payload := \"example_payload\", imagery := \"example_imagery\", comm := \"example_comm\", avControl := \"example_av_control\", diagnostics := \"example_diagnostics\", qualified := true }` (change `flightRoute`); false for this input: `(o.flightRoute = i.flightRoute ∧ o.payload = i.payload ∧ o.imagery = i.imagery ∧ o.comm = i.comm ∧ o.avControl = i.avControl ∧ o.diagnostics = i.diagnostics ∧ o.qualified = true) ↔ (i.flightRoute = \"example_route\" ∧ i.payload = \"example_payload\" ∧ i.imagery = \"example_imagery\" ∧ i.comm = \"example_comm\" ∧ i.avControl = \"example_av_control\" ∧ i.diagnostics = \"example_diagnostics\")`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 87.7
+  },
+  {
+    "id": "3.15/S3",
+    "kind": "requirement",
+    "requirement_text": "Support for the TCS shall be in accordance with the Integrated Logistical Support Plan (ILSP) and the maintenance concepts and policies of the individual Services. [SSS504] All TCS Operator Manuals and Technical Manuals shall be verified and validated prior to initial operational test. [SSS529] TCS transport and storage containers shall be reusable and enable the operators to set-up equipment within the established timelines in their ORDs. [SSS505] The TCS shall adhere to DoD regulations and policy governing military standards for logistics, Petroleum, Oil and Lubricants (POL), Test, Measurement, and Diagnostic Equipment (TMDE), tools, and other support items. [SSS506] Standard tools, TMDE, repair parts, and lubricants shall be used to maintain the TCS.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { validated := decide (x.operatorManuals.all (fun m => m.toList.all (fun c => c.isAlphanum)) ∧\n    x.technicalManuals.all (fun m => m.toList.all (fun c => c.isAlphanum)) ∧\n    x.transportContainers.all (fun c => c.toList.all (fun c => c.isAlphanum)) ∧\n    x.storageContainers.all (fun c => c.toList.all (fun c => c.isAlphanum)) ∧\n    x.timelines.all (fun t => t.toList.all (fun c => c.isAlphanum))),\n    reusable := decide (x.transportContainers.length = x.storageContainers.length),\n    setupTimelines := x.timelines,\n    adheresDoD := decide (x.transportContainers.all (fun c => c.toList.all (fun c => c.isAlphanum)) ∧\n      x.storageContainers.all (fun c => c.toList.all (fun c => c.isAlphanum)) ∧\n      x.timelines.all (fun t => t.toList.all (fun c => c.isAlphanum))),\n    toolsTMDE := decide (x.operatorManuals.all (fun m => m.toList.all (fun c => c.isAlphanum)) ∧\n      x.technicalManuals.all (fun m => m.toList.all (fun c => c.isAlphanum))),\n    lubricants := decide (x.operatorManuals.all (fun m => m.toList.all (fun c => c.isAlphanum)) ∧\n      x.technicalManuals.all (fun m => m.toList.all (fun c => c.isAlphanum))) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "validated",
+            "reusable",
+            "adheresDoD",
+            "toolsTMDE",
+            "lubricants"
+          ],
+          "model": [
+            "setupTimelines"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 39.9
+  },
+  {
+    "id": "3.15/S4",
+    "kind": "requirement",
+    "requirement_text": "Exceptions shall be considered on a case by case basis. [SSS507] Each Service shall support the TCS as part of the UAV system which is organic to them. [SSS508] The TCS shall be maintained in accordance with the UAV ORD for that Service and the level of repair analysis for the hardware chosen. [SSS509] A TCS support and fielding package shall be developed and available for operational testing. [SSS510] The TCS shall be maintained in accordance with Services' approved UAV maintenance concepts and procedures. [SSS511] To the maximum extent possible, general purpose test equipment (GPTE) and common tools resident in each service shall be used to perform all corrective and preventative maintenance at all authorized levels of maintenance. [SSS512] Tools and test equipment required to maintain the TCS but not resident in each service inventory shall be identified as special tools and special purpose test equipment (SPTE), respectively, and kept to a minimum. [SSS513] The environmental support required by the TCS shall be at least the same as that required for the respective UAV System. [SSS514] Basing for the system will follow the plan for UAV units and service command echelon requirements as delineated in the ORD. [SSS515]",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 2,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "check",
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { supportPackage := if x.service = \"Service\" ∧ x.tcs = \"TCS\" ∧ x.ord = \"UAV ORD\" ∧ x.levelOfRepair = \"level of repair analysis\" ∧\n                         x.maintenanceConcepts.all (fun c => c = \"approved UAV maintenance concepts and procedures\") then\n                         \"developed and available for operational testing\"\n                       else\n                         \"not developed and available for operational testing\",\n    maintenancePlan := \"maintained in accordance with Services' approved UAV maintenance concepts and procedures\",\n    specialTools := x.spte,\n    environmentalSupport := x.environment,\n    basePlan := if x.base = \"ORD\" then\n                \"basing for the system will follow the plan for UAV units and service command echelon requirements as delineated in the ORD\"\n              else\n                \"not based on ORD\" }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "supportPackage",
+            "maintenancePlan",
+            "specialTools",
+            "environmentalSupport",
+            "basePlan"
+          ]
+        },
+        "counterexamples": [
+          "for input `{ service := \"a\", tcs := \"TCS\", ord := \"UAV ORD\", levelOfRepair := \"level of repair analysis\", maintenanceConcepts := [\"approved UAV maintenance concepts and procedures\"], gpte := [\"GPTE1\", \"GPTE2\"], spte := [\"SPTE1\", \"SPTE2\"], environment := \"same as UAV System\", base := \"ORD\" }` your function `SpecImpl` returns `{ supportPackage := \"developed and available for operational testing\", maintenancePlan := \"maintained in accordance with Services' approved UAV maintenance concepts and procedures\", specialTools := [\"SPTE1\", \"SPTE2\"], environmentalSupport := \"same as UAV System\", basePlan := \"basing for the system will follow the plan for UAV units and service command echelon requirements as delineated in the ORD\" }`, but `Spec.post` needs e.g. `{ supportPackage := \"a\", maintenancePlan := \"maintained in accordance with Services' approved UAV maintenance concepts and procedures\", specialTools := [\"SPTE1\", \"SPTE2\"], environmentalSupport := \"same as UAV System\", basePlan := \"basing for the system will follow the plan for UAV units and service command echelon requirements as delineated in the ORD\" }` (change `supportPackage`); false for this input: `o.supportPackage = \"developed and available for operational testing\" ↔ (i.service = \"Service\" ∧ i.tcs = \"TCS\" ∧ i.ord = \"UAV ORD\" ∧ i.levelOfRepair = \"level of repair analysis\" ∧ i.maintenanceConcepts.all (fun c => c = \"approved UAV maintenance concepts and procedures\")) ∧ (o.maintenancePlan = \"maintained in accordance with Services' approved UAV maintenance concepts and procedures\" ↔ i.maintenanceConcepts.all (fun c => c = \"approved UAV maintenance concepts and procedures\")) ∧ (o.specialTools.length = i.spte.length ∧ i.spte.all (fun st => o.specialTools.contains st) ∧ o.specialTools.all (fun st => i.spte.contains st)) ∧ (o.environmentalSupport = i.environment) ∧ (o.basePlan = \"basing for the system will follow the plan for UAV units and service command echelon requirements as delineated in the ORD\" ↔ i.base = \"ORD\")`."
+        ],
+        "cex_found": 1,
+        "cex_tried": 1
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 46.4
+  }
+]

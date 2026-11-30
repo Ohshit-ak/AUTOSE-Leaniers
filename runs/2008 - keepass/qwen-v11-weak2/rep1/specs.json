@@ -1,0 +1,1996 @@
+{
+  "source": {
+    "file": "2008 - keepass.xml",
+    "sha256": "5a7398d7ef867454e8e3316db4b6d5a24c8edb7f1201158b9aaeb62dc92aa7c8"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v11-weak2",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 42,
+    "repetition": 1,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "74e1eea",
+    "git_dirty": false,
+    "switches": {
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 33,
+    "compiles": 30,
+    "rejects_bad_example": 20,
+    "checked": 28,
+    "failed": 5,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "2.5/I4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When the KeePass is active, all passwords are stored encrypted in process memory so in order for them to be completely safe the ARC4 encryption algorithm is used, using a random 12 bytes long key.",
+      "text_predicate": "Requirement 2.5/I4 (Design and Implementation Constraints):\nWhen the KeePass is active, all passwords are stored encrypted in process memory so in order for them to be completely safe the ARC4 encryption algorithm is used, using a random 12 bytes long key.\nThis requirement prescribes HOW to build something (a method, algorithm or\ntechnology). Record that in a `-- IMPL:` comment above `def Spec`, and specify\nonly the observable result in `pre`/`post`.",
+      "lean_predicate": "structure Input where\n  passwords : List String\n  active    : Bool\n  key       : Option (List Nat) -- 12 bytes long key\n  deriving DecidableEq, Repr\n\nstructure Output where\n  passwords : List String\n  active    : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.active\n  post := fun i o => (o.active = i.active ∧\n                      (o.passwords.length = i.passwords.length ∧\n                       ∀ p ∈ o.passwords, p ≠ \"\")) ↔\n                     (i.key.isSome →\n                      (∀ p ∈ i.passwords, p ≠ \"\" ∧\n                       ∃ k ∈ i.key, k.Nodup ∧ k.length = 12))\n\n-- IMPL: ARC4 encryption algorithm is used with a random 12 bytes long key\nexample : Spec.pre { passwords := [\"pass1\", \"pass2\"], active := true, key := some [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } ∧\n          Spec.post { passwords := [\"pass1\", \"pass2\"], active := true, key := some [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }\n                    { passwords := [\"encrypted1\", \"encrypted2\"], active := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { passwords := [\"pass1\", \"pass2\"], active := true, key := some [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } ∧ ¬ Spec.post { passwords := [\"pass1\", \"pass2\"], active := true, key := some [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } { passwords := [\"pass1\", \"pass2\"], active := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { passwords := [\"pass1\", \"pass2\"], active := true, key := some [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } ∧ ¬ Spec.post { passwords := [\"pass1\", \"pass2\"], active := true, key := some [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } { passwords := [\"pass1\", \"pass2\"], active := true } := by\n  unfold Spec; decide",
+          "why": "The key should be 12 bytes long, but the output does not enforce this.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 46.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.1.3/R1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "REQ-1: KeePass must be downloaded and installed",
+      "text_predicate": "Requirement 3.1.3/R1 (System Features > New Database > Functional Requirements):\nREQ-1: KeePass must be downloaded and installed",
+      "lean_predicate": "structure Input where\n  version : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  installed : Bool\n  versionInstalled : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.version ≠ \"\"\n  post := fun i o => o.installed = true ∧\n                     (o.versionInstalled = i.version ↔ i.version = \"2.48\") ∧\n                     (o.versionInstalled ≠ i.version → o.versionInstalled = \"2.48\")\n\nexample : Spec.pre { version := \"2.48\" } ∧\n          Spec.post { version := \"2.48\" }\n                    { installed := true, versionInstalled := \"2.48\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { version := \"2.48\" } ∧ ¬ Spec.post { version := \"2.48\" } { installed := true, versionInstalled := \"2.47\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { version := \"2.48\" } ∧ ¬ Spec.post { version := \"2.48\" } { installed := true, versionInstalled := \"2.47\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that KeePass must be downloaded and installed, so the system should not return that it is installed without actually being installed.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 15.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.3.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When a database is opened, the user can access his passwords, organize them into new groups and subgroups, delete and add entries and so much more.",
+      "text_predicate": "Requirement 3.3.1/S1 (System Features > Save Database > Description):\nWhen a database is opened, the user can access his passwords, organize them into new groups and subgroups, delete and add entries and so much more.",
+      "lean_predicate": "structure Group where\n  name : String\n  parent : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Entry where\n  name : String\n  password : String\n  group : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  groups : List Group\n  entries : List Entry\n  deriving DecidableEq, Repr\n\nstructure Output where\n  groups : List Group\n  entries : List Entry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.groups = i.groups ∧\n                     o.entries = i.entries ∧\n                     -- The user can access and organize passwords\n                     -- Add, delete, and reorganize entries and groups\n                     true\n\nexample : Spec.pre { groups := [{ name := \"Group1\", parent := none },\n                                { name := \"Group2\", parent := some 0 }],\n                    entries := [{ name := \"Entry1\", password := \"pass1\", group := 0 },\n                                { name := \"Entry2\", password := \"pass2\", group := 1 }] } ∧\n          Spec.post { groups := [{ name := \"Group1\", parent := none },\n                                  { name := \"Group2\", parent := some 0 }],\n                      entries := [{ name := \"Entry1\", password := \"pass1\", group := 0 },\n                                  { name := \"Entry2\", password := \"pass2\", group := 1 }] }\n                    { groups := [{ name := \"Group1\", parent := none },\n                                 { name := \"Group2\", parent := some 0 }],\n                      entries := [{ name := \"Entry1\", password := \"pass1\", group := 0 },\n                                  { name := \"Entry2\", password := \"pass2\", group := 1 }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 46.2,
+      "error": "<generated>:26:14: warning: unused variable `i`\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n<generated>:34:72: error: unexpected identifier; expected '}'\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.3.1/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "But when it is time for the database to close or during his working on the database, he can save the changes made.",
+      "text_predicate": "Requirement 3.3.1/S2 (System Features > Save Database > Description):\nBut when it is time for the database to close or during his working on the database, he can save the changes made.",
+      "lean_predicate": "structure Input where\n  changes : List String\n  closed  : Bool\n  deriving DecidableEq, Repr\n\nstructure Output where\n  changesSaved : Bool\n  closed        : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.closed = false\n  post := fun i o => (o.changesSaved = true ↔ i.changes.length > 0) ∧\n                     o.closed = i.closed\n\nexample : Spec.pre { changes := [\"change1\", \"change2\"], closed := false } ∧\n          Spec.post { changes := [\"change1\", \"change2\"], closed := false }\n                     { changesSaved := true, closed := false } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { changes := [\"change1\"], closed := true } ∧ ¬ Spec.post { changes := [\"change1\"], closed := true } { changesSaved := true, closed := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { changes := [\"change1\"], closed := true } ∧ ¬ Spec.post { changes := [\"change1\"], closed := true } { changesSaved := true, closed := true } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the database to be closed without saving changes",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 23.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.4.1/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "More specifically fields that can be selected for printing are: Backup entries, which contain entries in the back up group, password groups, group tree, title, username, password, URL, notes, creation time, last access, last modification, expires, icon, UUID and attachment.",
+      "text_predicate": "Requirement 3.4.1/S4 (System Features > Print Database > Description):\nMore specifically fields that can be selected for printing are: Backup entries, which contain entries in the back up group, password groups, group tree, title, username, password, URL, notes, creation time, last access, last modification, expires, icon, UUID and attachment.",
+      "lean_predicate": "structure BackupEntry where\n  title       : String\n  username    : String\n  password    : String\n  url         : String\n  notes       : String\n  creationTime: Nat\n  lastAccess  : Nat\n  lastModified: Nat\n  expires     : Nat\n  icon        : String\n  uuid        : String\n  attachment  : Option String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entries : List BackupEntry\n  deriving DecidableEq, Repr\n\nstructure Output where\n  selectedFields : List String\n  entries        : List BackupEntry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.entries.Nodup\n  post := fun i o => \n    (∀ f ∈ o.selectedFields, f = \"Backup entries\" ∨\n                              f = \"Password groups\" ∨\n                              f = \"Group tree\" ∨\n                              f = \"Title\" ∨\n                              f = \"Username\" ∨\n                              f = \"Password\" ∨\n                              f = \"URL\" ∨\n                              f = \"Notes\" ∨\n                              f = \"Creation time\" ∨\n                              f = \"Last access\" ∨\n                              f = \"Last modification\" ∨\n                              f = \"Expires\" ∨\n                              f = \"Icon\" ∨\n                              f = \"UUID\" ∨\n                              f = \"Attachment\") ∧\n    (o.entries.length = i.entries.length) ∧\n    (∀ e ∈ i.entries, o.entries.contains e = true) ∧\n    (o.selectedFields.length > 0) ∧\n    (o.selectedFields.length ≤ 13) ∧\n    (o.selectedFields.length = 13 → o.entries.length = 0)\n\nexample : Spec.pre { entries := [{ title := \"A1\", username := \"user1\", password := \"pass1\", url := \"url1\", notes := \"notes1\", creationTime := 1, lastAccess := 2, lastModified := 3, expires := 4, icon := \"icon1\", uuid := \"uuid1\", attachment := some \"attachment1\" }]\n} ∧ Spec.post { entries := [{ title := \"A1\", username := \"user1\", password := \"pass1\", url := \"url1\", notes := \"notes1\", creationTime := 1, lastAccess := 2, lastModified := 3, expires := 4, icon := \"icon1\", uuid := \"uuid1\", attachment := some \"attachment1\" }]\n} { selectedFields := [\"Title\", \"Username\", \"Password\", \"URL\", \"Notes\", \"Creation time\", \"Last access\", \"Last modification\", \"Expires\", \"Icon\", \"UUID\", \"Attachment\"], entries := [{ title := \"A1\", username := \"user1\", password := \"pass1\", url := \"url1\", notes := \"notes1\", creationTime := 1, lastAccess := 2, lastModified := 3, expires := 4, icon := \"icon1\", uuid := \"uuid1\", attachment := some \"attachment1\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { entries := [{ title := \"Test\", username := \"user\", password := \"pass\", url := \"http://example.com\", notes := \"note\", creationTime := 1623456789, lastAccess := 1623456790, lastModified := 1623456791, expires := 1623456792, icon := \"icon\", uuid := \"uuid\", attachment := some \"attachment\" }] } ∧ ¬ Spec.post { entries := [{ title := \"Test\", username := \"user\", password := \"pass\", url := \"http://example.com\", notes := \"note\", creationTime := 1623456789, lastAccess := 1623456790, lastModified := 1623456791, expires := 1623456792, icon := \"icon\", uuid := \"uuid\", attachment := some \"attachment\" }] } { selectedFields := [\"Backup entries\", \"Password groups\", \"Group tree\", \"Title\", \"Username\", \"Password\", \"URL\", \"Notes\", \"Creation time\", \"Last access\", \"Last modification\", \"Expires\", \"Icon\", \"UUID\", \"Attachment\"], entries := [{ title := \"Test\", username := \"user\", password := \"pass\", url := \"http://example.com\", notes := \"note\", creationTime := 1623456789, lastAccess := 1623456790, lastModified := 1623456791, expires := 1623456792, icon := \"icon\", uuid := \"uuid\", attachment := some \"attachment\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entries := [{ title := \"Test\", username := \"user\", password := \"pass\", url := \"http://example.com\", notes := \"note\", creationTime := 1623456789, lastAccess := 1623456790, lastModified := 1623456791, expires := 1623456792, icon := \"icon\", uuid := \"uuid\", attachment := some \"attachment\" }] } ∧ ¬ Spec.post { entries := [{ title := \"Test\", username := \"user\", password := \"pass\", url := \"http://example.com\", notes := \"note\", creationTime := 1623456789, lastAccess := 1623456790, lastModified := 1623456791, expires := 1623456792, icon := \"icon\", uuid := \"uuid\", attachment := some \"attachment\" }] } { selectedFields := [\"Backup entries\", \"Password groups\", \"Group tree\", \"Title\", \"Username\", \"Password\", \"URL\", \"Notes\", \"Creation time\", \"Last access\", \"Last modification\", \"Expires\", \"Icon\", \"UUID\", \"Attachment\"], entries := [{ title := \"Test\", username := \"user\", password := \"pass\", url := \"http://example.com\", notes := \"note\", creationTime := 1623456789, lastAccess := 1623456790, lastModified := 1623456791, expires := 1623456792, icon := \"icon\", uuid := \"uuid\", attachment := some \"attachment\" }] } := by\n  unfold Spec; decide",
+          "why": "The output includes fields that are not allowed according to the requirement",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 96.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.5.1/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "By writing just one character the database will present all data which contains it or are related with it.",
+      "text_predicate": "Requirement 3.5.1/S4 (System Features > Search Database > Description):\nBy writing just one character the database will present all data which contains it or are related with it.",
+      "lean_predicate": "structure Input where\n  query : String\n  items : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  length  : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (∀ r ∈ o.results, i.items.contains r ∨ i.query.toList.any (fun c => r.contains c)) ∧\n    o.results.length > 0 ∧\n    o.results.length ≤ 100\n\nexample : Spec.pre { query := \"a\", items := [\"apple\", \"banana\", \"apricot\", \"cherry\"] } ∧\n          Spec.post { query := \"a\", items := [\"apple\", \"banana\", \"apricot\", \"cherry\"] }\n                    { results := [\"apple\", \"apricot\", \"banana\"], length := 3 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { query := \"a\", items := [\"apple\", \"banana\", \"apricot\", \"avocado\"] } ∧ ¬ Spec.post { query := \"a\", items := [\"apple\", \"banana\", \"apricot\", \"avocado\"] } { results := [], length := 0 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { query := \"a\", items := [\"apple\", \"banana\", \"apricot\", \"avocado\"] } ∧ ¬ Spec.post { query := \"a\", items := [\"apple\", \"banana\", \"apricot\", \"avocado\"] } { results := [], length := 0 } := by\n  unfold Spec; decide",
+          "why": "The requirement states that by writing just one character, the database will present all data which contains it or are related with it. A wrong output would be if the database returned no results, which is not allowed.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 41.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.6.1/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user can create a new group or subgroups into an existing group.",
+      "text_predicate": "Requirement 3.6.1/S2 (System Features > Add Group/Subgroup > Description):\nThe user can create a new group or subgroups into an existing group.",
+      "lean_predicate": "structure Group where\n  name   : String\n  parent : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  name   : String\n  parent : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  name   : String\n  parent : Option Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.name ≠ \"\"\n  post := fun i o => o.name = i.name ∧ o.parent = i.parent\n\nexample : Spec.pre { name := \"New Group\", parent := none } ∧\n          Spec.post { name := \"New Group\", parent := none }\n                    { name := \"New Group\", parent := none } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": false,
+      "bad_example": "example : Spec.pre { name := \"NewGroup\", parent := some 100 } ∧ ¬ Spec.post { name := \"NewGroup\", parent := some 100 } { name := \"NewGroup\", parent := some 100 } := by\n  unfold Spec; decide",
+      "negative_verdict": "accepts_forbidden",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 49.2,
+      "error": "L0.5: `post` is too weak. This implementation only copies the input: `{ name := i.name, parent := i.parent }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"The user can create a new group or subgroups into an existing group\". State how `o.name`, `o.parent` depend on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` accepts an output the requirement forbids: example : Spec.pre { name := \"NewGroup\", parent := some 100 } ∧ ¬ Spec.post { name := \"NewGroup\", parent := some 100 } { name := \"NewGroup\", parent := some 100 } := by unfold Spec; decide"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.6.1/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When creating a group/subgroup the user must select a name and then he can add entries into it.",
+      "text_predicate": "Requirement 3.6.1/S3 (System Features > Add Group/Subgroup > Description):\nWhen creating a group/subgroup the user must select a name and then he can add entries into it.",
+      "lean_predicate": "structure Group where\n  name    : String\n  entries : List String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  groupName : String\n  entries   : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  group     : Group\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.groupName ≠ \"\"\n  post := fun i o => o.group.name = i.groupName ∧\n                     o.group.entries = i.entries\n\nexample : Spec.pre { groupName := \"New Group\", entries := [\"Entry1\", \"Entry2\"] } ∧\n          Spec.post { groupName := \"New Group\", entries := [\"Entry1\", \"Entry2\"] }\n                     { group := { name := \"New Group\", entries := [\"Entry1\", \"Entry2\"] } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { groupName := \"TestGroup\", entries := [\"entry1\", \"entry2\"] } ∧ ¬ Spec.post { groupName := \"TestGroup\", entries := [\"entry1\", \"entry2\"] } { group := { name := \"WrongGroup\", entries := [] } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { groupName := \"TestGroup\", entries := [\"entry1\", \"entry2\"] } ∧ ¬ Spec.post { groupName := \"TestGroup\", entries := [\"entry1\", \"entry2\"] } { group := { name := \"WrongGroup\", entries := [] } } := by\n  unfold Spec; decide",
+          "why": "The output does not create a group with the provided name and entries",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 24.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.6.3/R7",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "A name is required in order for the new group/subgroup to be created",
+      "text_predicate": "Requirement 3.6.3/R7 (System Features > Add Group/Subgroup > Functional Requirements):\nA name is required in order for the new group/subgroup to be created",
+      "lean_predicate": "structure Input where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  created : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.name ≠ \"\"\n  post := fun i o => o.created = true ↔ i.name ≠ \"\"\n\nexample : Spec.pre { name := \"New Group\" } ∧\n          Spec.post { name := \"New Group\" } { created := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { name := \"\" } ∧ ¬ Spec.post { name := \"\" } { created := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { name := \"\" } ∧ ¬ Spec.post { name := \"\" } { created := true } := by\n  unfold Spec; decide",
+          "why": "The output allows the creation of a group/subgroup without a name, which the requirement forbids",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 19.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ created := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.6.3/R8",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "A subgroup cannot be created when no group is selected",
+      "text_predicate": "Requirement 3.6.3/R8 (System Features > Add Group/Subgroup > Functional Requirements):\nA subgroup cannot be created when no group is selected",
+      "lean_predicate": "structure Group where\n  id : Nat\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Subgroup where\n  id : Nat\n  name : String\n  groupId : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  selectedGroup : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  created : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.selectedGroup ≠ none\n  post := fun i o => (o.created = true ↔ i.selectedGroup ≠ none)\n\nexample : Spec.pre { selectedGroup := some 1 } ∧\n          Spec.post { selectedGroup := some 1 }\n                     { created := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { selectedGroup := none } ∧ ¬ Spec.post { selectedGroup := none } { created := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { selectedGroup := none } ∧ ¬ Spec.post { selectedGroup := none } { created := true } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids creating a subgroup when no group is selected, but this output allows it.",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 28.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ created := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.8.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When a user wants to delete an existing group/subgroup he can do this by selecting Delete group/subgroup from the edit menu.",
+      "text_predicate": "Requirement 3.8.1/S1 (System Features > Delete Group/Subgroup > Description):\nWhen a user wants to delete an existing group/subgroup he can do this by selecting Delete group/subgroup from the edit menu.",
+      "lean_predicate": "structure Group where\n  id : Nat\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  groups : List Group\n  selectedId : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  groups : List Group\n  deleted : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.selectedId.isSome\n  post := fun i o => (o.deleted = true ↔\n    ∃ g ∈ i.groups, g.id = i.selectedId.get! ∧\n    o.groups = i.groups.filter (fun g' => g'.id ≠ g.id))\n\nexample : Spec.pre { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 } ∧\n          Spec.post { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 }\n                    { groups := [{ id := 1, name := \"Group1\" }], deleted := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 } ∧ ¬ Spec.post { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 } { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], deleted := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 } ∧ ¬ Spec.post { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 } { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], deleted := true } := by\n  unfold Spec; decide",
+          "why": "The output does not delete the selected group as required",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 44.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepts an output the requirement forbids: example : Spec.pre { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 1 } ∧ ¬ Spec.post { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 1 } { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], deleted := false } := by unfold Spec; decide\n\nThe rejected specification:\n```lean\nstructure Group where\n  id : Nat\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  groups : List Group\n  selectedId : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  groups : List Group\n  deleted : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.selectedId.isSome\n  post := fun i o => (o.deleted = true ↔\n    ∃ g ∈ i.groups, g.id = i.selectedId.get! ∧\n    o.groups = i.groups.filter (fun g' => g'.id ≠ g.id))\n\nexample : Spec.pre { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 } ∧ Spec.post { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], selectedId := some 2 } { groups := [{ id := 1, name := \"Group1\" }, { id := 2, name := \"Group2\" }], deleted := false } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ groups := x.groups, deleted := false }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.9.1/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "After that a menu of options to choose from appears and the user can select to search for: title, user name, password, URL, notes, group name.",
+      "text_predicate": "Requirement 3.9.1/S3 (System Features > Find Group/Subgroup > Description):\nAfter that a menu of options to choose from appears and the user can select to search for: title, user name, password, URL, notes, group name.",
+      "lean_predicate": "structure Input where\n  title     : Option String\n  username  : Option String\n  password  : Option String\n  url       : Option String\n  notes     : Option String\n  groupName : Option String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => \n    (∀ r ∈ o.results, \n      (i.title.isSome → r = \"title\") ∧\n      (i.username.isSome → r = \"username\") ∧\n      (i.password.isSome → r = \"password\") ∧\n      (i.url.isSome → r = \"url\") ∧\n      (i.notes.isSome → r = \"notes\") ∧\n      (i.groupName.isSome → r = \"group name\"))\n\nexample : Spec.pre { title := some \"Title\", username := some \"User\", password := none, url := none, notes := none, groupName := none } ∧ Spec.post { title := some \"Title\", username := some \"User\", password := none, url := none, notes := none, groupName := none } { results := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { title := some \"test\", username := none, password := none, url := none, notes := none, groupName := none } ∧ ¬ Spec.post { title := some \"test\", username := none, password := none, url := none, notes := none, groupName := none } { results := [\"title\", \"username\", \"password\", \"url\", \"notes\", \"group name\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { title := some \"test\", username := none, password := none, url := none, notes := none, groupName := none } ∧ ¬ Spec.post { title := some \"test\", username := none, password := none, url := none, notes := none, groupName := none } { results := [\"title\", \"username\", \"password\", \"url\", \"notes\", \"group name\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow any results other than the ones specified for each field.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 50.0,
+      "error": "L0.5: `post` is too weak. This implementation copies input fields and returns fixed values: `{ results := [] }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"After that a menu of options to choose from appears and the user can select to search for: title, user name, password, URL, notes, group name\". State how `o.results` depends on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ results := [] }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.10.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user can add a new entry on the database by clicking add entry on the main menu.",
+      "text_predicate": "Requirement 3.10.1/S1 (System Features > Add Entry > Description):\nThe user can add a new entry on the database by clicking add entry on the main menu.",
+      "lean_predicate": "structure Entry where\n  description : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  description : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  added : Bool\n  description : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.description ≠ \"\"\n  post := fun i o => o.added = true ∧\n                     o.description = i.description\n\nexample : Spec.pre { description := \"New entry description\" } ∧\n          Spec.post { description := \"New entry description\" }\n                    { added := true, description := \"New entry description\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { description := \"Valid description\" } ∧ ¬ Spec.post { description := \"Valid description\" } { added := false, description := \"Valid description\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { description := \"Valid description\" } ∧ ¬ Spec.post { description := \"Valid description\" } { added := false, description := \"Valid description\" } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the entry to not be added when the input description is not empty.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 24.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ added := true, description := x.description }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.10.1/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "He can fill in fields like: group where the entry will be added, title, user name, password, repeat password, URL, notes, expiration date and attachment file.",
+      "text_predicate": "Requirement 3.10.1/S4 (System Features > Add Entry > Description):\nHe can fill in fields like: group where the entry will be added, title, user name, password, repeat password, URL, notes, expiration date and attachment file.",
+      "lean_predicate": "structure Input where\n  group     : String\n  title     : String\n  username  : String\n  password  : String\n  repeatPassword : String\n  url      : String\n  notes    : String\n  expirationDate : String\n  attachmentFile : Option String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  accepted  : Bool\n  message   : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.group ≠ \"\" ∧\n                 i.title ≠ \"\" ∧\n                 i.username ≠ \"\" ∧\n                 i.password ≠ \"\" ∧\n                 i.repeatPassword ≠ \"\" ∧\n                 i.url ≠ \"\" ∧\n                 i.expirationDate ≠ \"\" ∧\n                 i.attachmentFile.isSome →\n                 i.password = i.repeatPassword\n  post := fun i o => (o.accepted = true ↔ i.attachmentFile.isSome) ∧\n                     (o.accepted = true ↔\n                      i.group.isEmpty → o.message = \"Group cannot be empty.\") ∧\n                     (o.accepted = true ↔\n                      i.title.isEmpty → o.message = \"Title cannot be empty.\") ∧\n                     (o.accepted = true ↔\n                      i.username.isEmpty → o.message = \"Username cannot be empty.\") ∧\n                     (o.accepted = true ↔\n                      i.password.isEmpty → o.message = \"Password cannot be empty.\") ∧\n                     (o.accepted = true ↔\n                      i.repeatPassword.isEmpty → o.message = \"Repeat Password cannot be empty.\") ∧\n                     (o.accepted = true ↔\n                      i.url.isEmpty → o.message = \"URL cannot be empty.\") ∧\n                     (o.accepted = true ↔\n                      i.expirationDate.isEmpty → o.message = \"Expiration Date cannot be empty.\") ∧\n                     (o.accepted = true ↔\n                      i.attachmentFile = none → o.message = \"Attachment File cannot be empty.\") ∧\n                     (o.accepted = false → o.message = \"\")\n\nexample : Spec.pre { group := \"Tech\", title := \"Example Entry\", username := \"user123\",\n                     password := \"pass456\", repeatPassword := \"pass456\",\n                     url := \"http://example.com\", notes := \"notes\",\n                     expirationDate := \"2023-10-01\", attachmentFile := some \"file.txt\" } ∧\n          Spec.post { group := \"Tech\", title := \"Example Entry\", username := \"user123\",\n                      password := \"pass456\", repeatPassword := \"pass456\",\n                      url := \"http://example.com\", notes := \"notes\",\n                      expirationDate := \"2023-10-01\", attachmentFile := some \"file.txt\" }\n                    { accepted := true, message := \"\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { group := \"testGroup\", title := \"testTitle\", username := \"testUser\", password := \"testPass\", repeatPassword := \"testPass\", url := \"http://example.com\", notes := \"testNotes\", expirationDate := \"2023-10-01\", attachmentFile := none } ∧ ¬ Spec.post { group := \"testGroup\", title := \"testTitle\", username := \"testUser\", password := \"testPass\", repeatPassword := \"testPass\", url := \"http://example.com\", notes := \"testNotes\", expirationDate := \"2023-10-01\", attachmentFile := none } { accepted := true, message := \"\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { group := \"testGroup\", title := \"testTitle\", username := \"testUser\", password := \"testPass\", repeatPassword := \"testPass\", url := \"http://example.com\", notes := \"testNotes\", expirationDate := \"2023-10-01\", attachmentFile := none } ∧ ¬ Spec.post { group := \"testGroup\", title := \"testTitle\", username := \"testUser\", password := \"testPass\", repeatPassword := \"testPass\", url := \"http://example.com\", notes := \"testNotes\", expirationDate := \"2023-10-01\", attachmentFile := none } { accepted := true, message := \"\" } := by\n  unfold Spec; decide",
+          "why": "The output should not accept the input as valid since the attachment file is missing.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 57.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.10.1/S6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "In fact an entry can be added with no fields at all.",
+      "text_predicate": "Requirement 3.10.1/S6 (System Features > Add Entry > Description):\nIn fact an entry can be added with no fields at all.",
+      "lean_predicate": "structure Input where\n  description : Option String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  accepted : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.accepted = true ↔ i.description = none\n\nexample : Spec.pre { description := none } ∧\n          Spec.post { description := none } { accepted := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { description := none } ∧ ¬ Spec.post { description := none } { accepted := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { description := none } ∧ ¬ Spec.post { description := none } { accepted := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that an entry can be added with no fields at all, meaning description can be `none`.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 7.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.10.3/R11",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "An entry must belong to a group to be created",
+      "text_predicate": "Requirement 3.10.3/R11 (System Features > Add Entry > Functional Requirements):\nAn entry must belong to a group to be created",
+      "lean_predicate": "structure Group where\n  id : Nat\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Entry where\n  id : Nat\n  name : String\n  groupId : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  name : String\n  groupId : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  id : Nat\n  name : String\n  groupId : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.groupId ≠ 0\n  post := fun i o => o.groupId = i.groupId ∧\n                     o.name = i.name ∧\n                     o.id ≠ i.groupId ∧\n                     o.id ≠ 0\n\nexample : Spec.pre { name := \"New Entry\", groupId := 1 } ∧\n          Spec.post { name := \"New Entry\", groupId := 1 }\n                    { id := 2, name := \"New Entry\", groupId := 1 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { name := \"Test Entry\", groupId := 1 } ∧ ¬ Spec.post { name := \"Test Entry\", groupId := 1 } { id := 1, name := \"Test Entry\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { name := \"Test Entry\", groupId := 1 } ∧ ¬ Spec.post { name := \"Test Entry\", groupId := 1 } { id := 1, name := \"Test Entry\" } := by\n  unfold Spec; decide",
+          "why": "The output does not specify a groupId, which is required by the requirement.",
+          "outcome": "not usable: Fields missing: `groupId`\n\nHint: Add missing fields:\n  ,̲\n  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲g̲r̲o̲u̲p̲I̲d̲ ̲:̲=̲ ̲_̲"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 23.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.11.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user can modify the context of an entry he already has added.",
+      "text_predicate": "Requirement 3.11.1/S1 (System Features > View/Edit Entry > Description):\nThe user can modify the context of an entry he already has added.",
+      "lean_predicate": "structure Entry where\n  description : String\n  context     : String\n  index       : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entries : List Entry\n  index   : Nat\n  newContext : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entries : List Entry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.index < i.entries.length\n  post := fun i o => o.entries = i.entries.map (fun e => if e.index = i.index then { e with context := i.newContext } else e)\n\nexample : Spec.pre { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }],\n                     index := 0, newContext := \"new context\" } ∧\n          Spec.post { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }],\n                      index := 0, newContext := \"new context\" }\n                    { entries := [{ description := \"entry1\", context := \"new context\", index := 0 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }], index := 0, newContext := \"new context\" } ∧ ¬ Spec.post { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }], index := 0, newContext := \"new context\" } { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }], index := 0, newContext := \"new context\" } ∧ ¬ Spec.post { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }], index := 0, newContext := \"new context\" } { entries := [{ description := \"entry1\", context := \"context1\", index := 0 }] } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids modifying the context of an entry, but the output does not reflect this",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 20.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:22:43: error(lean.invalidField): Invalid field `context`: The environment does not contain `Nat.context`, so it is not possible to project the field `context` from an expression\n  i.index\nof type `Nat`\n<generated>:22:53: error: Type mismatch\n  i.newContext\nhas type\n  String\nbut is expected to have type\n  Entry\n<generated>:24:0: warning: declaration uses `sorry`\n\n\nThe rejected specification:\n```lean\nstructure Entry where\n  description : String\n  context     : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entries : List Entry\n  index   : Nat\n  newContext : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entries : List Entry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.index < i.entries.length\n  post := fun i o => o.entries = i.entries ∧\n                     o.entries.get i.index.context = i.newContext\n\nexample : Spec.pre { entries := [{ description := \"entry1\", context := \"context1\" }],\n                     index := 0, newContext := \"new context\" } ∧\n          Spec.post { entries := [{ description := \"entry1\", context := \"context1\" }],\n                      index := 0, newContext := \"new context\" }\n                    { entries := [{ description := \"entry1\", context := \"new context\" }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.11.1/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "This can be done by selecting view/edit entry.",
+      "text_predicate": "Requirement 3.11.1/S2 (System Features > View/Edit Entry > Description):\nThis can be done by selecting view/edit entry.",
+      "lean_predicate": "structure Input where\n  entryId : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  description : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.entryId ≠ 0\n  post := fun i o => o.description = \"This can be done by selecting view/edit entry.\"\n\nexample : Spec.pre { entryId := 1 } ∧\n          Spec.post { entryId := 1 } { description := \"This can be done by selecting view/edit entry.\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { entryId := 1 } ∧ ¬ Spec.post { entryId := 1 } { description := \"Some other description\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entryId := 1 } ∧ ¬ Spec.post { entryId := 1 } { description := \"Some other description\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the output description should be \"This can be done by selecting view/edit entry.\",",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 8.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.11.1/S5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Then the user can change the group, title, user name, password, URL, notes, expiration date and attachment file.",
+      "text_predicate": "Requirement 3.11.1/S5 (System Features > View/Edit Entry > Description):\nThen the user can change the group, title, user name, password, URL, notes, expiration date and attachment file.",
+      "lean_predicate": "structure Entry where\n  group     : String\n  title     : String\n  username  : String\n  password  : String\n  url       : String\n  notes     : String\n  expiration : String\n  attachment: Option String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entry : Entry\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entry : Entry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o =>\n    (o.entry.group     = i.entry.group     ↔ i.entry.group     = \"\")\n    ∧ (o.entry.title      = i.entry.title      ↔ i.entry.title      = \"\")\n    ∧ (o.entry.username   = i.entry.username   ↔ i.entry.username   = \"\")\n    ∧ (o.entry.password   = i.entry.password   ↔ i.entry.password   = \"\")\n    ∧ (o.entry.url        = i.entry.url        ↔ i.entry.url        = \"\")\n    ∧ (o.entry.notes      = i.entry.notes      ↔ i.entry.notes      = \"\")\n    ∧ (o.entry.expiration = i.entry.expiration ↔ i.entry.expiration = \"\")\n    ∧ (o.entry.attachment = i.entry.attachment ↔ i.entry.attachment = none)\n    ∧ (o.entry.group     ≠ i.entry.group     → o.entry.group     = \"\")\n    ∧ (o.entry.title      ≠ i.entry.title      → o.entry.title      = \"\")\n    ∧ (o.entry.username   ≠ i.entry.username   → o.entry.username   = \"\")\n    ∧ (o.entry.password   ≠ i.entry.password   → o.entry.password   = \"\")\n    ∧ (o.entry.url        ≠ i.entry.url        → o.entry.url        = \"\")\n    ∧ (o.entry.notes      ≠ i.entry.notes      → o.entry.notes      = \"\")\n    ∧ (o.entry.expiration ≠ i.entry.expiration → o.entry.expiration = \"\")\n    ∧ (o.entry.attachment ≠ i.entry.attachment → o.entry.attachment = none)\n\nexample : Spec.pre { entry := { group := \"\", title := \"\", username := \"\", password := \"\", url := \"\", notes := \"\", expiration := \"\", attachment := none } } ∧\n          Spec.post { entry := { group := \"\", title := \"\", username := \"\", password := \"\", url := \"\", notes := \"\", expiration := \"\", attachment := none } }\n                    { entry := { group := \"\", title := \"\", username := \"\", password := \"\", url := \"\", notes := \"\", expiration := \"\", attachment := none } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { entry := { group := \"OldGroup\", title := \"Title\", username := \"User\", password := \"Pass\", url := \"URL\", notes := \"Notes\", expiration := \"Exp\", attachment := none } } ∧ ¬ Spec.post { entry := { group := \"OldGroup\", title := \"Title\", username := \"User\", password := \"Pass\", url := \"URL\", notes := \"Notes\", expiration := \"Exp\", attachment := none } } { entry := { group := \"NewGroup\", title := \"Title\", username := \"User\", password := \"Pass\", url := \"URL\", notes := \"Notes\", expiration := \"Exp\", attachment := none } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entry := { group := \"OldGroup\", title := \"Title\", username := \"User\", password := \"Pass\", url := \"URL\", notes := \"Notes\", expiration := \"Exp\", attachment := none } } ∧ ¬ Spec.post { entry := { group := \"OldGroup\", title := \"Title\", username := \"User\", password := \"Pass\", url := \"URL\", notes := \"Notes\", expiration := \"Exp\", attachment := none } } { entry := { group := \"NewGroup\", title := \"Title\", username := \"User\", password := \"Pass\", url := \"URL\", notes := \"Notes\", expiration := \"Exp\", attachment := none } } := by\n  unfold Spec; decide",
+          "why": "The output changes the group field which the requirement forbids",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 118.5,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepts an output the requirement forbids: example : Spec.pre { entry := { group := \"NewGroup\", title := \"NewTitle\", username := \"NewUser\", password := \"NewPass\", url := \"NewURL\", notes := \"NewNotes\", expiration := \"NewExp\", attachment := some \"NewFile\" } } ∧ ¬ Spec.post { entry := { group := \"NewGroup\", title := \"NewTitle\", username := \"NewUser\", password := \"NewPass\", url := \"NewURL\", notes := \"NewNotes\", expiration := \"NewExp\", attachment := some \"NewFile\" } } { entry := { group := \"NewGroup\", title := \"NewTitle\", username := \"NewUser\", password := \"NewPass\", url := \"NewURL\", notes := \"NewNotes\", expiration := \"NewExp\", attachment := some \"NewFile\" } } := by unfold Spec; decide\n\nThe rejected specification:\n```lean\nstructure Entry where\n  group     : String\n  title     : String\n  username  : String\n  password  : String\n  url       : String\n  notes     : String\n  expiration : String\n  attachment: Option String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entry : Entry\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entry : Entry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.entry.group     = i.entry.group     ∧\n                     o.entry.title      = i.entry.title      ∧\n                     o.entry.username   = i.entry.username   ∧\n                     o.entry.password   = i.entry.password   ∧\n                     o.entry.url        = i.entry.url        ∧\n                     o.entry.notes      = i.entry.notes      ∧\n                     o.entry.expiration = i.entry.expiration ∧\n                     o.entry.attachment = i.entry.attachment\n\nexample : Spec.pre { entry := { group := \"Finance\", title := \"Budget\", username := \"user1\", password := \"pass1\", url := \"http://example.com\", notes := \"notes\", expiration := \"2023-12-31\", attachment := some \"file.txt\" } } ∧\n          Spec.post { entry := { group := \"Finance\", title := \"Budget\", username := \"user1\", password := \"pass1\", url := \"http://example.com\", notes := \"notes\", expiration := \"2023-12-31\", attachment := some \"file.txt\" } }\n                    { entry := { group := \"Finance\", title := \"Budget\", username := \"user1\", password := \"pass1\", url := \"http://example.com\", notes := \"notes\", expiration := \"2023-12-31\", attachment := some \"file.txt\" } } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "3.11.3/R15",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "ìWhen the password field is changed the repeat password field must be Changed and be identical with password field",
+      "text_predicate": "Requirement 3.11.3/R15 (System Features > View/Edit Entry > Functional Requirements):\nìWhen the password field is changed the repeat password field must be Changed and be identical with password field",
+      "lean_predicate": "structure Input where\n  password  : String\n  repeatPassword : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  password  : String\n  repeatPassword : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.password ≠ i.repeatPassword\n  post := fun i o => o.password = i.password ∧\n                     o.repeatPassword = i.password\n\nexample : Spec.pre { password := \"newpass\", repeatPassword := \"oldpass\" } ∧\n          Spec.post { password := \"newpass\", repeatPassword := \"oldpass\" }\n                    { password := \"newpass\", repeatPassword := \"newpass\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { password := \"newPassword\", repeatPassword := \"oldPassword\" } ∧ ¬ Spec.post { password := \"newPassword\", repeatPassword := \"oldPassword\" } { password := \"newPassword\", repeatPassword := \"oldPassword\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { password := \"newPassword\", repeatPassword := \"oldPassword\" } ∧ ¬ Spec.post { password := \"newPassword\", repeatPassword := \"oldPassword\" } { password := \"newPassword\", repeatPassword := \"oldPassword\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that when the password field is changed, the repeat password field must be changed and be identical with the password field. The output does not change the repeat password field, thus violating the requirement.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 25.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ password := x.password, repeatPassword := x.password }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.12.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user can create an exact copy of an entry.",
+      "text_predicate": "Requirement 3.12.1/S1 (System Features > Duplicate Entry > Description):\nThe user can create an exact copy of an entry.",
+      "lean_predicate": "structure Entry where\n  id   : Nat\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entries : List Entry\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entries : List Entry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.entries.Nodup\n  post := fun i o => o.entries.length = i.entries.length + 1 ∧\n                     ∃ e ∈ i.entries, o.entries = i.entries ++ [e]\n\nexample : Spec.pre { entries := [{ id := 1, name := \"entry1\" }] } ∧\n          Spec.post { entries := [{ id := 1, name := \"entry1\" }] }\n                    { entries := [{ id := 1, name := \"entry1\" }, { id := 1, name := \"entry1\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { entries := [ Entry.id 10 \"TestEntry\" ] } ∧ ¬ Spec.post { entries := [ Entry.id 10 \"TestEntry\" ] } { entries := [ Entry.id 10 \"TestEntry\", Entry.id 11 \"AnotherEntry\" ] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entries := [ Entry.id 10 \"TestEntry\" ] } ∧ ¬ Spec.post { entries := [ Entry.id 10 \"TestEntry\" ] } { entries := [ Entry.id 10 \"TestEntry\", Entry.id 11 \"AnotherEntry\" ] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system should return an exact copy of an entry, but this output adds a new entry instead.",
+          "outcome": "not usable: failed to synthesize instance of type class\n  OfNat Entry 10\nnumerals are polymorphic in Lean, but the numeral `10` cannot be used in a context where the expected type is\n  Entry\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command."
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 12.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.13.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user can delete an existing entry by selecting it and then by clicking delete entry.",
+      "text_predicate": "Requirement 3.13.1/S1 (System Features > Delete Entry > Description):\nThe user can delete an existing entry by selecting it and then by clicking delete entry.",
+      "lean_predicate": "structure Entry where\n  id   : Nat\n  data : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entries : List Entry\n  selected : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entries : List Entry\n  deleted : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.selected.isSome\n  post := fun i o => o.deleted = true ↔\n    ∃ id ∈ i.entries.map (·.id), i.selected.getD id = id ∧\n    o.entries = i.entries.filter (fun e => e.id ≠ i.selected.getD id)\n\nexample : Spec.pre { entries := [{ id := 1, data := \"entry1\" }, { id := 2, data := \"entry2\" }],\n                     selected := some 1 } ∧\n          Spec.post { entries := [{ id := 1, data := \"entry1\" }, { id := 2, data := \"entry2\" }],\n                      selected := some 1 }\n                    { entries := [{ id := 2, data := \"entry2\" }], deleted := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { entries := [ Entry.mk 1 \"data1\" ], selected := some 1 } ∧ ¬ Spec.post { entries := [ Entry.mk 1 \"data1\" ], selected := some 1 } { entries := [ Entry.mk 1 \"data1\" ], deleted := true } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entries := [ Entry.mk 1 \"data1\" ], selected := some 1 } ∧ ¬ Spec.post { entries := [ Entry.mk 1 \"data1\" ], selected := some 1 } { entries := [ Entry.mk 1 \"data1\" ], deleted := true } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the entry to remain unchanged when deleted.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 54.5,
+      "error": "L0.5: `post` is too weak. This implementation copies input fields and returns fixed values: `{ entries := i.entries, deleted := false }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"The user can delete an existing entry by selecting it and then by clicking delete entry\". State how `o.entries`, `o.deleted` depend on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ entries := x.entries, deleted := false }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.13.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "REQ-17: An entry must be selected to be deleted",
+      "text_predicate": "Requirement 3.13.3/S1 (System Features > Delete Entry > Functional Requirements):\nREQ-17: An entry must be selected to be deleted",
+      "lean_predicate": "structure Entry where\n  id   : Nat\n  data : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entries    : List Entry\n  selectedId : Option Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  deletedId : Option Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.selectedId.isSome\n  post := fun i o => o.deletedId = i.selectedId\n\nexample : Spec.pre { entries := [{ id := 1, data := \"entry1\" }, { id := 2, data := \"entry2\" }],\n                     selectedId := some 1 } ∧\n          Spec.post { entries := [{ id := 1, data := \"entry1\" }, { id := 2, data := \"entry2\" }],\n                      selectedId := some 1 }\n                    { deletedId := some 1 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { entries := [ Entry.id 1 data := \"test\" ], selectedId := none } ∧ ¬ Spec.post { entries := [ Entry.id 1 data := \"test\" ], selectedId := none } { deletedId := 1 } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entries := [ Entry.id 1 data := \"test\" ], selectedId := none } ∧ ¬ Spec.post { entries := [ Entry.id 1 data := \"test\" ], selectedId := none } { deletedId := 1 } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids not selecting an entry to be deleted",
+          "outcome": "not usable: unexpected token ':='; expected ':' or ']'"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 47.2,
+      "error": "L0.5: `post` is too weak. This implementation only copies the input: `{ deletedId := i.selectedId }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"REQ-17: An entry must be selected to be deleted\". State how `o.deletedId` depends on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ deletedId := x.selectedId }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.14.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The user can select between a number of translations that are available at KeePass website.",
+      "text_predicate": "Requirement 3.14.1/S1 (System Features > Change Language > Description):\nThe user can select between a number of translations that are available at KeePass website.",
+      "lean_predicate": "structure Input where\n  translations : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  selectedTranslation : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.translations.Nodup\n  post := fun i o => o.selectedTranslation ∈ i.translations\n\nexample : Spec.pre { translations := [\"en\", \"fr\", \"es\"] } ∧\n          Spec.post { translations := [\"en\", \"fr\", \"es\"] }\n                    { selectedTranslation := \"fr\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { translations := [\"English\", \"Spanish\", \"French\"] } ∧ ¬ Spec.post { translations := [\"English\", \"Spanish\", \"French\"] } { selectedTranslation := \"German\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { translations := [\"English\", \"Spanish\", \"French\"] } ∧ ¬ Spec.post { translations := [\"English\", \"Spanish\", \"French\"] } { selectedTranslation := \"German\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the user can select between translations available at the KeePass website, so the system should not select a translation that is not available.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 32.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.14.1/S6",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Doing this he will be transferred at KeePass website and choose the language he wants for downloading.",
+      "text_predicate": "Requirement 3.14.1/S6 (System Features > Change Language > Description):\nDoing this he will be transferred at KeePass website and choose the language he wants for downloading.",
+      "lean_predicate": "structure Input where\n  language : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  message : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.language ≠ \"\"\n  post := fun i o => o.message = \"Language changed to \" ++ i.language ++ \".\" ∧\n                     (o.message = \"Language changed to \" ++ i.language ++ \".\" ↔\n                      o.message ≠ \"No language change available.\")\n\nexample : Spec.pre { language := \"en\" } ∧\n          Spec.post { language := \"en\" }\n                    { message := \"Language changed to en.\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 34.8,
+      "error": "L0.5: `post` fixes `o.message` elsewhere, so `o.message = \"Language changed to \" ++ i.language ++ \".\" ↔ o.message ≠ \"No language change available.\"` only says `(\"Language changed to \" ++ i.language ++ \".\") = \"Language changed to \" ++ i.language ++ \".\" ↔ (\"Language changed to \" ++ i.language ++ \".\") ≠ \"No language change available.\"` about the input, and `pre` does not ensure that: no implementation can make it true. If the requirement assumes it, add it to `pre`; if the output should differ from the input (e.g. keep only the elements that satisfy it), change the condition that fixes `o.message`.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` fixes `o.message` elsewhere, so `o.message = \"Language changed to \" ++ i.language ++ \".\" ↔ o.message ≠ \"No language change available.\"` only says `(\"Language changed to \" ++ i.language ++ \".\") = \"Language changed to \" ++ i.language ++ \".\" ↔ (\"Language changed to \" ++ i.language ++ \".\") ≠ \"No language change available.\"` about the input, and `pre` does not ensure that: no implementation can make it true. If the requirement assumes it, add it to `pre`; if the output should differ from the input (e.g. keep only the elements that satisfy it), change the condition that fixes `o.message`."
+        ],
+        "flags": [],
+        "strength": {
+          "output_free": [
+            "o.message = \"Language changed to \" ++ i.language ++ \".\" ↔ o.message ≠ \"No language change available.\""
+          ],
+          "output_problems": [
+            "`post` fixes `o.message` elsewhere, so `o.message = \"Language changed to \" ++ i.language ++ \".\" ↔ o.message ≠ \"No language change available.\"` only says `(\"Language changed to \" ++ i.language ++ \".\") = \"Language changed to \" ++ i.language ++ \".\" ↔ (\"Language changed to \" ++ i.language ++ \".\") ≠ \"No language change available.\"` about the input, and `pre` does not ensure that: no implementation can make it true. If the requirement assumes it, add it to `pre`; if the output should differ from the input (e.g. keep only the elements that satisfy it), change the condition that fixes `o.message`."
+          ],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "unrealizable"
+        }
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.15.1/I3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The third method is to use the system-wide auto-type hot key so that KeePass can search all entries in the database for matching sequences.",
+      "text_predicate": "Requirement 3.15.1/I3 (System Features > Auto-type > Description):\nThe third method is to use the system-wide auto-type hot key so that KeePass can search all entries in the database for matching sequences.",
+      "lean_predicate": "structure Input where\n  database : List String\n  query    : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  matches : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.query ≠ \"\"\n  post := fun i o =>\n    (∀ m ∈ o.matches, m ∈ i.database ∧ m.toList.any (fun c => i.query.contains c)) ∧\n    o.matches.length ≤ i.database.length\n\nexample : Spec.pre { database := [\"example1\", \"example2\", \"example3\"], query := \"exa\" } ∧\n          Spec.post { database := [\"example1\", \"example2\", \"example3\"], query := \"exa\" }\n                    { matches := [\"example1\", \"example2\"] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 22.2,
+      "error": "<generated>:10:2: error: unexpected token 'matches'; expected command\n<generated>:11:10: error: unexpected identifier; expected 'instance'\n<generated>:16:13: error(lean.invalidField): Invalid field `matches`: The environment does not contain `Output.matches`, so it is not possible to project the field `matches` from an expression\n  o\nof type `Output`\n<generated>:17:6: error(lean.invalidField): Invalid field `matches`: The environment does not contain `Output.matches`, so it is not possible to project the field `matches` from an expression\n  o\nof type `Output`\n<generated>:21:21: error: unexpected token 'matches'; expected '}', identifier or term\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.18.2/R30",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "REQ-30: File formats only specify a low-level layout of stored data",
+      "text_predicate": "Requirement 3.18.2/R30 (System Features > Import/Export > Functional Requirements):\nREQ-30: File formats only specify a low-level layout of stored data",
+      "lean_predicate": "structure Input where\n  data : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  data : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.data = i.data\n\nexample : Spec.pre { data := \"recorded data\" } ∧\n          Spec.post { data := \"recorded data\" } { data := \"recorded data\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { data := \"exampleData\" } ∧ ¬ Spec.post { data := \"exampleData\" } { data := \"exampleData\", additionalInfo := \"extraInfo\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { data := \"exampleData\" } ∧ ¬ Spec.post { data := \"exampleData\" } { data := \"exampleData\", additionalInfo := \"extraInfo\" } := by\n  unfold Spec; decide",
+          "why": "The requirement states that file formats only specify a low-level layout of stored data,",
+          "outcome": "not usable: `additionalInfo` is not a field of structure `Output`"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 42.3,
+      "error": "L0.5: `post` is too weak. This implementation only copies the input: `{ data := i.data }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"REQ-30: File formats only specify a low-level layout of stored data\". State how `o.data` depends on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [
+            "rewrote Lean 3 `λ x,` to `fun x =>`"
+          ],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ data := x.data }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.19.2/R31",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Global hot key cannot be changed",
+      "text_predicate": "Requirement 3.19.2/R31 (System Features > Integration > Functional Requirements):\nGlobal hot key cannot be changed",
+      "lean_predicate": "structure Input where\n  hotKey : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  hotKey : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.hotKey = \"Ctrl+G\"\n  post := fun i o => o.hotKey = \"Ctrl+G\"\n\nexample : Spec.pre { hotKey := \"Ctrl+G\" } ∧\n          Spec.post { hotKey := \"Ctrl+G\" } { hotKey := \"Ctrl+G\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { hotKey := \"Ctrl+G\" } ∧ ¬ Spec.post { hotKey := \"Ctrl+G\" } { hotKey := \"Ctrl+S\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { hotKey := \"Ctrl+G\" } ∧ ¬ Spec.post { hotKey := \"Ctrl+G\" } { hotKey := \"Ctrl+S\" } := by\n  unfold Spec; decide",
+          "why": "The output changes the hot key, which the requirement forbids",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 33.2,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ hotKey := x.hotKey }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.20.1/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The generation can be based on character sets, patterns or can be created according by rules.",
+      "text_predicate": "Requirement 3.20.1/S4 (System Features > Password Generator > Description):\nThe generation can be based on character sets, patterns or can be created according by rules.",
+      "lean_predicate": "structure CharacterSet where\n  digits   : Bool\n  lower    : Bool\n  upper    : Bool\n  symbols  : Bool\n  deriving DecidableEq, Repr\n\nstructure Pattern where\n  sequence : String\n  repeat   : Nat\n  deriving DecidableEq, Repr\n\nstructure Rule where\n  condition : String\n  replacement : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  length    : Nat\n  characterSet : Option CharacterSet\n  pattern   : Option Pattern\n  rules     : List Rule\n  deriving DecidableEq, Repr\n\nstructure Output where\n  password : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => 0 < i.length\n  post := fun i o => o.password.length = i.length ∧\n                     (i.characterSet.isNone →\n                      (i.pattern.isNone →\n                       (i.rules.isEmpty →\n                        o.password.toList.all (fun c => c.isDigit ∨ c.isLower ∨ c.isUpper ∨ c.isSymbol = true)\n                       )\n                      )\n                     )\n\nexample : Spec.pre { length := 12, characterSet := some { digits := true, lower := true, upper := false, symbols := false },\n                     pattern := none, rules := [] } ∧\n          Spec.post { length := 12, characterSet := some { digits := true, lower := true, upper := false, symbols := false },\n                      pattern := none, rules := [] }\n                    { password := \"a1b2c3d4e5f6\" } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 182.0,
+      "error": "<generated>:13:2: error: unexpected token 'repeat'; expected command\n<generated>:14:10: error: unexpected identifier; expected 'instance'\n<generated>:26:11: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Decidable (a✝¹ = b✝¹)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:26:24: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Repr (Option Pattern)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:38:94: error(lean.invalidField): Invalid field `isSymbol`: The environment does not contain `Char.isSymbol`, so it is not possible to project the field `isSymbol` from an expression\n  c\nof type `Char`\n<generated>:43:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "truncated",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "3.21.1/S2",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "They can be added to user's database by using TAN wizard and can contain all letters and numbers.",
+      "text_predicate": "Requirement 3.21.1/S2 (System Features > TAN Support > Description):\nThey can be added to user's database by using TAN wizard and can contain all letters and numbers.",
+      "lean_predicate": "structure TAN where\n  value : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  tanValue : String\n  users    : List TAN\n  deriving DecidableEq, Repr\n\nstructure Output where\n  users    : List TAN\n  newUser : TAN\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.tanValue.toList.all (·.isAlphanum) = true\n  post := fun i o => (o.newUser.value = i.tanValue ∧ o.users = i.users ++ [o.newUser]) ↔\n                     i.tanValue.toList.all (·.isAlphanum) = true\n\nexample : Spec.pre { tanValue := \"AB123CD\", users := [] } ∧\n          Spec.post { tanValue := \"AB123CD\", users := [] }\n                    { newUser := { value := \"AB123CD\" }, users := [{ value := \"AB123CD\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { tanValue := \"123abc\", users := [] } ∧ ¬ Spec.post { tanValue := \"123abc\", users := [] } { users := [], newUser := { value := \"123abc\" } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { tanValue := \"123abc\", users := [] } ∧ ¬ Spec.post { tanValue := \"123abc\", users := [] } { users := [], newUser := { value := \"123abc\" } } := by\n  unfold Spec; decide",
+          "why": "The output should not include a new TAN as the input TAN value is not alphanumeric",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 30.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.21.1/S3",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When TAN are created, they appear as typical entries which in the field title contain \"TAN\" so that KeePass will know it's a TAN.",
+      "text_predicate": "Requirement 3.21.1/S3 (System Features > TAN Support > Description):\nWhen TAN are created, they appear as typical entries which in the field title contain \"TAN\" so that KeePass will know it's a TAN.",
+      "lean_predicate": "structure TANEntry where\n  title   : String\n  content : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entries : List TANEntry\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entries : List TANEntry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => ∀ e ∈ o.entries, e.title.contains \"TAN\" ∧ e ∈ i.entries\n\nexample : Spec.pre { entries := [{ title := \"TAN-123\", content := \"Some content\" }] } ∧ Spec.post { entries := [{ title := \"TAN-123\", content := \"Some content\" }] } { entries := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { entries := [{ title := \"TAN123\", content := \"Some content\" }] } ∧ ¬ Spec.post { entries := [{ title := \"TAN123\", content := \"Some content\" }] } { entries := [{ title := \"Some content\", content := \"TAN123\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entries := [{ title := \"TAN123\", content := \"Some content\" }] } ∧ ¬ Spec.post { entries := [{ title := \"TAN123\", content := \"Some content\" }] } { entries := [{ title := \"Some content\", content := \"TAN123\" }] } := by\n  unfold Spec; decide",
+          "why": "The output does not ensure that the title contains \"TAN\" for each entry.",
+          "outcome": "not usable: Tactic `decide` failed for proposition\n  ¬{ pre := fun i => true = true,\n          post := fun i o => ∀ (e : TANEntry), e ∈ o.entries → e.title.contains \"TAN\" = true ∧ e ∈ i.entries }.post\n      { entries := [{ title := \"TAN123\", content := \"Some content\" }] }\n      { entries := [{ title := \"Some content\", content := \"TAN123\" }] }\nbecause its `Decidable` instance\n  instDecidableNot\ndid not reduce to `isTrue` or `isFalse`.\n\nAfter unfolding the instances `instDecidableAnd`, `instDecidableEqBool`, `instDecidableNot`, `Bool.decEq`, `Classical.propDecidable`, and `List.decidableBAll`, reduction got stuck at the `Decidable` instance\n  match { title := \"Some content\", content := \"TAN123\" }.title.contains \"TAN\", true with\n  | false, false => isTrue ⋯\n  | false, true => isFalse ⋯\n  | true, false => isFalse ⋯\n  | true, true => isTrue ⋯"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 47.6,
+      "error": "L0.5: `post` is too weak. This implementation copies input fields and returns fixed values: `{ entries := [] }`. Lean proved that your `post` accepts it, so code verified against this spec need not do anything the requirement asks. The requirement says: \"When TAN are created, they appear as typical entries which in the field title contain \"TAN\" so that KeePass will know it's a TAN\". State how `o.entries` depends on the input (what it is computed from, and when it differs from the input or the fixed value), so that this implementation no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)",
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ entries := [] }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "3.21.1/S4",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "In TAN entries, user cannot change the title, user name or URL but notes can be added.",
+      "text_predicate": "Requirement 3.21.1/S4 (System Features > TAN Support > Description):\nIn TAN entries, user cannot change the title, user name or URL but notes can be added.",
+      "lean_predicate": "structure TANEntry where\n  title   : String\n  userName: String\n  url     : String\n  notes   : List String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  entry : TANEntry\n  newNotes : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  entry : TANEntry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o =>\n    o.entry.title   = i.entry.title   ∧\n    o.entry.userName= i.entry.userName∧\n    o.entry.url     = i.entry.url     ∧\n    o.entry.notes   = i.entry.notes ++ i.newNotes\n\nexample : Spec.pre { entry := { title := \"Example\", userName := \"user\", url := \"http://example.com\", notes := [\"note1\", \"note2\"] }, newNotes := [] } ∧ Spec.post { entry := { title := \"Example\", userName := \"user\", url := \"http://example.com\", notes := [\"note1\", \"note2\"] }, newNotes := [] } { entry := { title := \"Example\", userName := \"user\", url := \"http://example.com\", notes := [\"note1\", \"note2\"] } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { entry := { title := \"Original Title\", userName := \"user1\", url := \"http://example.com\", notes := [\"note1\"] }, newNotes := [\"note2\", \"note3\"] } ∧ ¬ Spec.post { entry := { title := \"Original Title\", userName := \"user1\", url := \"http://example.com\", notes := [\"note1\"] }, newNotes := [\"note2\", \"note3\"] } { entry := { title := \"New Title\", userName := \"user1\", url := \"http://example.com\", notes := [\"note1\", \"note2\", \"note3\"] } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { entry := { title := \"Original Title\", userName := \"user1\", url := \"http://example.com\", notes := [\"note1\"] }, newNotes := [\"note2\", \"note3\"] } ∧ ¬ Spec.post { entry := { title := \"Original Title\", userName := \"user1\", url := \"http://example.com\", notes := [\"note1\"] }, newNotes := [\"note2\", \"note3\"] } { entry := { title := \"New Title\", userName := \"user1\", url := \"http://example.com\", notes := [\"note1\", \"note2\", \"note3\"] } } := by\n  unfold Spec; decide",
+          "why": "The output changes the title, which is forbidden by the requirement.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 15.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "3.21.2/R32",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Title, username or URL cannot be changed in a TAN entry.",
+      "text_predicate": "Requirement 3.21.2/R32 (System Features > TAN Support > Functional Requirements):\nTitle, username or URL cannot be changed in a TAN entry.",
+      "lean_predicate": "structure TANEntry where\n  title   : String\n  username: String\n  url     : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  tanEntry : TANEntry\n  newTitle : String\n  newUsername : String\n  newUrl : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  tanEntry : TANEntry\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.tanEntry = i.tanEntry\n\nexample : Spec.pre { tanEntry := { title := \"Old Title\", username := \"OldUser\", url := \"http://oldurl.com\" },\n                     newTitle := \"New Title\", newUsername := \"NewUser\", newUrl := \"http://newurl.com\" } ∧\n          Spec.post { tanEntry := { title := \"Old Title\", username := \"OldUser\", url := \"http://oldurl.com\" },\n                      newTitle := \"New Title\", newUsername := \"NewUser\", newUrl := \"http://newurl.com\" }\n                    { tanEntry := { title := \"Old Title\", username := \"OldUser\", url := \"http://oldurl.com\" } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { tanEntry := { title := \"OldTitle\", username := \"OldUsername\", url := \"OldUrl\" }, newTitle := \"NewTitle\", newUsername := \"NewUsername\", newUrl := \"NewUrl\" } ∧ ¬ Spec.post { tanEntry := { title := \"OldTitle\", username := \"OldUsername\", url := \"OldUrl\" }, newTitle := \"NewTitle\", newUsername := \"NewUsername\", newUrl := \"NewUrl\" } { tanEntry := { title := \"NewTitle\", username := \"NewUsername\", url := \"NewUrl\" } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { tanEntry := { title := \"OldTitle\", username := \"OldUsername\", url := \"OldUrl\" }, newTitle := \"NewTitle\", newUsername := \"NewUsername\", newUrl := \"NewUrl\" } ∧ ¬ Spec.post { tanEntry := { title := \"OldTitle\", username := \"OldUsername\", url := \"OldUrl\" }, newTitle := \"NewTitle\", newUsername := \"NewUsername\", newUrl := \"NewUrl\" } { tanEntry := { title := \"NewTitle\", username := \"NewUsername\", url := \"NewUrl\" } } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids changing the title, username, or URL in a TAN entry.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 26.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ tanEntry := x.tanEntry }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 22,
+    "flag": 6,
+    "fail": 5
+  }
+}

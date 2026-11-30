@@ -1,0 +1,1811 @@
+[
+  {
+    "id": "3.10.1.6",
+    "kind": "requirement",
+    "requirement_text": "Once received onboard the national values shall remain valid even if the onboard equipment is switched off",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ nationalValues := x.nationalValues, onboard := x.onboard }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { nationalValues := x.nationalValues,\n    onboard := x.onboard }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "nationalValues",
+            "onboard"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.1
+  },
+  {
+    "id": "3.10.1.2",
+    "kind": "requirement",
+    "requirement_text": "Default values shall be harmonised values, permanently stored in all ERTMS/ETCS on board equipment",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ harmonisedValues := x.harmonisedValues }",
+      "copy_ok": true,
+      "l05_class": "copy-ok"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { harmonisedValues := x.harmonisedValues }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "harmonisedValues"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "4.1.2.10",
+    "kind": "requirement",
+    "requirement_text": "Current train data shall be stored (except at transition to shunting) in the ETCS equipment until the traction unit is not operative.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ComputeDataContract` is an identity: its `post` only copies `Input` fields, so `ApplyTractionContract` does all the work of `Spec`. The first component must compute a result that is different for different inputs: give `Mid` a field for it and state it in the `post` of `ComputeDataContract` in terms of `i`. A field that is always the same (`m.ok = true`) does not count.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  trainData : Option TrainData\n  driverData : Option DriverData\n  deriving DecidableEq, Repr\n\ndef ComputeDataContract : Contract Input Mid where\n  pre  := fun i => i.trainData ≠ none ∧ i.driverData ≠ none\n  post := fun i m => m.trainData = i.trainData ∧ m.driverData = i.driverData\n\ndef ApplyTractionContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.trainData = m.trainData ∧ o.driverData = m.driverData ↔ m.trainData ≠ none ∧ m.driverData ≠ none ∧ m.trainData ≠ none → m.driverData ≠ none) ∧\n                     (¬(m.trainData ≠ none ∧ m.driverData ≠ none) → o.trainData = m.trainData ∧ o.driverData = m.driverData)"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.trainData = i.trainData ∧ o.driverData = i.driverData ↔ i.tractionUnitOperative`. Change the function so that they hold (the contract is locked). What to do: (1) change `trainData`, `driverData` so that `o.trainData = x.trainData ∧ o.driverData = x.driverData ↔ x.tractionUnitOperative` holds. Counterexample (evaluated by Lean): for input `{ trainData := (some { id := 0, state := \"\" }), driverData := some { id := 2, state := \"current\" }, tractionUnitOperative := true }` your function `SpecImpl` returns `{ trainData := some { id := 1, state := \"current\" }, driverData := some { id := 2, state := \"current\" } }`, but `Spec.post` needs e.g. `{ trainData := (some { id := 0, state := \"\" }), driverData := some { id := 2, state := \"current\" } }` (change `trainData`); false for this input: `o.trainData = i.trainData ∧ o.driverData = i.driverData ↔ i.tractionUnitOperative`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { trainData := if ¬x.tractionUnitOperative then x.trainData else some { id := 1, state := \"current\" },\n    driverData := if ¬x.tractionUnitOperative then x.driverData else some { id := 2, state := \"current\" } }",
+        "harness_only": false,
+        "stopped": "the same check failed 4 times in a row",
+        "counterexamples": [
+          "for input `{ trainData := (some { id := 0, state := \"\" }), driverData := some { id := 2, state := \"current\" }, tractionUnitOperative := true }` your function `SpecImpl` returns `{ trainData := some { id := 1, state := \"current\" }, driverData := some { id := 2, state := \"current\" } }`, but `Spec.post` needs e.g. `{ trainData := (some { id := 0, state := \"\" }), driverData := some { id := 2, state := \"current\" } }` (change `trainData`); false for this input: `o.trainData = i.trainData ∧ o.driverData = i.driverData ↔ i.tractionUnitOperative`.",
+          "for input `{ trainData := some { id := 1, state := \"current\" }, driverData := some { id := 2, state := \"current\" }, tractionUnitOperative := false }` your function `SpecImpl` returns `{ trainData := some { id := 1, state := \"current\" }, driverData := some { id := 2, state := \"current\" } }`, which `Spec.post` rejects; false for this input: `o.trainData = i.trainData ∧ o.driverData = i.driverData ↔ i.tractionUnitOperative`.",
+          "for input `{ trainData := (some { id := 0, state := \"\" }), driverData := some { id := 2, state := \"current\" }, tractionUnitOperative := true }` your function `SpecImpl` returns `{ trainData := some { id := 1, state := \"current\" }, driverData := some { id := 2, state := \"current\" } }`, but `Spec.post` needs e.g. `{ trainData := (some { id := 0, state := \"\" }), driverData := some { id := 2, state := \"current\" } }` (change `trainData`); false for this input: `o.trainData = i.trainData ∧ o.driverData = i.driverData ↔ i.tractionUnitOperative`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 69.2
+  },
+  {
+    "id": "4.1.3.2a",
+    "kind": "requirement",
+    "requirement_text": "Transfer to Shunting on driver's selection shall only be possible when stationary.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ transferred := x.stationary }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transferred := decide (x.stationary) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transferred"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.1.3.2d",
+    "kind": "requirement",
+    "requirement_text": "Permission received shall be indicated to the driver.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ permissionReceived := x.permissionReceived, indicatingToDriver := x.permissionReceived }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { permissionReceived := x.permissionReceived,\n    indicatingToDriver := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "permissionReceived",
+            "indicatingToDriver"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "4.1.3.4b",
+    "kind": "requirement",
+    "requirement_text": "Before authomatic transition to Shunting, ETCS shall request confirmation from the driver.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ transitionConfirmed := x.driverConfirmed }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transitionConfirmed := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transitionConfirmed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.7
+  },
+  {
+    "id": "4.1.4.1",
+    "kind": "requirement",
+    "requirement_text": "Partial Supervision shall be selected either by the Driver, or by information received from track-to-train transmission.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ partialSupervision := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { partialSupervision := decide ((x.driverSelection ∨ x.trackToTrain)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "partialSupervision"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "4.1.5.1a",
+    "kind": "requirement",
+    "requirement_text": "Transferring to Full Supervision shall occur automatically when a movement authority and all other necessary information is received through track-to-train transmission.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ inFullSupervision := x.movementAuthorityReceived }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { inFullSupervision := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "inFullSupervision"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.1.5.1b",
+    "kind": "requirement",
+    "requirement_text": "It shall be possible for the trackside to ask a driver for confirmation about the occupancy of the track ahead before sending a Full Supervision movement authority.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { confirmed := decide ((x.track_occupancy = \"clear\" ∨ x.track_occupancy = \"occupied\")),\n    track_occupancy := x.track_occupancy }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "confirmed",
+            "track_occupancy"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "4.1.5.5",
+    "kind": "requirement",
+    "requirement_text": "The trainborne equipment shall remain in Full Supervision until the trainborne equipment is not active any longer, when Shunting is selected or when Partial Supervision information is received.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ fullSupervision := x.active }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { fullSupervision := decide ((¬x.shuntingSelected ∧ ¬x.partialSupervisionInfoReceived) ∨\n    (x.shuntingSelected ∨ x.partialSupervisionInfoReceived)) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "fullSupervision"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "4.1.8.1",
+    "kind": "requirement",
+    "requirement_text": "Unfitted operation shall be possible if ordered by trackside",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ operationPerformed := x.ordered }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { operationPerformed := decide (x.ordered) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "operationPerformed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.7
+  },
+  {
+    "id": "4.1.8.5",
+    "kind": "requirement",
+    "requirement_text": "The onboard shall be capable to switch to another ETCS status when transmitted from trackside",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { switched := decide ((x.currentStatus = \"Fitted\" ∧ x.newStatus = \"Unfitted\") ∨\n    (x.currentStatus = \"Unfitted\" ∧ x.newStatus = \"Fitted\") → false) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "switched"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.1
+  },
+  {
+    "id": "4.1.1.3a#2",
+    "kind": "requirement",
+    "requirement_text": "It shall be possible to send information on adhesion conditions from trackside.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ conditionSent := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { conditionSent := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "conditionSent"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.7
+  },
+  {
+    "id": "4.1.1.3b",
+    "kind": "requirement",
+    "requirement_text": "It shall also be possible, to allow the driver to change the adhesion conditions; in this case information from trackside has priority.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ adhesionConditions := x.tracksideInfo }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { adhesionConditions := if x.tracksideInfo = x.adhesionConditions then x.adhesionConditions\n    else x.tracksideInfo }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "adhesionConditions"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "4.1.1.4a",
+    "kind": "requirement",
+    "requirement_text": "The trackside shall be able to send information for the calculation of speed profiles.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "<generated>:31:15: error(lean.unknownIdentifier): Unknown constant `List.repeat`\n<generated>:31:60: error(lean.unknownIdentifier): Unknown constant `List.repeat`\n",
+        "error_class": "unknown-name",
+        "stages": [
+          "names",
+          "names",
+          "names",
+          "names",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { valid := true,\n    profile := List.repeat (x.speed / 10) (x.speed % 10) ++ List.repeat (x.speed / 10) 10 - (x.speed % 10) }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times"
+      }
+    ],
+    "seconds": 11.0
+  },
+  {
+    "id": "4.2.3.6b",
+    "kind": "requirement",
+    "requirement_text": "The train shall, as a minimum, be supervised to a ceiling speed; the supervised speed shall not be shown on the DMI unless selected by the driver.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { dmiDisplay := decide (x.supervisedSpeed = x.ceilingSpeed) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "dmiDisplay"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "4.3.2.1b",
+    "kind": "requirement",
+    "requirement_text": "Based on all relevant data, the ETCS shall calculate an emergency braking curve and a service braking curve",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ApplyBrakingThresholdsContract` is an identity: its `post` only copies `Mid` fields to `Output`, so `ComputeBrakingCurvesContract` does all the work of `Spec`. Leave part of the work to `ApplyBrakingThresholdsContract`: `ComputeBrakingCurvesContract` states an intermediate result in `Mid`, and `ApplyBrakingThresholdsContract` states `o` in terms of it.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  emergencyBrakingCurve : List Nat\n  serviceBrakingCurve : List Nat\n  emergencyBrakeThreshold : Nat\n  serviceBrakeThreshold : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeBrakingCurvesContract : Contract Input Mid where\n  pre  := fun i => i.speedProfile.Nodup ∧\n                   0 < i.emergencyBrakeThreshold ∧\n                   0 < i.serviceBrakeThreshold\n  post := fun i m => (m.emergencyBrakingCurve.length = i.speedProfile.length ∧\n                     m.serviceBrakingCurve.length = i.speedProfile.length ∧\n                     ∀ n ∈ i.speedProfile, m.emergencyBrakingCurve.contains n ∧\n                     ∀ n ∈ i.speedProfile, m.serviceBrakingCurve.contains n) ∧ m.emergencyBrakeThreshold = i.emergencyBrakeThreshold ∧ m.serviceBrakeThreshold = i.serviceBrakeThreshold\n\ndef ApplyBrakingThresholdsContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.emergencyBrakingCurve = m.emergencyBrakingCurve ∧\n                     o.serviceBrakingCurve = m.serviceBrakingCurve ∧\n                     ∀ n ∈ m.emergencyBrakingCurve, n ≤ m.emergencyBrakeThreshold ∧\n                     ∀ n ∈ m.serviceBrakingCurve, n ≤ m.serviceBrakeThreshold\n\n"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `∀ n ∈ i.speedProfile, o.emergencyBrakingCurve.contains n ∧\n                     ∀ n ∈ i.speedProfile, o.serviceBrakingCurve.contains n ∧\n                     ∀ n ∈ i.speedProfile, n ≤ i.emergencyBrakeThreshold ∧\n                     ∀ n ∈ i.speedProfile, n ≤ i.serviceBrakeThreshold`. Change the function so that they hold (the contract is locked). What to do: (1) compute `emergencyBrakingCurve`, `serviceBrakingCurve` from the input (count / compare / arithmetic) so that `∀ n ∈ x.speedProfile, o.emergencyBrakingCurve.contains n ∧ ∀ n ∈ x.speedProfile, o.serviceBrakingCurve.contains n ∧ ∀ n ∈ x.speedProfile, n ≤ x.emergencyBrakeThreshold ∧ ∀ n ∈ x.speedProfile, n ≤ x.serviceBrakeThreshold` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ speedProfile := [10, 20, 30], emergencyBrakeThreshold := 1, serviceBrakeThreshold := 40 }` your function `SpecImpl` returns `{ emergencyBrakingCurve := [10, 20, 30], serviceBrakingCurve := [10, 20, 30] }`, which `Spec.post` rejects; false for this input: `∀ n ∈ i.speedProfile, o.emergencyBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, o.serviceBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, n ≤ i.emergencyBrakeThreshold ∧ ∀ n ∈ i.speedProfile, n ≤ i.serviceBrakeThreshold`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { emergencyBrakingCurve := x.speedProfile,\n    serviceBrakingCurve := x.speedProfile }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ speedProfile := [10, 20, 30], emergencyBrakeThreshold := 1, serviceBrakeThreshold := 40 }` your function `SpecImpl` returns `{ emergencyBrakingCurve := [10, 20, 30], serviceBrakingCurve := [10, 20, 30] }`, which `Spec.post` rejects; false for this input: `∀ n ∈ i.speedProfile, o.emergencyBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, o.serviceBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, n ≤ i.emergencyBrakeThreshold ∧ ∀ n ∈ i.speedProfile, n ≤ i.serviceBrakeThreshold`.",
+          "for input `{ speedProfile := [10, 20, 30], emergencyBrakeThreshold := 1, serviceBrakeThreshold := 40 }` your function `SpecImpl` returns `{ emergencyBrakingCurve := [], serviceBrakingCurve := [10, 20, 30] }`, which `Spec.post` rejects; false for this input: `o.emergencyBrakingCurve.length = i.speedProfile.length`; `∀ n ∈ i.speedProfile, o.emergencyBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, o.serviceBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, n ≤ i.emergencyBrakeThreshold ∧ ∀ n ∈ i.speedProfile, n ≤ i.serviceBrakeThreshold`.",
+          "for input `{ speedProfile := [10, 20, 30], emergencyBrakeThreshold := 1, serviceBrakeThreshold := 40 }` your function `SpecImpl` returns `{ emergencyBrakingCurve := [], serviceBrakingCurve := [10, 20, 30] }`, which `Spec.post` rejects; false for this input: `o.emergencyBrakingCurve.length = i.speedProfile.length`; `∀ n ∈ i.speedProfile, o.emergencyBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, o.serviceBrakingCurve.contains n ∧ ∀ n ∈ i.speedProfile, n ≤ i.emergencyBrakeThreshold ∧ ∀ n ∈ i.speedProfile, n ≤ i.serviceBrakeThreshold`."
+        ],
+        "cex_found": 5,
+        "cex_tried": 5
+      }
+    ],
+    "seconds": 98.6
+  },
+  {
+    "id": "4.3.2.7",
+    "kind": "requirement",
+    "requirement_text": "Where failure to apply the full service brake is detected the emergency brake shall stop the train in rear of the danger point.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "chain",
+      "attempts": 3,
+      "contracts": [
+        "ComputeStoppingPointContract",
+        "DetermineTrainStoppedContract"
+      ],
+      "strength": {
+        "first_does_work": true,
+        "second_does_work": true,
+        "second_uses_first": true,
+        "not_a_copy_of_spec": true,
+        "interface_assumption": false,
+        "score": 5,
+        "of": 6,
+        "first_result_depends_on_input": true
+      },
+      "error": "",
+      "error_class": null,
+      "stages": [
+        "check",
+        "check",
+        "ok"
+      ],
+      "carried_by_harness": [
+        "dangerPoint"
+      ],
+      "code": "structure Mid where\n  stoppingPoint : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeStoppingPointContract : Contract Input Mid where\n  pre  := fun i => i.serviceBrakeApplied = false ∧ i.emergencyBrakeApplied = true\n  post := fun i m => m.stoppingPoint = i.dangerPoint - i.trainSpeed ∧\n                     i.trainSpeed ≤ i.dangerPoint - m.stoppingPoint\n\ndef DetermineTrainStoppedContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.trainStopped = true ∧ o.stoppingPoint = m.stoppingPoint\n\ntheorem po1 : Contract.Compatible ComputeStoppingPointContract DetermineTrainStoppedContract := by\n  discharge_po1 [ComputeStoppingPointContract, DetermineTrainStoppedContract, Spec]\n\ntheorem po2 : Contract.Refines (ComputeStoppingPointContract.seq DetermineTrainStoppedContract) Spec := by\n  discharge_po2 [ComputeStoppingPointContract, DetermineTrainStoppedContract, Spec]"
+    },
+    "l2": [
+      {
+        "contract": "ComputeStoppingPointContract",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `ComputeStoppingPointContract.pre`, `ComputeStoppingPointContractImpl` does not establish these parts of `ComputeStoppingPointContract.post`: `i.trainSpeed ≤ i.dangerPoint - m.stoppingPoint`. Change the function so that they hold (the contract is locked). What to do: (1) compute `stoppingPoint` from the input (count / compare / arithmetic) so that `x.trainSpeed ≤ x.dangerPoint - m.stoppingPoint` holds; do not copy it unchanged. Counterexample (evaluated by Lean): for input `{ trainSpeed := 100, serviceBrakeApplied := false, emergencyBrakeApplied := true, dangerPoint := 0, stoppingPoint := 400 }` your function `ComputeStoppingPointContractImpl` returns `{ stoppingPoint := 0 }`, which `ComputeStoppingPointContract.post` rejects; false for this input: `i.trainSpeed ≤ i.dangerPoint - m.stoppingPoint`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def ComputeStoppingPointContractImpl (x : Input) : Mid :=\n  { stoppingPoint := x.dangerPoint - x.trainSpeed }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ trainSpeed := 100, serviceBrakeApplied := false, emergencyBrakeApplied := true, dangerPoint := 0, stoppingPoint := 400 }` your function `ComputeStoppingPointContractImpl` returns `{ stoppingPoint := 0 }`, which `ComputeStoppingPointContract.post` rejects; false for this input: `i.trainSpeed ≤ i.dangerPoint - m.stoppingPoint`.",
+          "for input `{ trainSpeed := 100, serviceBrakeApplied := false, emergencyBrakeApplied := true, dangerPoint := 0, stoppingPoint := 400 }` your function `ComputeStoppingPointContractImpl` returns `{ stoppingPoint := 0 }`, which `ComputeStoppingPointContract.post` rejects; false for this input: `i.trainSpeed ≤ i.dangerPoint - m.stoppingPoint`.",
+          "for input `{ trainSpeed := 100, serviceBrakeApplied := false, emergencyBrakeApplied := true, dangerPoint := 0, stoppingPoint := 400 }` your function `ComputeStoppingPointContractImpl` returns `{ stoppingPoint := 0 }`, which `ComputeStoppingPointContract.post` rejects; false for this input: `i.trainSpeed ≤ i.dangerPoint - m.stoppingPoint`."
+        ],
+        "cex_found": 5,
+        "cex_tried": 5
+      },
+      {
+        "contract": "DetermineTrainStoppedContract",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def DetermineTrainStoppedContractImpl (x : Mid) : Output :=\n  { trainStopped := true,\n    stoppingPoint := x.stoppingPoint }\n\ntheorem DetermineTrainStoppedContractImpl_ok : DetermineTrainStoppedContract.Satisfies DetermineTrainStoppedContractImpl := by\n  discharge_po3 [DetermineTrainStoppedContract, DetermineTrainStoppedContractImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "trainStopped",
+            "stoppingPoint"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "seconds": 115.6
+  },
+  {
+    "id": "4.3.3.3",
+    "kind": "requirement",
+    "requirement_text": "When the train is stationary or after a certain time (e.g. the time for \"route releasing\" of the overlap, the release speed calculation shall be based on the distance to the danger point (if calculated on-board). The condition for this change shall be defined for each target as infrastructure data.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 4,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.releaseSpeed = 0 ↔ i.timeSinceStationary < i.releaseSpeedThreshold`. Change the function so that they hold (the contract is locked). What to do: (1) add a branch on `x.timeSinceStationary < x.releaseSpeedThreshold`: `releaseSpeed := if x.timeSinceStationary < x.releaseSpeedThreshold then 0 else <value otherwise>`. Counterexample (evaluated by Lean): for input `{ distanceToDangerPoint := 0, timeSinceStationary := 120, releaseSpeedThreshold := 100 }` your function `SpecImpl` returns `{ releaseSpeed := 0 }`, which `Spec.post` rejects; false for this input: `o.releaseSpeed = 0 ↔ i.timeSinceStationary < i.releaseSpeedThreshold`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { releaseSpeed := if x.timeSinceStationary < x.releaseSpeedThreshold then 0 else x.distanceToDangerPoint }",
+        "harness_only": false,
+        "stopped": "the same failure 3 times",
+        "counterexamples": [
+          "for input `{ distanceToDangerPoint := 0, timeSinceStationary := 120, releaseSpeedThreshold := 100 }` your function `SpecImpl` returns `{ releaseSpeed := 0 }`, which `Spec.post` rejects; false for this input: `o.releaseSpeed = 0 ↔ i.timeSinceStationary < i.releaseSpeedThreshold`.",
+          "for input `{ distanceToDangerPoint := 0, timeSinceStationary := 120, releaseSpeedThreshold := 100 }` your function `SpecImpl` returns `{ releaseSpeed := 0 }`, which `Spec.post` rejects; false for this input: `o.releaseSpeed = 0 ↔ i.timeSinceStationary < i.releaseSpeedThreshold`.",
+          "for input `{ distanceToDangerPoint := 0, timeSinceStationary := 120, releaseSpeedThreshold := 100 }` your function `SpecImpl` returns `{ releaseSpeed := 0 }`, which `Spec.post` rejects; false for this input: `o.releaseSpeed = 0 ↔ i.timeSinceStationary < i.releaseSpeedThreshold`."
+        ],
+        "cex_found": 4,
+        "cex_tried": 4
+      }
+    ],
+    "seconds": 59.3
+  },
+  {
+    "id": "4.3.4.2",
+    "kind": "requirement",
+    "requirement_text": "On lines fitted with RBC, the ETCS trainborne equipment shall be able to transmit the location of the entire train to the RBC.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transmitted := decide (0 < x.trainLocation) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transmitted"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.3.6.6",
+    "kind": "requirement",
+    "requirement_text": "The driver shall have the possibility to select the language, this does not concern non pre-defined texts sent from the trackside.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ language := x.language }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { language := x.language }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "language"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.3.7.2",
+    "kind": "requirement",
+    "requirement_text": "Within the braking curve area, a warning shall be given to the driver to enable him to react and avoid intervention from ETCS equipment at least 5 sec. before the intervention.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { elapsedMicros := 5000000 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "elapsedMicros"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.2
+  },
+  {
+    "id": "4.3.10.2",
+    "kind": "requirement",
+    "requirement_text": "All data entered, received or indicated to the driver shall be recorded onboard. All data shall be related to UTC (Universal Time Corrected) and a reference point.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ recordedData := x.data, referencePoint := x.referencePoint }",
+      "copy_ok": true,
+      "l05_class": "copy-ok"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { recordedData := x.data,\n    referencePoint := x.referencePoint }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "recordedData",
+            "referencePoint"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "4.4.1.2",
+    "kind": "requirement",
+    "requirement_text": "Information received shall not influence the traction unit(s) with in-operative cabs.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { units := x.units.filter (fun u => u.cabStatus) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "units"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "4.4.7.1",
+    "kind": "requirement",
+    "requirement_text": "It shall be possible to drive the train backwards in a supervised way (speed and distance) according to information received from trackside",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ reversed := true, distanceTraveled := x.distance, speed := 0 }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "L1: `ComputeDistanceContract` computes nothing: for every input that satisfies its `pre`, `m.speed` always has the same value, so it is an identity with a constant added and `ReverseStateContract` does all the work of `Spec`. The first component must produce a result that is different for different inputs (a filtered list, a computed value, a decision that can be true or false under `ComputeDistanceContract.pre`).",
+        "error_class": "identity",
+        "stages": [
+          "check",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  distanceTraveled : Nat\n  speed : Nat\n  deriving DecidableEq, Repr\n\ndef ComputeDistanceContract : Contract Input Mid where\n  pre  := fun i => 0 < i.speed ∧ 0 < i.distance\n  post := fun i m => m.distanceTraveled = i.distance ∧ m.speed = 0\n\ndef ReverseStateContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => (o.reversed = true ↔\n    o.distanceTraveled = m.distanceTraveled ∧\n    o.speed = m.speed) ∧\n    (o.reversed = false →\n    o.distanceTraveled = 0)"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { reversed := true, distanceTraveled := x.distance, speed := 0 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "reversed",
+            "distanceTraveled",
+            "speed"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 19.7
+  },
+  {
+    "id": "4.7.1.1",
+    "kind": "requirement",
+    "requirement_text": "The ETCS trainborne equipment shall transmit its own train identification to the RBC.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ transmittedId := x.trainId }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transmittedId := x.trainId }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transmittedId"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "4.8.8.1",
+    "kind": "requirement",
+    "requirement_text": "It shall be possible to send plain text messages from track to train.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ received := true, message := x.message }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { received := true,\n    message := x.message }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "received",
+            "message"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.9
+  },
+  {
+    "id": "4.8.8.5",
+    "kind": "requirement",
+    "requirement_text": "The onboard equipment shall display plain text messages as received.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ displayed := x.message }",
+      "copy_ok": true,
+      "l05_class": "copy-ok"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { displayed := x.message }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "displayed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.8.9.1",
+    "kind": "requirement",
+    "requirement_text": "It shall be possible to send fixed text messages from track to train",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ sent := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { sent := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "sent"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.8.10.1",
+    "kind": "requirement",
+    "requirement_text": "It shall be possible to send information regarding the inhibition of the following different types of brake: Regenerative brake Eddy current brake Magnetic shoe brake",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { brakeInhibited := decide (x.brakeType = \"Regenerative brake\") }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "brakeInhibited"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.8
+  },
+  {
+    "id": "4.9.5.1",
+    "kind": "requirement",
+    "requirement_text": "The ETCS on-board shall be capable of sending to the trackside train integrity information detected by a system outside ETCS",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ sentToTrackside := true }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { sentToTrackside := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "sentToTrackside"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.9.5.4",
+    "kind": "requirement",
+    "requirement_text": "The driver shall be able to confirm the train integrity to the RBC manually. The confirmation requires the train to be stationary.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ confirmed := x.isStationary }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { confirmed := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "confirmed"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 2.6
+  },
+  {
+    "id": "4.9.9.1",
+    "kind": "requirement",
+    "requirement_text": "The on board shall be capable of sending train data to the trackside after confirmation by the driver, or when entering the RBC area",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { sentToTrackside := decide ((x.driverConfirmed → x.trainData.speed ≤ 100) ∧\n    (x.enteringRBC → x.trainData.location = \"RBC Area\")) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "sentToTrackside"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.4
+  },
+  {
+    "id": "4.9.9.2",
+    "kind": "requirement",
+    "requirement_text": "The following train data shall be sent from the on board to the trackside: Train running number STM ready for use train gauge Max. axle load status of air tight system type of el. power accepted international train category max. train speed train length",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ runningNumber := x.runningNumber, gauge := x.gauge, maxAxleLoad := x.maxAxleLoad, airTightStatus := x.airTightStatus, powerType := x.powerType, category := x.category, maxSpeed := x.maxSpeed, length := x.length }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { runningNumber := x.runningNumber,\n    gauge := x.gauge,\n    maxAxleLoad := x.maxAxleLoad,\n    airTightStatus := x.airTightStatus,\n    powerType := x.powerType,\n    category := x.category,\n    maxSpeed := x.maxSpeed,\n    length := x.length }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "runningNumber",
+            "gauge",
+            "maxAxleLoad",
+            "airTightStatus",
+            "powerType",
+            "category",
+            "maxSpeed",
+            "length"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.8
+  },
+  {
+    "id": "4.9.10.5",
+    "kind": "requirement",
+    "requirement_text": "The driver shall be able to use the Reversing function without needing to re-confirm the train data.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ trainData := x.trainData, reversing := x.reversing, success := x.reversing }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { trainData := x.trainData,\n    reversing := x.reversing,\n    success := true }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "trainData",
+            "reversing",
+            "success"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.3
+  },
+  {
+    "id": "5.2.1.2c",
+    "kind": "requirement",
+    "requirement_text": "In ETCS with RBC this restriction on performance shall, if possible be transmitted to the RBC.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { transmittedToRBC := decide ((x.restriction ≠ \"\" ∧ x.equipmentFailure = true)),\n    restriction := x.restriction }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "transmittedToRBC",
+            "restriction"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 3.0
+  }
+]

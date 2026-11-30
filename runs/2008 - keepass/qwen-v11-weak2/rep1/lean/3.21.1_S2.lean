@@ -1,0 +1,29 @@
+import ContractForge
+open ContractForge
+
+-- 3.21.1/S2: They can be added to user's database by using TAN wizard and can contain all letters and numbers.
+-- compiles: True · rejects_bad_example: True · checked: True
+
+structure TAN where
+  value : String
+  deriving DecidableEq, Repr
+
+structure Input where
+  tanValue : String
+  users    : List TAN
+  deriving DecidableEq, Repr
+
+structure Output where
+  users    : List TAN
+  newUser : TAN
+  deriving DecidableEq, Repr
+
+def Spec : Contract Input Output where
+  pre  := fun i => i.tanValue.toList.all (·.isAlphanum) = true
+  post := fun i o => (o.newUser.value = i.tanValue ∧ o.users = i.users ++ [o.newUser]) ↔
+                     i.tanValue.toList.all (·.isAlphanum) = true
+
+example : Spec.pre { tanValue := "AB123CD", users := [] } ∧
+          Spec.post { tanValue := "AB123CD", users := [] }
+                    { newUser := { value := "AB123CD" }, users := [{ value := "AB123CD" }] } := by
+  unfold Spec; decide

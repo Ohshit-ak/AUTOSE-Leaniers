@@ -1,0 +1,2441 @@
+{
+  "source": {
+    "file": "2005 - phin.xml",
+    "sha256": "07abd96d0517faa805efa30d0be736345215cf94d8196f0ba4f3337698f52703"
+  },
+  "model": "qwen",
+  "meta": {
+    "harness_version": "v12",
+    "model": "qwen",
+    "model_id": "qwen2.5-7b-instruct",
+    "temperature": 0.2,
+    "restart_temperature": 0.7,
+    "seed": 42,
+    "repetition": 1,
+    "prompt_hash": "08c8321aa2dd",
+    "git_commit": "1d336b5",
+    "git_dirty": false,
+    "switches": {
+      "CF_CEX_FEEDBACK": "1",
+      "CF_PO3_TACTICS": "2",
+      "CF_WEAK_ROUNDS": "2"
+    }
+  },
+  "lean_checked": true,
+  "summary": {
+    "total": 43,
+    "compiles": 40,
+    "rejects_bad_example": 23,
+    "checked": 31,
+    "failed": 12,
+    "unchecked": 0
+  },
+  "results": [
+    {
+      "id": "1/S5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The application should also allow for new objects to be defined and created during the course of an investigation.",
+      "text_predicate": "Requirement 1/S5 (Introduction):\nThe application should also allow for new objects to be defined and created during the course of an investigation.",
+      "lean_predicate": "structure Object where\n  id    : Nat\n  name  : String\n  data  : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  objects : List Object\n  deriving DecidableEq, Repr\n\nstructure Output where\n  objects : List Object\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.objects.length = i.objects.length + 1 ∧\n                     ∃ obj ∈ o.objects, obj.id = o.objects.length - 1 ∧\n                     obj.name ≠ \"\" ∧ obj.data ≠ \"\" ∧\n                     ∀ obj' ∈ o.objects, obj' ≠ obj → obj'.id < obj.id\n\nexample : Spec.pre { objects := [] } ∧\n          Spec.post { objects := [] }\n                     { objects := [{ id := 0, name := \"New Object\", data := \"Some Data\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { objects := [] } ∧ ¬ Spec.post { objects := [] } { objects := [{ id := 0, name := \"New Object\", data := \"Some Data\" }, { id := 1, name := \"Another Object\", data := \"More Data\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { objects := [] } ∧ ¬ Spec.post { objects := [] } { objects := [{ id := 0, name := \"New Object\", data := \"Some Data\" }, { id := 1, name := \"Another Object\", data := \"More Data\" }] } := by\n  unfold Spec; decide",
+          "why": "The output does not introduce a new object as required",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 11.7,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepts an output the requirement forbids: example : Spec.pre { objects := [] } ∧ ¬ Spec.post { objects := [] } { objects := [{ id := 0, name := \"New Object\", data := \"Some Data\" }] } := by unfold Spec; decide\n\nThe rejected specification:\n```lean\nstructure Object where\n  id    : Nat\n  name  : String\n  data  : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  objects : List Object\n  deriving DecidableEq, Repr\n\nstructure Output where\n  objects : List Object\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => o.objects.length = i.objects.length + 1 ∧\n                     ∃ obj ∈ o.objects, obj.id = o.objects.length - 1 ∧\n                     obj.name ≠ \"\" ∧ obj.data ≠ \"\"\n\nexample : Spec.pre { objects := [] } ∧\n          Spec.post { objects := [] }\n                     { objects := [{ id := 0, name := \"New Object\", data := \"Some Data\" }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "2/I5",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "2.5 System Integration and Data Exchange: OM information must be exchangeable, based on established standards, between systems involved in the investigation, identification, confirmation, and reporting of a health event.",
+      "text_predicate": "Requirement 2/I5 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS):\n2.5 System Integration and Data Exchange: OM information must be exchangeable, based on established standards, between systems involved in the investigation, identification, confirmation, and reporting of a health event.",
+      "lean_predicate": "structure Input where\n  omData : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  exchanged : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.omData ≠ \"\"\n  post := fun i o => o.exchanged = true ↔\n    (i.omData.length ≤ 1024 ∧ i.omData.toList.all Char.isAlphanum = true)\n\nexample : Spec.pre { omData := \"OM1234567890\" } ∧\n          Spec.post { omData := \"OM1234567890\" }\n                    { exchanged := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { omData := \"validOMData\" } ∧ ¬ Spec.post { omData := \"validOMData\" } { exchanged := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { omData := \"validOMData\" } ∧ ¬ Spec.post { omData := \"validOMData\" } { exchanged := false } := by\n  unfold Spec; decide",
+          "why": "The output does not ensure that OM information is exchangeable based on established standards.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 9.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2/I8",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "2.8 System Security and Availability: Security of OM data includes the protection of data from corruption and access by unauthorized individuals, as well as the protection of the actual systems supporting OM from sabotage or other failure. A plan must be established for continuing activities when systems supporting OM are unavailable.",
+      "text_predicate": "Requirement 2/I8 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS):\n2.8 System Security and Availability: Security of OM data includes the protection of data from corruption and access by unauthorized individuals, as well as the protection of the actual systems supporting OM from sabotage or other failure. A plan must be established for continuing activities when systems supporting OM are unavailable.",
+      "lean_predicate": "structure Input where\n  data : String\n  systemStatus : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  dataProtected : Bool\n  systemAvailable : Bool\n  contingencyPlan : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.data ≠ \"\" ∧ i.systemStatus ≠ \"\"\n  post := fun i o => o.dataProtected = true ∧\n                     (o.systemAvailable ↔ i.systemStatus = \"active\") ∧\n                     (o.contingencyPlan ↔ i.systemStatus = \"inactive\")\n\nexample : Spec.pre { data := \"OM data\", systemStatus := \"active\" } ∧\n          Spec.post { data := \"OM data\", systemStatus := \"active\" }\n                    { dataProtected := true, systemAvailable := true, contingencyPlan := false } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { data := \"some data\", systemStatus := \"inactive\" } ∧ ¬ Spec.post { data := \"some data\", systemStatus := \"inactive\" } { dataProtected := false, systemAvailable := false, contingencyPlan := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { data := \"some data\", systemStatus := \"inactive\" } ∧ ¬ Spec.post { data := \"some data\", systemStatus := \"inactive\" } { dataProtected := false, systemAvailable := false, contingencyPlan := false } := by\n  unfold Spec; decide",
+          "why": "The output does not protect the data or the system when the system is unavailable",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 18.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.1.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems designed to support OM must offer configuration flexibility so that new data fields, entities, entity types and relationship types may be added to capture information unique to each particular health event.",
+      "text_predicate": "Requirement 2.1.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM ARCHITECTURE):\nSystems designed to support OM must offer configuration flexibility so that new data fields, entities, entity types and relationship types may be added to capture information unique to each particular health event.\nIgnore these non-formal words: may.",
+      "lean_predicate": "structure Input where\n  dataFields : List String\n  entities   : List String\n  entityTypes: List String\n  relationshipTypes : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  dataFields : List String\n  entities   : List String\n  entityTypes: List String\n  relationshipTypes : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => True\n  post := fun i o => o.dataFields = i.dataFields ∧\n                     o.entities = i.entities ∧\n                     o.entityTypes = i.entityTypes ∧\n                     o.relationshipTypes = i.relationshipTypes\n\nexample : Spec.pre { dataFields := [\"symptoms\", \"location\"], entities := [\"patient\", \"hospital\"],\n                     entityTypes := [\"person\", \"facility\"], relationshipTypes := [\"treats\"] } ∧\n          Spec.post { dataFields := [\"symptoms\", \"location\"], entities := [\"patient\", \"hospital\"],\n                      entityTypes := [\"person\", \"facility\"], relationshipTypes := [\"treats\"] }\n                    { dataFields := [\"symptoms\", \"location\"], entities := [\"patient\", \"hospital\"],\n                      entityTypes := [\"person\", \"facility\"], relationshipTypes := [\"treats\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { dataFields := [\"field1\"], entities := [\"entity1\"], entityTypes := [\"type1\"], relationshipTypes := [\"type2\"] } ∧ ¬ Spec.post { dataFields := [\"field1\"], entities := [\"entity1\"], entityTypes := [\"type1\"], relationshipTypes := [\"type2\"] } { dataFields := [\"field1\", \"newField\"], entities := [\"entity1\", \"newEntity\"], entityTypes := [\"type1\", \"newType\"], relationshipTypes := [\"type2\", \"newType2\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { dataFields := [\"field1\"], entities := [\"entity1\"], entityTypes := [\"type1\"], relationshipTypes := [\"type2\"] } ∧ ¬ Spec.post { dataFields := [\"field1\"], entities := [\"entity1\"], entityTypes := [\"type1\"], relationshipTypes := [\"type2\"] } { dataFields := [\"field1\", \"newField\"], entities := [\"entity1\", \"newEntity\"], entityTypes := [\"type1\", \"newType\"], relationshipTypes := [\"type2\", \"newType2\"] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that new data fields, entities, entity types, and relationship types must be able to be added. The output should not match the input if new fields are added.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 60.1,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { dataFields := x.dataFields, entities := x.entities, entityTypes := x.entityTypes, relationshipTypes := x.relationshipTypes }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Systems designed to support OM must offer configuration flexibility so that new data fields, entities, entity types and relationship types may be added to capture information unique to each particular health event.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ dataFields := x.dataFields, entities := x.entities, entityTypes := x.entityTypes, relationshipTypes := x.relationshipTypes }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.2.1.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must have the capability to capture data about locations involved in an OM investigation, including: name (if applicable), type (e.g., floor, building, room, store), street address, city, state, zip code, country, GPS coordinates, and other specific details (e.g., a specific building on a campus, a business branch location, a local chapter's meeting hall)",
+      "text_predicate": "Requirement 2.2.1.3/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Entity Data):\nSystems supporting OM must have the capability to capture data about locations involved in an OM investigation, including: name (if applicable), type (e.g., floor, building, room, store), street address, city, state, zip code, country, GPS coordinates, and other specific details (e.g., a specific building on a campus, a business branch location, a local chapter's meeting hall)",
+      "lean_predicate": "structure Location where\n  name         : Option String\n  locationType : String\n  streetAddress: String\n  city         : String\n  state        : String\n  zipCode      : String\n  country      : String\n  gpsCoordinates: String\n  otherDetails : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  location : Location\n  deriving DecidableEq, Repr\n\nstructure Output where\n  location : Location\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.location.name ≠ \"\" ∨\n                   i.location.locationType ≠ \"\" ∨\n                   i.location.streetAddress ≠ \"\" ∨\n                   i.location.city ≠ \"\" ∨\n                   i.location.state ≠ \"\" ∨\n                   i.location.zipCode ≠ \"\" ∨\n                   i.location.country ≠ \"\" ∨\n                   i.location.gpsCoordinates ≠ \"\" ∨\n                   i.location.otherDetails ≠ \"\"\n  post := fun i o => o.location.name = i.location.name ∧\n                     o.location.locationType = i.location.locationType ∧\n                     o.location.streetAddress = i.location.streetAddress ∧\n                     o.location.city = i.location.city ∧\n                     o.location.state = i.location.state ∧\n                     o.location.zipCode = i.location.zipCode ∧\n                     o.location.country = i.location.country ∧\n                     o.location.gpsCoordinates = i.location.gpsCoordinates ∧\n                     o.location.otherDetails = i.location.otherDetails\n\nexample : Spec.pre { location := { name := \"Research Lab\", locationType := \"room\",\n                                    streetAddress := \"123 Research St\", city := \"Cityville\",\n                                    state := \"State\", zipCode := \"12345\", country := \"USA\",\n                                    gpsCoordinates := \"40.7128,74.0060\", otherDetails := \"Campus building\" } } ∧\n          Spec.post { location := { name := \"Research Lab\", locationType := \"room\",\n                                    streetAddress := \"123 Research St\", city := \"Cityville\",\n                                    state := \"State\", zipCode := \"12345\", country := \"USA\",\n                                    gpsCoordinates := \"40.7128,74.0060\", otherDetails := \"Campus building\" } }\n                    { location := { name := \"Research Lab\", locationType := \"room\",\n                                    streetAddress := \"123 Research St\", city := \"Cityville\",\n                                    state := \"State\", zipCode := \"12345\", country := \"USA\",\n                                    gpsCoordinates := \"40.7128,74.0060\", otherDetails := \"Campus building\" } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 77.7,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { location := x.location }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Systems supporting OM must have the capability to capture data about locations involved in an OM investigation, including: name (if applicable), type (e.g., floor, building, room, store), street address, city, state, zip code, country, GPS coordinates, and other specific details (e.g., a specific building on a campus, a business branch location, a local chapter's meeting hall)\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ location := x.location }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.2.2.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "When a health event is investigated, it must be assigned an event identifier (i.e., Event ID) that is unique within the jurisdiction.",
+      "text_predicate": "Requirement 2.2.2.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Health Event Data):\nWhen a health event is investigated, it must be assigned an event identifier (i.e., Event ID) that is unique within the jurisdiction.",
+      "lean_predicate": "structure Input where\n  eventIdentifier : String\n  jurisdiction    : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  eventIdentifier : String\n  jurisdiction    : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.eventIdentifier ≠ \"\" ∧\n                  i.eventIdentifier.length = 10 ∧\n                  i.eventIdentifier.toList.all (·.isDigit) = true\n  post := fun i o => o.eventIdentifier = i.eventIdentifier ∧\n                     o.jurisdiction = i.jurisdiction\n\nexample : Spec.pre { eventIdentifier := \"1234567890\", jurisdiction := \"J123\" } ∧\n          Spec.post { eventIdentifier := \"1234567890\", jurisdiction := \"J123\" }\n                    { eventIdentifier := \"1234567890\", jurisdiction := \"J123\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 50.7,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { eventIdentifier := x.eventIdentifier, jurisdiction := x.jurisdiction }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"When a health event is investigated, it must be assigned an event identifier (i.e., Event ID) that is unique within the jurisdiction.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:19:22: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Membership ?m.15 String\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:19:50: error(lean.invalidField): Invalid field `jurisdiction`: The environment does not contain `Output.jurisdiction`, so it is not possible to project the field `jurisdiction` from an expression\n  o\nof type `Output`\n<generated>:21:22: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Membership ?m.24 String\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:21:50: error(lean.invalidField): Invalid field `jurisdiction`: The environment does not contain `Output.jurisdiction`, so it is not possible to project the field `jurisdiction` from an expression\n  o\nof type `Output`\n<generated>:23:0: warning: declaration uses `sorry`\n\n\nThe rejected specification:\n```lean\nstructure Input where\n  eventIdentifier : String\n  jurisdiction    : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  eventIdentifier : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.eventIdentifier ≠ \"\"\n  post := fun i o => o.eventIdentifier = i.eventIdentifier ∧\n                     (i.eventIdentifier.length = 10 ∧\n                      i.eventIdentifier.toList.all (·.isDigit) = true) ∧\n                     (i.eventIdentifier = o.eventIdentifier →\n                      ∃ j ∈ i.jurisdiction, j = o.jurisdiction) ∧\n                     (o.eventIdentifier = i.eventIdentifier →\n                      ∃ j ∈ i.jurisdiction, j = o.jurisdiction)\n\nexample : Spec.pre { eventIdentifier := \"1234567890\", jurisdiction := \"J123\" } ∧\n          Spec.post { eventIdentifier := \"1234567890\", jurisdiction := \"J123\" }\n                    { eventIdentifier := \"1234567890\" } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "compiles, but the generation loop's own checks failed: L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec: ```lean def Trivial (x : Input) : Output := { eventIdentifier := x.eventIdentifier, jurisdiction := x.jurisdiction } ``` So code verified a"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ eventIdentifier := x.eventIdentifier, jurisdiction := x.jurisdiction }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.2.2.4/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should have the ability to capture changes to the case definition that occur as the health event evolves.",
+      "text_predicate": "Requirement 2.2.2.4/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Health Event Data):\nSystems supporting OM should have the ability to capture changes to the case definition that occur as the health event evolves.",
+      "lean_predicate": "structure CaseDefinition where\n  criteria : String\n  version  : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  currentDefinition : CaseDefinition\n  newCriteria       : String\n  newVersion        : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  updatedDefinition : CaseDefinition\n  versionChanged    : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.newVersion > i.currentDefinition.version\n  post := fun i o => o.updatedDefinition.criteria = i.newCriteria ∧\n                     o.updatedDefinition.version = i.newVersion ∧\n                     o.versionChanged = (i.newVersion > i.currentDefinition.version)\n\nexample : Spec.pre { currentDefinition := { criteria := \"Symptoms\", version := 1 },\n                     newCriteria := \"Fever\", newVersion := 2 } ∧\n          Spec.post { currentDefinition := { criteria := \"Symptoms\", version := 1 },\n                      newCriteria := \"Fever\", newVersion := 2 }\n                    { updatedDefinition := { criteria := \"Fever\", version := 2 },\n                      versionChanged := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { currentDefinition := { criteria := \"old criteria\", version := 1 }, newCriteria := \"new criteria\", newVersion := 2 } ∧ ¬ Spec.post { currentDefinition := { criteria := \"old criteria\", version := 1 }, newCriteria := \"new criteria\", newVersion := 2 } { updatedDefinition := { criteria := \"old criteria\", version := 1 }, versionChanged := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { currentDefinition := { criteria := \"old criteria\", version := 1 }, newCriteria := \"new criteria\", newVersion := 2 } ∧ ¬ Spec.post { currentDefinition := { criteria := \"old criteria\", version := 1 }, newCriteria := \"new criteria\", newVersion := 2 } { updatedDefinition := { criteria := \"old criteria\", version := 1 }, versionChanged := false } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids a system from not updating the version when new criteria are provided with a higher version number.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 30.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.3.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Travel history data should include information such as the method of transportation (e.g. bus, plane, boat, car), flight number, departure and arrival dates and times, and the origination and destination locations (city, state, and country).",
+      "text_predicate": "Requirement 2.2.3.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Travel History and Conveyance Data):\nTravel history data should include information such as the method of transportation (e.g. bus, plane, boat, car), flight number, departure and arrival dates and times, and the origination and destination locations (city, state, and country).",
+      "lean_predicate": "structure Transport where\n  method   : String\n  flightNo : Option String\n  departureDate : String\n  arrivalDate : String\n  departureTime : String\n  arrivalTime : String\n  origination : String\n  destination : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  transport : Transport\n  deriving DecidableEq, Repr\n\nstructure Output where\n  valid : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.valid = true ↔\n    (i.transport.method ≠ \"\" ∧\n     i.transport.flightNo.isSome ∧\n     i.transport.departureDate ≠ \"\" ∧\n     i.transport.arrivalDate ≠ \"\" ∧\n     i.transport.departureTime ≠ \"\" ∧\n     i.transport.arrivalTime ≠ \"\" ∧\n     i.transport.origination ≠ \"\" ∧\n     i.transport.destination ≠ \"\")\n\nexample : Spec.pre { transport := { method := \"plane\", flightNo := some \"ABC123\", departureDate := \"2023-10-01\", arrivalDate := \"2023-10-02\", departureTime := \"10:00\", arrivalTime := \"12:00\", origination := \"New York, NY, USA\", destination := \"Los Angeles, CA, USA\" } } ∧\n          Spec.post { transport := { method := \"plane\", flightNo := some \"ABC123\", departureDate := \"2023-10-01\", arrivalDate := \"2023-10-02\", departureTime := \"10:00\", arrivalTime := \"12:00\", origination := \"New York, NY, USA\", destination := \"Los Angeles, CA, USA\" } }\n                    { valid := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { transport := { method := \"plane\", flightNo := some \"1234\", departureDate := \"2023-10-01\", arrivalDate := \"2023-10-02\", departureTime := \"08:00\", arrivalTime := \"10:00\", origination := \"New York\", destination := \"Los Angeles\" } } ∧ ¬ Spec.post { transport := { method := \"plane\", flightNo := some \"1234\", departureDate := \"2023-10-01\", arrivalDate := \"2023-10-02\", departureTime := \"08:00\", arrivalTime := \"10:00\", origination := \"New York\", destination := \"Los Angeles\" } } { } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { transport := { method := \"plane\", flightNo := some \"1234\", departureDate := \"2023-10-01\", arrivalDate := \"2023-10-02\", departureTime := \"08:00\", arrivalTime := \"10:00\", origination := \"New York\", destination := \"Los Angeles\" } } ∧ ¬ Spec.post { transport := { method := \"plane\", flightNo := some \"1234\", departureDate := \"2023-10-01\", arrivalDate := \"2023-10-02\", departureTime := \"08:00\", arrivalTime := \"10:00\", origination := \"New York\", destination := \"Los Angeles\" } } { } := by\n  unfold Spec; decide",
+          "why": "The output does not include the `valid` field, which is required by the requirement.",
+          "outcome": "not usable: overloaded, errors \n  failed to synthesize instance of type class\n    EmptyCollection Output\n  \n  Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n  \n  Fields missing: `valid`\n  \n  Hint: Add missing fields:\n     ̲v̲a̲l̲i̲d̲ ̲:̲=̲ ̲_̲ ̲"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 30.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.3.2/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Travel history data to be collected for an animal or object should include shipping invoices, animal shelter delivery and adoption receipts, and delivery schedules (including delivery vehicle and driver information).",
+      "text_predicate": "Requirement 2.2.3.2/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Travel History and Conveyance Data):\nTravel history data to be collected for an animal or object should include shipping invoices, animal shelter delivery and adoption receipts, and delivery schedules (including delivery vehicle and driver information).",
+      "lean_predicate": "structure Input where\n  animalID : String\n  invoices  : List String\n  deliveries : List Delivery\n  deriving DecidableEq, Repr\n\nstructure Delivery where\n  vehicleID : String\n  driverName : String\n  schedule  : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  animalID : String\n  invoices  : List String\n  deliveries : List Delivery\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.animalID ≠ \"\"\n  post := fun i o => o.animalID = i.animalID ∧\n                     o.invoices = i.invoices ∧\n                     o.deliveries = i.deliveries\n\nexample : Spec.pre { animalID := \"A123\", invoices := [\"INV123\", \"INV456\"], deliveries := [] } ∧\n          Spec.post { animalID := \"A123\", invoices := [\"INV123\", \"INV456\"], deliveries := [] }\n                    { animalID := \"A123\", invoices := [\"INV123\", \"INV456\"], deliveries := [] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 44.3,
+      "error": "<generated>:8:11: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  Decidable (a✝ = b✝)\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:8:24: error: typeclass instance problem is stuck\n  Repr (List ?m.13)\n\nNote: Lean will not try to resolve this typeclass instance problem because the type argument to `Repr` contains metavariables. This argument must be fully determined before Lean will try to resolve the typeclass.\n\nHint: Adding type annotations and supplying implicit arguments to functions can give Lean more information for typeclass resolution. For example, if you have a variable `x` that you intend to be a `Nat`, but Lean reports it as having an unresolved type like `?m`, replacing `x` with `(x : Nat)` can get typeclass resolution un-stuck.\n<generated>:22:20: error: Application type mismatch: The argument\n  Input\nhas type\n  Type 1\nof sort `Type 2` but is expected to have type\n  Type\nof sort `Type 1` in the application\n  Contract Input\n<generated>:28:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "types",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.2.4.2a/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Case data about the entity should include: a case identifier (i.e., Case ID) that is unique within the jurisdiction being reported, the suspected agent, case diagnosis, health status (e.g., no symptoms, acute illness), case status (e.g., confirmed, probable, suspect), investigation dates, clinical history, symptom onset date and time, epidemiological links to other cases, and priority (e.g., high, medium, low).",
+      "text_predicate": "Requirement 2.2.4.2a/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Case Investigation and Exposure Contact Data):\nCase data about the entity should include: a case identifier (i.e., Case ID) that is unique within the jurisdiction being reported, the suspected agent, case diagnosis, health status (e.g., no symptoms, acute illness), case status (e.g., confirmed, probable, suspect), investigation dates, clinical history, symptom onset date and time, epidemiological links to other cases, and priority (e.g., high, medium, low).",
+      "lean_predicate": "structure Input where\n  caseId         : String\n  jurisdiction   : String\n  suspectedAgent : String\n  diagnosis      : String\n  healthStatus   : String\n  caseStatus     : String\n  investigationDates : List String\n  clinicalHistory : String\n  symptomOnset   : String\n  epidemiologicalLinks : List String\n  priority       : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  caseId         : String\n  jurisdiction   : String\n  suspectedAgent : String\n  diagnosis      : String\n  healthStatus   : String\n  caseStatus     : String\n  investigationDates : List String\n  clinicalHistory : String\n  symptomOnset   : String\n  epidemiologicalLinks : List String\n  priority       : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => \n    i.caseId ≠ \"\" ∧\n    i.jurisdiction ≠ \"\" ∧\n    i.suspectedAgent ≠ \"\" ∧\n    i.diagnosis ≠ \"\" ∧\n    i.healthStatus ≠ \"\" ∧\n    i.caseStatus ≠ \"\" ∧\n    i.investigationDates.Nodup ∧\n    i.investigationDates.all (fun d => d ≠ \"\") ∧\n    i.clinicalHistory ≠ \"\" ∧\n    i.symptomOnset ≠ \"\" ∧\n    i.epidemiologicalLinks.Nodup ∧\n    i.epidemiologicalLinks.all (fun l => l ≠ \"\") ∧\n    i.priority ≠ \"\"\n  post := fun i o => \n    o.caseId = i.caseId ∧\n    o.jurisdiction = i.jurisdiction ∧\n    o.suspectedAgent = i.suspectedAgent ∧\n    o.diagnosis = i.diagnosis ∧\n    o.healthStatus = i.healthStatus ∧\n    o.caseStatus = i.caseStatus ∧\n    o.investigationDates = i.investigationDates ∧\n    o.clinicalHistory = i.clinicalHistory ∧\n    o.symptomOnset = i.symptomOnset ∧\n    o.epidemiologicalLinks = i.epidemiologicalLinks ∧\n    o.priority = i.priority\n\nexample : Spec.pre { caseId := \"12345\", jurisdiction := \"USA\", suspectedAgent := \"Virus X\", \n                     diagnosis := \"Influenza\", healthStatus := \"Acute illness\", \n                     caseStatus := \"Confirmed\", investigationDates := [\"2023-01-01\", \"2023-01-02\"], \n                     clinicalHistory := \"Fever, cough\", symptomOnset := \"2023-01-01 10:00\", \n                     epidemiologicalLinks := [\"Case 67890\"], priority := \"High\" } ∧\n          Spec.post { caseId := \"12345\", jurisdiction := \"USA\", suspectedAgent := \"Virus X\", \n                      diagnosis := \"Influenza\", healthStatus := \"Acute illness\", \n                      caseStatus := \"Confirmed\", investigationDates := [\"2023-01-01\", \"2023-01-02\"], \n                      clinicalHistory := \"Fever, cough\", symptomOnset := \"2023-01-01 10:00\", \n                      epidemiologicalLinks := [\"Case 67890\"], priority := \"High\" }\n                    { caseId := \"12345\", jurisdiction := \"USA\", suspectedAgent := \"Virus X\", \n                      diagnosis := \"Influenza\", healthStatus := \"Acute illness\", \n                      caseStatus := \"Confirmed\", investigationDates := [\"2023-01-01\", \"2023-01-02\"], \n                      clinicalHistory := \"Fever, cough\", symptomOnset := \"2023-01-01 10:00\", \n                      epidemiologicalLinks := [\"Case 67890\"], priority := \"High\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": false,
+      "bad_example": "example : Spec.pre { caseId := \"1234567890\", jurisdiction := \"Test Jurisdiction\", suspectedAgent := \"Unknown\", diagnosis := \"Unknown\", healthStatus := \"Unknown\", caseStatus := \"Unknown\", investigationDates := [\"2023-01-01\"], clinicalHistory := \"Unknown\", symptomOnset := \"2023-01-01\", epidemiologicalLinks := [\"Link1\"], priority := \"High\" } ∧ ¬ Spec.post { caseId := \"1234567890\", jurisdiction := \"Test Jurisdiction\", suspectedAgent := \"Unknown\", diagnosis := \"Unknown\", healthStatus := \"Unknown\", caseStatus := \"Unknown\", investigationDates := [\"2023-01-01\"], clinicalHistory := \"Unknown\", symptomOnset := \"2023-01-01\", epidemiologicalLinks := [\"Link1\"], priority := \"High\" } { caseId := \"1234567890\", jurisdiction := \"Test Jurisdiction\", suspectedAgent := \"Unknown\", diagnosis := \"Unknown\", healthStatus := \"Unknown\", caseStatus := \"Unknown\", investigationDates := [\"2023-01-01\"], clinicalHistory := \"Unknown\", symptomOnset := \"2023-01-01\", epidemiologicalLinks := [\"Link1\"], priority := \"High\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "accepts_forbidden",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 198.8,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { caseId := x.caseId, jurisdiction := x.jurisdiction, suspectedAgent := x.suspectedAgent, diagnosis := x.diagnosis, healthStatus := x.healthStatus, caseStatus := x.caseStatus, investigationDates := x.investigationDates, clinicalHistory := x.clinicalHistory, symptomOnset := x.symptomOnset, epidemiologicalLinks := x.epidemiologicalLinks, priority := x.priority }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Case data about the entity should include: a case identifier (i.e., Case ID) that is unique within the jurisdiction being reported, the suspected agent, case diagnosis, health status (e.g., no symptoms, acute illness), case status (e.g., confirmed, probable, suspect), investigation dates, clinical history, symptom onset date and time, epidemiological links to other cases, and priority (e.g., high, medium, low).\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` accepts an output the requirement forbids: example : Spec.pre { caseId := \"1234567890\", jurisdiction := \"Test Jurisdiction\", suspectedAgent := \"Unknown\", diagnosis := \"Unknown\", healthStatus := \"Unknown\", caseStatus := \"Unknown\", investigationDates := [\"2023-01-01\"], clinicalHistory := \"Unknown\", symptomOnset := \"2023-01-01\", epidemiologicalLinks := [\"Link1\"], priority := \"High\" } ∧ ¬ Spec.post { caseId := \"1234567890\", jurisdiction := \"Test Jurisdiction\", suspectedAgent := \"Unknown\", diagnosis := \"Unknown\", healthStatus := \"Unknown\", caseStatus := \"Unknown\", investigationDates := [\"2023-01-01\"], clinicalHistory := \"Unknown\", symptomOnset := \"2023-01-01\", epidemiologicalLinks := [\"Link1\"], priority := \"High\" } { caseId := \"1234567890\", jurisdiction := \"Test Jurisdiction\", suspectedAgent := \"Unknown\", diagnosis := \"Unknown\", healthStatus := \"Unknown\", caseStatus := \"Unknown\", investigationDates := [\"2023-01-01\"], clinicalHistory := \"Unknown\", symptomOnset := \"2023-01-01\", epidemiologicalLinks := [\"Link1\"], priority := \"High\" } := by unfold Spec; decide"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.2.4.2b/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "There must be a means to update the case diagnosis either manually or automatically if the case definition changes during an event.",
+      "text_predicate": "Requirement 2.2.4.2b/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Case Investigation and Exposure Contact Data):\nThere must be a means to update the case diagnosis either manually or automatically if the case definition changes during an event.",
+      "lean_predicate": "structure Case where\n  diagnosis : String\n  eventID   : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  cases     : List Case\n  newDiagnosis : String\n  eventID   : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  cases     : List Case\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.newDiagnosis ≠ \"\" ∧ i.eventID ≠ 0\n  post := fun i o => o.cases.length = i.cases.length ∧\n                     ∀ c ∈ o.cases, (c.diagnosis = i.newDiagnosis ∧ c.eventID = i.eventID) ∨\n                     (c.diagnosis = i.cases.find? (·.eventID = i.eventID).get!.diagnosis ∧\n                      c.eventID = i.eventID)\n\nexample : Spec.pre { cases := [{ diagnosis := \"flu\", eventID := 1 }],\n                     newDiagnosis := \"cold\", eventID := 1 } ∧\n          Spec.post { cases := [{ diagnosis := \"flu\", eventID := 1 }],\n                      newDiagnosis := \"cold\", eventID := 1 }\n                    { cases := [{ diagnosis := \"cold\", eventID := 1 }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 30.3,
+      "error": "<generated>:23:74: error(lean.invalidField): Invalid field `get!`: The environment does not contain `Function.get!`, so it is not possible to project the field `get!` from an expression\n  fun x => ?m.22 = i.eventID\nof type `?m.20 → Prop`\n<generated>:23:51: error(lean.invalidField): Invalid field notation: Type of\n  x✝\nis not known; cannot resolve field `eventID`\n\nHint: Consider replacing the field projection with a call to one of the following:\n  • `Case.eventID`\n  • `Input.eventID`\n<generated>:26:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "stopped": "the same check failed 4 times in a row"
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "stopped": "the same check failed 4 times in a row",
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.2.4.3a/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Exposure investigation data to be captured must include information related to exposure levels, type of exposure (e.g., intimate, social, household, common conveyance), place of exposure, length of time the entity was exposed, frequency of exposure, and the entity's proximity to the source of exposure.",
+      "text_predicate": "Requirement 2.2.4.3a/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Case Investigation and Exposure Contact Data):\nExposure investigation data to be captured must include information related to exposure levels, type of exposure (e.g., intimate, social, household, common conveyance), place of exposure, length of time the entity was exposed, frequency of exposure, and the entity's proximity to the source of exposure.",
+      "lean_predicate": "structure Exposure where\n  level        : String\n  type         : String\n  place        : String\n  time         : Nat\n  frequency    : Nat\n  proximity    : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  exposure : Exposure\n  deriving DecidableEq, Repr\n\nstructure Output where\n  valid     : Bool\n  message   : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.valid = true ↔\n    (i.exposure.level ≠ \"\" ∧\n     i.exposure.type ≠ \"\" ∧\n     i.exposure.place ≠ \"\" ∧\n     0 < i.exposure.time ∧\n     0 < i.exposure.frequency ∧\n     i.exposure.proximity ≠ \"\")\n\nexample : Spec.pre { exposure := { level := \"high\", type := \"intimate\", place := \"home\", time := 5, frequency := 2, proximity := \"close\" } } ∧\n          Spec.post { exposure := { level := \"high\", type := \"intimate\", place := \"home\", time := 5, frequency := 2, proximity := \"close\" } }\n                    { valid := true, message := \"\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": false,
+      "bad_example": "example : Spec.pre { exposure := { level := \"high\", type := \"intimate\", place := \"home\", time := 10, frequency := 1, proximity := \"close\" } } ∧ ¬ Spec.post { exposure := { level := \"high\", type := \"intimate\", place := \"home\", time := 10, frequency := 1, proximity := \"close\" } } { valid := true, message := \"Exposure data is valid\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "accepts_forbidden",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 62.5,
+      "error": "L0.5: your spec accepts a forbidden behaviour: `Spec.post { exposure := { level := \"high\", type := \"intimate\", place := \"home\", time := 10, frequency := 1, proximity := \"close\" } } { valid := true, message := \"Exposure data is valid\" }` holds, but the requirement forbids this output for this input (The requirement mandates that the type of exposure must be captured, but the output does not account for this, making the exposure data incomplete.). Make `post` say when the failure outcome happens (with `↔` or `if … then … else`), and put the state that decides it in `Input`. Do not weaken `pre` to exclude this input.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` accepts an output the requirement forbids: example : Spec.pre { exposure := { level := \"high\", type := \"intimate\", place := \"home\", time := 10, frequency := 1, proximity := \"close\" } } ∧ ¬ Spec.post { exposure := { level := \"high\", type := \"intimate\", place := \"home\", time := 10, frequency := 1, proximity := \"close\" } } { valid := true, message := \"Exposure data is valid\" } := by unfold Spec; decide"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.2.6.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Specimens/samples collected for laboratory testing must be assigned an identifier (i.e., Specimen ID) that is unique within the jurisdiction.",
+      "text_predicate": "Requirement 2.2.6.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nSpecimens/samples collected for laboratory testing must be assigned an identifier (i.e., Specimen ID) that is unique within the jurisdiction.",
+      "lean_predicate": "structure Specimen where\n  id         : String\n  jurisdiction : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  jurisdiction : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.jurisdiction ≠ \"\"\n  post := fun i o =>\n    (∀ s ∈ o.specimens, s.id ≠ \"\" ∧ s.jurisdiction = i.jurisdiction) ∧\n    o.specimens.Nodup ∧\n    o.specimens.length = i.specimens.length ∧\n    ∀ s ∈ i.specimens, s ∈ o.specimens\n\nexample : Spec.pre { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }],\n                     jurisdiction := \"J1\" } ∧\n          Spec.post { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }],\n                      jurisdiction := \"J1\" }\n                    { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }, { id := \"S123\", jurisdiction := \"J1\" }], jurisdiction := \"J1\" } ∧ ¬ Spec.post { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }, { id := \"S123\", jurisdiction := \"J1\" }], jurisdiction := \"J1\" } { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }, { id := \"S123\", jurisdiction := \"J1\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }, { id := \"S123\", jurisdiction := \"J1\" }], jurisdiction := \"J1\" } ∧ ¬ Spec.post { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }, { id := \"S123\", jurisdiction := \"J1\" }], jurisdiction := \"J1\" } { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }, { id := \"S123\", jurisdiction := \"J1\" }] } := by\n  unfold Spec; decide",
+          "why": "The output does not ensure that each specimen ID is unique within the jurisdiction",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 16.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:22:12: error: unexpected token '∈'; expected ','\n<generated>:26:0: warning: declaration uses `sorry`\n\n\nThe rejected specification:\n```lean\nstructure Specimen where\n  id         : String\n  jurisdiction : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  jurisdiction : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.jurisdiction ≠ \"\"\n  post := fun i o =>\n    (∀ s ∈ o.specimens, s.id ≠ \"\" ∧ s.jurisdiction = i.jurisdiction) ∧\n    (∀ s1 s2 ∈ o.specimens, s1.id ≠ s2.id → s1.id ≠ s2.id) ∧\n    o.specimens.length = i.specimens.length ∧\n    ∀ s ∈ i.specimens, s ∈ o.specimens\n\nexample : Spec.pre { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }],\n                     jurisdiction := \"J1\" } ∧\n          Spec.post { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }],\n                      jurisdiction := \"J1\" }\n                    { specimens := [{ id := \"S123\", jurisdiction := \"J1\" }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "2.2.6.2/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "The subject of a specimen/sample collected for laboratory testing must be linked to the specimen/sample by an identifier (i.e., Subject ID) that is unique within the jurisdiction.",
+      "text_predicate": "Requirement 2.2.6.2/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nThe subject of a specimen/sample collected for laboratory testing must be linked to the specimen/sample by an identifier (i.e., Subject ID) that is unique within the jurisdiction.",
+      "lean_predicate": "structure Specimen where\n  subjectId : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  subjectId : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.subjectId ≠ \"\"\n  post := fun i o => o.specimens.length = i.specimens.length ∧\n                     (∀ s ∈ o.specimens, s.subjectId = i.subjectId) ∧\n                     (o.specimens.Nodup ↔ i.specimens.Nodup)\n\nexample : Spec.pre { specimens := [{ subjectId := \"12345\" }], subjectId := \"12345\" } ∧\n          Spec.post { specimens := [{ subjectId := \"12345\" }], subjectId := \"12345\" }\n                    { specimens := [{ subjectId := \"12345\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { specimens := [{ subjectId := \"123\" }, { subjectId := \"123\" }], subjectId := \"456\" } ∧ ¬ Spec.post { specimens := [{ subjectId := \"123\" }, { subjectId := \"123\" }], subjectId := \"456\" } { specimens := [{ subjectId := \"123\" }, { subjectId := \"123\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { specimens := [{ subjectId := \"123\" }, { subjectId := \"123\" }], subjectId := \"456\" } ∧ ¬ Spec.post { specimens := [{ subjectId := \"123\" }, { subjectId := \"123\" }], subjectId := \"456\" } { specimens := [{ subjectId := \"123\" }, { subjectId := \"123\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the subject ID must be unique within the jurisdiction, but the output does not enforce this.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 11.4,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.6.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to store data about the specimens/samples that are collected for laboratory testing.",
+      "text_predicate": "Requirement 2.2.6.3/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nSystems supporting OM must be able to store data about the specimens/samples that are collected for laboratory testing.",
+      "lean_predicate": "structure Specimen where\n  id          : Nat\n  patientName : String\n  collectionDate : String\n  status      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.specimens.Nodup\n  post := fun i o => o.specimens = i.specimens.filter (fun s => s.id = i.specimens.length + 1) ↔\n                     o.specimens = [] → i.specimens = []\n\nexample : Spec.pre { specimens := [] } ∧ Spec.post { specimens := [] } { specimens := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" }, { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }] } ∧ ¬ Spec.post { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" }, { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }] } { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" }, { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }, { id := 3, patientName := \"Charlie\", collectionDate := \"2023-10-03\", status := \"collected\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" }, { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }] } ∧ ¬ Spec.post { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" }, { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }] } { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" }, { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }, { id := 3, patientName := \"Charlie\", collectionDate := \"2023-10-03\", status := \"collected\" }] } := by\n  unfold Spec; decide",
+          "why": "The output does not match the requirement as it should not add new specimens",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 50.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- does not compile\n- Lean / check error: <generated>:22:47: error(lean.synthInstanceFailed): failed to synthesize instance of type class\n  HAdd (Specimen → Nat) Nat Nat\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.\n<generated>:24:0: warning: declaration uses `sorry`\n\n\nThe rejected specification:\n```lean\nstructure Specimen where\n  id          : Nat\n  patientName : String\n  collectionDate : String\n  status      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.specimens.Nodup\n  post := fun i o => o.specimens = i.specimens ∧\n                     ∀ s ∈ o.specimens, s.id = i.specimens.count + 1\n\nexample : Spec.pre { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" },\n                                    { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }] } ∧\n          Spec.post { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" },\n                                     { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }] }\n                    { specimens := [{ id := 1, patientName := \"Alice\", collectionDate := \"2023-10-01\", status := \"collected\" },\n                                    { id := 2, patientName := \"Bob\", collectionDate := \"2023-10-02\", status := \"collected\" }] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "2.2.6.3.a/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Clinical specimen data should include information about the specimen source/site from which the specimen was taken, symptom date of onset, and whether the sample is acute or convalescent.",
+      "text_predicate": "Requirement 2.2.6.3.a/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nClinical specimen data should include information about the specimen source/site from which the specimen was taken, symptom date of onset, and whether the sample is acute or convalescent.",
+      "lean_predicate": "structure Specimen where\n  source  : String\n  symptomDate : Nat\n  acute  : Bool\n  convalescent : Bool\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimen : Specimen\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimen : Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.specimen.source ≠ \"\" ∧\n                   i.specimen.symptomDate < 9999 ∧\n                   (i.specimen.acute ∨ i.specimen.convalescent)\n  post := fun i o => (o.specimen.source = i.specimen.source ∧\n                      o.specimen.symptomDate = i.specimen.symptomDate ∧\n                      o.specimen.acute = i.specimen.acute ∧\n                      o.specimen.convalescent = i.specimen.convalescent) ↔\n                     (¬ (i.specimen.acute ∧ i.specimen.convalescent))\n\nexample : Spec.pre { specimen := { source := \"throat\", symptomDate := 2023, acute := true, convalescent := false } } ∧\n          Spec.post { specimen := { source := \"throat\", symptomDate := 2023, acute := true, convalescent := false } }\n                    { specimen := { source := \"throat\", symptomDate := 2023, acute := true, convalescent := false } } := by\n  unfold Spec; decide\n\nexample : Spec.pre { specimen := { source := \"throat\", symptomDate := 2023, acute := true, convalescent := true } } ∧\n          ¬ Spec.post { specimen := { source := \"throat\", symptomDate := 2023, acute := true, convalescent := true } }\n                    { specimen := { source := \"throat\", symptomDate := 2023, acute := true, convalescent := true } } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { specimen := { source := \"Blood\", symptomDate := 2023, acute := true, convalescent := true } } ∧ ¬ Spec.post { specimen := { source := \"Blood\", symptomDate := 2023, acute := true, convalescent := true } } { specimen := { source := \"Blood\", symptomDate := 2023, acute := true, convalescent := true } } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { specimen := { source := \"Blood\", symptomDate := 2023, acute := true, convalescent := true } } ∧ ¬ Spec.post { specimen := { source := \"Blood\", symptomDate := 2023, acute := true, convalescent := true } } { specimen := { source := \"Blood\", symptomDate := 2023, acute := true, convalescent := true } } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids a specimen to be both acute and convalescent at the same time, but the output allows this.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 4,
+      "seconds": 42.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.6.3.b/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Environmental sample data should include information about the collection method, location (geocoded if possible) from which the sample was taken, source (e.g., rain or well for water, radiation release, asbestos, chair or desk in a specified location), nature of the sample (e.g., soil, water, air), quality control data, collection begin and end date and time for air samples, and original volume and volume of concentrate tested for water samples.",
+      "text_predicate": "Requirement 2.2.6.3.b/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nEnvironmental sample data should include information about the collection method, location (geocoded if possible) from which the sample was taken, source (e.g., rain or well for water, radiation release, asbestos, chair or desk in a specified location), nature of the sample (e.g., soil, water, air), quality control data, collection begin and end date and time for air samples, and original volume and volume of concentrate tested for water samples.",
+      "lean_predicate": "structure CollectionMethod where\n  name : String\n  deriving DecidableEq, Repr\n\nstructure Location where\n  geoCode : Option String\n  deriving DecidableEq, Repr\n\nstructure Source where\n  type : String\n  deriving DecidableEq, Repr\n\nstructure Sample where\n  collectionMethod : CollectionMethod\n  location         : Location\n  source           : Source\n  nature           : String\n  qualityControl   : String\n  beginDateTime    : String\n  endDateTime      : String\n  originalVolume   : Nat\n  concentrateVolume : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  collectionMethod : CollectionMethod\n  location         : Location\n  source           : Source\n  nature           : String\n  qualityControl   : String\n  beginDateTime    : String\n  endDateTime      : String\n  originalVolume   : Nat\n  concentrateVolume : Nat\n  deriving DecidableEq, Repr\n\nstructure Output where\n  collectionMethod : CollectionMethod\n  location         : Location\n  source           : Source\n  nature           : String\n  qualityControl   : String\n  beginDateTime    : String\n  endDateTime      : String\n  originalVolume   : Nat\n  concentrateVolume : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => true\n  post := fun i o => i.collectionMethod = o.collectionMethod ∧\n                     i.location = o.location ∧\n                     i.source = o.source ∧\n                     i.nature = o.nature ∧\n                     i.qualityControl = o.qualityControl ∧\n                     i.beginDateTime = o.beginDateTime ∧\n                     i.endDateTime = o.endDateTime ∧\n                     i.originalVolume = o.originalVolume ∧\n                     i.concentrateVolume = o.concentrateVolume\n\nexample : Spec.pre { collectionMethod := { name := \"swab\" },\n                     location := { geoCode := some \"40.7128,-74.0060\" },\n                     source := { type := \"well\" },\n                     nature := \"water\",\n                     qualityControl := \"passed\",\n                     beginDateTime := \"2023-01-01T00:00:00\",\n                     endDateTime := \"2023-01-01T01:00:00\",\n                     originalVolume := 1000,\n                     concentrateVolume := 500 } ∧\n          Spec.post { collectionMethod := { name := \"swab\" },\n                      location := { geoCode := some \"40.7128,-74.0060\" },\n                      source := { type := \"well\" },\n                      nature := \"water\",\n                      qualityControl := \"passed\",\n                      beginDateTime := \"2023-01-01T00:00:00\",\n                      endDateTime := \"2023-01-01T01:00:00\",\n                      originalVolume := 1000,\n                      concentrateVolume := 500 }\n                    { collectionMethod := { name := \"swab\" },\n                      location := { geoCode := some \"40.7128,-74.0060\" },\n                      source := { type := \"well\" },\n                      nature := \"water\",\n                      qualityControl := \"passed\",\n                      beginDateTime := \"2023-01-01T00:00:00\",\n                      endDateTime := \"2023-01-01T01:00:00\",\n                      originalVolume := 1000,\n                      concentrateVolume := 500 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { collectionMethod := { name := \"Swab\" }, location := { geoCode := none }, source := { type := \"Air\" }, nature := \"soil\", qualityControl := \"Pass\", beginDateTime := \"2023-10-01T00:00:00\", endDateTime := \"2023-10-01T01:00:00\", originalVolume := 100, concentrateVolume := 10 } ∧ ¬ Spec.post { collectionMethod := { name := \"Swab\" }, location := { geoCode := none }, source := { type := \"Air\" }, nature := \"soil\", qualityControl := \"Pass\", beginDateTime := \"2023-10-01T00:00:00\", endDateTime := \"2023-10-01T01:00:00\", originalVolume := 100, concentrateVolume := 10 } { collectionMethod := { name := \"Swab\" }, location := { geoCode := none }, source := { type := \"Air\" }, nature := \"\", qualityControl := \"Pass\", beginDateTime := \"2023-10-01T00:00:00\", endDateTime := \"2023-10-01T01:00:00\", originalVolume := 100, concentrateVolume := 10 } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { collectionMethod := { name := \"Swab\" }, location := { geoCode := none }, source := { type := \"Air\" }, nature := \"soil\", qualityControl := \"Pass\", beginDateTime := \"2023-10-01T00:00:00\", endDateTime := \"2023-10-01T01:00:00\", originalVolume := 100, concentrateVolume := 10 } ∧ ¬ Spec.post { collectionMethod := { name := \"Swab\" }, location := { geoCode := none }, source := { type := \"Air\" }, nature := \"soil\", qualityControl := \"Pass\", beginDateTime := \"2023-10-01T00:00:00\", endDateTime := \"2023-10-01T01:00:00\", originalVolume := 100, concentrateVolume := 10 } { collectionMethod := { name := \"Swab\" }, location := { geoCode := none }, source := { type := \"Air\" }, nature := \"\", qualityControl := \"Pass\", beginDateTime := \"2023-10-01T00:00:00\", endDateTime := \"2023-10-01T01:00:00\", originalVolume := 100, concentrateVolume := 10 } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the `nature` field to be empty or missing.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 107.2,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { collectionMethod := x.collectionMethod, location := x.location, source := x.source, nature := x.nature, qualityControl := x.qualityControl, beginDateTime := x.beginDateTime, endDateTime := x.endDateTime, originalVolume := x.originalVolume, concentrateVolume := x.concentrateVolume }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Environmental sample data should include information about the collection method, location (geocoded if possible) from which the sample was taken, source (e.g., rain or well for water, radiation release, asbestos, chair or desk in a specified location), nature of the sample (e.g., soil, water, air), quality control data, collection begin and end date and time for air samples, and original volume and volume of concentrate tested for water samples.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "`pre` is `True`, but the requirement states a condition (if / when / only / unless / logged in …)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ collectionMethod := x.collectionMethod, location := x.location, source := x.source, nature := x.nature, qualityControl := x.qualityControl, beginDateTime := x.beginDateTime, endDateTime := x.endDateTime, originalVolume := x.originalVolume, concentrateVolume := x.concentrateVolume }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.2.6.3.c/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Food sample data should include information about the lot number, batch number, manufacturer name, shipping invoice, temperature, sample type (e.g., dairy - milk, red meat, spice), and product storage condition.",
+      "text_predicate": "Requirement 2.2.6.3.c/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nFood sample data should include information about the lot number, batch number, manufacturer name, shipping invoice, temperature, sample type (e.g., dairy - milk, red meat, spice), and product storage condition.",
+      "lean_predicate": "structure Input where\n  lotNumber      : String\n  batchNumber    : String\n  manufacturer   : String\n  shippingInvoice: String\n  temperature    : Nat\n  sampleType     : String\n  storageCondition: String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  lotNumber      : String\n  batchNumber    : String\n  manufacturer   : String\n  shippingInvoice: String\n  temperature    : Nat\n  sampleType     : String\n  storageCondition: String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.lotNumber ≠ \"\" ∧ i.batchNumber ≠ \"\" ∧ i.manufacturer ≠ \"\" ∧\n                i.shippingInvoice ≠ \"\" ∧ i.temperature > 0 ∧\n                i.sampleType ∈ [\"dairy - milk\", \"red meat\", \"spice\"] ∧\n                i.storageCondition ≠ \"\"\n  post := fun i o => o.lotNumber = i.lotNumber ∧\n                     o.batchNumber = i.batchNumber ∧\n                     o.manufacturer = i.manufacturer ∧\n                     o.shippingInvoice = i.shippingInvoice ∧\n                     o.temperature = i.temperature ∧\n                     o.sampleType = i.sampleType ∧\n                     o.storageCondition = i.storageCondition\n\nexample : Spec.pre { lotNumber := \"L123\", batchNumber := \"B456\", manufacturer := \"ABC Corp\",\n                     shippingInvoice := \"SI789\", temperature := 5, sampleType := \"dairy - milk\",\n                     storageCondition := \"refrigerated\" } ∧\n          Spec.post { lotNumber := \"L123\", batchNumber := \"B456\", manufacturer := \"ABC Corp\",\n                      shippingInvoice := \"SI789\", temperature := 5, sampleType := \"dairy - milk\",\n                      storageCondition := \"refrigerated\" }\n                    { lotNumber := \"L123\", batchNumber := \"B456\", manufacturer := \"ABC Corp\",\n                      shippingInvoice := \"SI789\", temperature := 5, sampleType := \"dairy - milk\",\n                      storageCondition := \"refrigerated\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { lotNumber := \"12345\", batchNumber := \"A1B2C3\", manufacturer := \"Test Co.\", shippingInvoice := \"INV12345\", temperature := 10, sampleType := \"dairy - milk\", storageCondition := \"refrigerated\" } ∧ ¬ Spec.post { lotNumber := \"12345\", batchNumber := \"A1B2C3\", manufacturer := \"Test Co.\", shippingInvoice := \"INV12345\", temperature := 10, sampleType := \"dairy - milk\", storageCondition := \"refrigerated\" } { lotNumber := \"12345\", batchNumber := \"A1B2C3\", manufacturer := \"Test Co.\", shippingInvoice := \"INV12345\", temperature := 10, storageCondition := \"refrigerated\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { lotNumber := \"12345\", batchNumber := \"A1B2C3\", manufacturer := \"Test Co.\", shippingInvoice := \"INV12345\", temperature := 10, sampleType := \"dairy - milk\", storageCondition := \"refrigerated\" } ∧ ¬ Spec.post { lotNumber := \"12345\", batchNumber := \"A1B2C3\", manufacturer := \"Test Co.\", shippingInvoice := \"INV12345\", temperature := 10, sampleType := \"dairy - milk\", storageCondition := \"refrigerated\" } { lotNumber := \"12345\", batchNumber := \"A1B2C3\", manufacturer := \"Test Co.\", shippingInvoice := \"INV12345\", temperature := 10, storageCondition := \"refrigerated\" } := by\n  unfold Spec; decide",
+          "why": "The output does not include the required sample type, which the requirement forbids.",
+          "outcome": "not usable: Fields missing: `sampleType`\n\nHint: Add missing fields:\n  ,̲\n  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲s̲a̲m̲p̲l̲e̲T̲y̲p̲e̲ ̲:̲=̲ ̲_̲"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 22.2,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ lotNumber := x.lotNumber, batchNumber := x.batchNumber, manufacturer := x.manufacturer, shippingInvoice := x.shippingInvoice, temperature := x.temperature, sampleType := x.sampleType, storageCondition := x.storageCondition }",
+          "copy_ok": true,
+          "class": "copy-ok"
+        }
+      }
+    },
+    {
+      "id": "2.2.6.6/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to create a laboratory test request for a specimen/sample or group of specimens/samples.",
+      "text_predicate": "Requirement 2.2.6.6/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nSystems supporting OM must be able to create a laboratory test request for a specimen/sample or group of specimens/samples.",
+      "lean_predicate": "structure Specimen where\n  id          : Nat\n  patientName : String\n  testType    : String\n  status      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  testType  : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  testRequest : Specimen\n  status      : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.specimens.Nodup ∧ i.testType ≠ \"\"\n  post := fun i o => o.status = \"created\" ↔\n    ∃ s ∈ i.specimens, o.testRequest = s ∧ o.testRequest.testType = i.testType\n\nexample : Spec.pre { specimens := [{ id := 1, patientName := \"Alice\", testType := \"flu\", status := \"collected\" }], testType := \"flu\" } ∧ Spec.post { specimens := [{ id := 1, patientName := \"Alice\", testType := \"flu\", status := \"collected\" }], testType := \"flu\" } { testRequest := { id := 1, patientName := \"Alice\", testType := \"flu\", status := \"created\" }, status := \"\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 41.7,
+      "error": "L0.5: `post` accepted every changed output we tried (each field of the example output changed in turn), so it does not constrain the output. `post` mentions `o.status` but still holds when `o.status` is `\"#\"` instead of `\"\"` for the example input. The requirement says: \"Systems supporting OM must be able to create a laboratory test request for a specimen/sample or group of specimens/samples.\" Add a condition on `o.status` that this requirement fixes.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "none found"
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "`post` accepted every changed output we tried (each field of the example output changed in turn), so it does not constrain the output"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.2.6.7/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Information about batch shipments of specimens/samples that are transferred to test laboratories or other facilities must be collected, including the shipper (e.g., UPS, FedEx), shipment tracking number, and the sending organization's contact information.",
+      "text_predicate": "Requirement 2.2.6.7/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nInformation about batch shipments of specimens/samples that are transferred to test laboratories or other facilities must be collected, including the shipper (e.g., UPS, FedEx), shipment tracking number, and the sending organization's contact information.",
+      "lean_predicate": "structure Shipment where\n  shipper   : String\n  tracking  : String\n  contact   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  shipments : List Shipment\n  deriving DecidableEq, Repr\n\nstructure Output where\n  shipments : List Shipment\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.shipments.Nodup ∧\n                  i.shipments.all (fun s => s.shipper ≠ \"\" ∧ s.tracking ≠ \"\" ∧ s.contact ≠ \"\")\n  post := fun i o => o.shipments = i.shipments.filter (fun s => s.shipper ≠ \"\" ∧ s.tracking ≠ \"\" ∧ s.contact ≠ \"\")\n\nexample : Spec.pre { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\",\n                                      contact := \"John Doe\" },\n                                    { shipper := \"FedEx\", tracking := \"1Z2345678901234568\",\n                                      contact := \"Jane Smith\" }] } ∧\n          Spec.post { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\",\n                                      contact := \"John Doe\" },\n                                    { shipper := \"FedEx\", tracking := \"1Z2345678901234568\",\n                                      contact := \"Jane Smith\" }] }\n                    { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\",\n                                      contact := \"John Doe\" },\n                                    { shipper := \"FedEx\", tracking := \"1Z2345678901234568\",\n                                      contact := \"Jane Smith\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\", contact := \"\" }] } ∧ ¬ Spec.post { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\", contact := \"\" }] } { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\", contact := \"\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\", contact := \"\" }] } ∧ ¬ Spec.post { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\", contact := \"\" }] } { shipments := [{ shipper := \"UPS\", tracking := \"1Z2345678901234567\", contact := \"\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement mandates that every shipment must have a non-empty shipper, tracking number, and contact information. The output fails this requirement by including a shipment with an empty contact information.",
+          "outcome": "not usable: the input does not satisfy `Spec.pre`"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 33.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.6.9/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to store laboratory result(s) and link the result(s) to the original laboratory test request.",
+      "text_predicate": "Requirement 2.2.6.9/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nSystems supporting OM must be able to store laboratory result(s) and link the result(s) to the original laboratory test request.",
+      "lean_predicate": "structure TestRequest where\n  specimenId : Nat\n  testType   : String\n  deriving DecidableEq, Repr\n\nstructure LaboratoryResult where\n  specimenId : Nat\n  testType   : String\n  result     : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  testRequests : List TestRequest\n  results      : List LaboratoryResult\n  deriving DecidableEq, Repr\n\nstructure Output where\n  testRequests : List TestRequest\n  results      : List LaboratoryResult\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.testRequests.Nodup && i.results.Nodup\n  post := fun i o => o.testRequests = i.testRequests ∧\n                     o.results.length = i.results.length ∧\n                     ∀ r ∈ o.results, ∃ t ∈ i.testRequests, r.specimenId = t.specimenId ∧ r.testType = t.testType\n\nexample : Spec.pre { testRequests := [{ specimenId := 1, testType := \"Virus\" }],\n                     results := [{ specimenId := 1, testType := \"Virus\", result := \"Positive\" }] } ∧\n          Spec.post { testRequests := [{ specimenId := 1, testType := \"Virus\" }],\n                      results := [{ specimenId := 1, testType := \"Virus\", result := \"Positive\" }] }\n                    { testRequests := [{ specimenId := 1, testType := \"Virus\" }],\n                      results := [{ specimenId := 1, testType := \"Virus\", result := \"Positive\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { testRequests := [{ specimenId := 1, testType := \"TestA\" }, { specimenId := 2, testType := \"TestB\" }], results := [{ specimenId := 1, testType := \"TestA\", result := \"Positive\" }, { specimenId := 3, testType := \"TestC\", result := \"Negative\" }] } ∧ ¬ Spec.post { testRequests := [{ specimenId := 1, testType := \"TestA\" }, { specimenId := 2, testType := \"TestB\" }], results := [{ specimenId := 1, testType := \"TestA\", result := \"Positive\" }, { specimenId := 3, testType := \"TestC\", result := \"Negative\" }] } { testRequests := [{ specimenId := 1, testType := \"TestA\" }, { specimenId := 2, testType := \"TestB\" }], results := [{ specimenId := 1, testType := \"TestA\", result := \"Positive\" }, { specimenId := 3, testType := \"TestC\", result := \"Negative\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { testRequests := [{ specimenId := 1, testType := \"TestA\" }, { specimenId := 2, testType := \"TestB\" }], results := [{ specimenId := 1, testType := \"TestA\", result := \"Positive\" }, { specimenId := 3, testType := \"TestC\", result := \"Negative\" }] } ∧ ¬ Spec.post { testRequests := [{ specimenId := 1, testType := \"TestA\" }, { specimenId := 2, testType := \"TestB\" }], results := [{ specimenId := 1, testType := \"TestA\", result := \"Positive\" }, { specimenId := 3, testType := \"TestC\", result := \"Negative\" }] } { testRequests := [{ specimenId := 1, testType := \"TestA\" }, { specimenId := 2, testType := \"TestB\" }], results := [{ specimenId := 1, testType := \"TestA\", result := \"Positive\" }, { specimenId := 3, testType := \"TestC\", result := \"Negative\" }] } := by\n  unfold Spec; decide",
+          "why": "The output does not link the results to the original test requests, violating the requirement.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 15.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.6.10/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must store data about laboratory results.",
+      "text_predicate": "Requirement 2.2.6.10/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Specimen/Sample Collection and Laboratory Response Data):\nSystems supporting OM must store data about laboratory results.",
+      "lean_predicate": "structure Specimen where\n  id          : Nat\n  patientName : String\n  testResult  : String\n  status      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.specimens.Nodup\n  post := fun i o => o.specimens = i.specimens.filter (fun s => s.testResult ≠ \"\" ∧ s.status ∈ [\"Pending\", \"Processed\", \"Rejected\"])\n\nexample : Spec.pre { specimens := [{ id := 1, patientName := \"Alice\", testResult := \"Positive\", status := \"Processed\" },\n                                    { id := 2, patientName := \"Bob\", testResult := \"Negative\", status := \"Processed\" }] } ∧\n          Spec.post { specimens := [{ id := 1, patientName := \"Alice\", testResult := \"Positive\", status := \"Processed\" },\n                                    { id := 2, patientName := \"Bob\", testResult := \"Negative\", status := \"Processed\" }] }\n                    { specimens := [{ id := 1, patientName := \"Alice\", testResult := \"Positive\", status := \"Processed\" },\n                                    { id := 2, patientName := \"Bob\", testResult := \"Negative\", status := \"Processed\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { specimens := [{ id := 1, patientName := \"John Doe\", testResult := \"\", status := \"Processed\" }] } ∧ ¬ Spec.post { specimens := [{ id := 1, patientName := \"John Doe\", testResult := \"\", status := \"Processed\" }] } { specimens := [{ id := 1, patientName := \"John Doe\", testResult := \"\", status := \"Processed\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { specimens := [{ id := 1, patientName := \"John Doe\", testResult := \"\", status := \"Processed\" }] } ∧ ¬ Spec.post { specimens := [{ id := 1, patientName := \"John Doe\", testResult := \"\", status := \"Processed\" }] } { specimens := [{ id := 1, patientName := \"John Doe\", testResult := \"\", status := \"Processed\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that systems must store data about laboratory results, but a buggy system might return specimens with empty test results.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 23.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.2.9.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should capture information such as the date and time of an activity, activity type, who initiated the activity, and contact information to generate activity logs for management purposes.",
+      "text_predicate": "Requirement 2.2.9.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Activity Logging Data):\nSystems supporting OM should capture information such as the date and time of an activity, activity type, who initiated the activity, and contact information to generate activity logs for management purposes.",
+      "lean_predicate": "structure Input where\n  date    : String\n  time    : String\n  activityType : String\n  initiator : String\n  contactInfo : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  date    : String\n  time    : String\n  activityType : String\n  initiator : String\n  contactInfo : String\n  logged   : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => \n    i.date ≠ \"\" ∧\n    i.time ≠ \"\" ∧\n    i.activityType ≠ \"\" ∧\n    i.initiator ≠ \"\" ∧\n    i.contactInfo ≠ \"\"\n  post := fun i o => \n    o.logged = true ∧\n    o.date = i.date ∧\n    o.time = i.time ∧\n    o.activityType = i.activityType ∧\n    o.initiator = i.initiator ∧\n    o.contactInfo = i.contactInfo\n\nexample : Spec.pre { date := \"2023-10-01\", time := \"14:30\", activityType := \"log\", \n                     initiator := \"admin\", contactInfo := \"admin@example.com\" } ∧\n          Spec.post { date := \"2023-10-01\", time := \"14:30\", activityType := \"log\", \n                      initiator := \"admin\", contactInfo := \"admin@example.com\" }\n                    { logged := true, date := \"2023-10-01\", time := \"14:30\", \n                      activityType := \"log\", initiator := \"admin\", contactInfo := \"admin@example.com\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { date := \"2023-10-04\", time := \"14:30\", activityType := \"Update\", initiator := \"John Doe\", contactInfo := \"johndoe@example.com\" } ∧ ¬ Spec.post { date := \"2023-10-04\", time := \"14:30\", activityType := \"Update\", initiator := \"John Doe\", contactInfo := \"johndoe@example.com\" } { date := \"2023-10-04\", time := \"14:30\", activityType := \"Update\", initiator := \"John Doe\", contactInfo := \"johndoe@example.com\", logged := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { date := \"2023-10-04\", time := \"14:30\", activityType := \"Update\", initiator := \"John Doe\", contactInfo := \"johndoe@example.com\" } ∧ ¬ Spec.post { date := \"2023-10-04\", time := \"14:30\", activityType := \"Update\", initiator := \"John Doe\", contactInfo := \"johndoe@example.com\" } { date := \"2023-10-04\", time := \"14:30\", activityType := \"Update\", initiator := \"John Doe\", contactInfo := \"johndoe@example.com\", logged := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system should capture information to generate activity logs, but it does not specify what should happen if the `logged` field is not set to `true`. A buggy system might return `logged := false`, which the requirement does not forbid.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 47.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ date := x.date, time := x.time, activityType := x.activityType, initiator := x.initiator, contactInfo := x.contactInfo, logged := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.2.9.2/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Activity logs, which are tools for investigators to track their actions during a case, should be supported.",
+      "text_predicate": "Requirement 2.2.9.2/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > DATA REQUIREMENTS > Activity Logging Data):\nActivity logs, which are tools for investigators to track their actions during a case, should be supported.",
+      "lean_predicate": "structure Activity where\n  investigator : String\n  action      : String\n  timestamp   : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  activities : List Activity\n  deriving DecidableEq, Repr\n\nstructure Output where\n  activities : List Activity\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.activities.Nodup\n  post := fun i o => o.activities = i.activities ∧ o.activities.length = i.activities.length\n\nexample : Spec.pre { activities := [{ investigator := \"Alice\", action := \"opened file\", timestamp := \"2023-10-01T12:00:00Z\" },\n                                      { investigator := \"Bob\", action := \"closed case\", timestamp := \"2023-10-02T15:00:00Z\" },\n                                      { investigator := \"Alice\", action := \"opened file\", timestamp := \"2023-10-03T09:00:00Z\" }] } ∧\n          Spec.post { activities := [{ investigator := \"Alice\", action := \"opened file\", timestamp := \"2023-10-01T12:00:00Z\" },\n                                      { investigator := \"Bob\", action := \"closed case\", timestamp := \"2023-10-02T15:00:00Z\" },\n                                      { investigator := \"Alice\", action := \"opened file\", timestamp := \"2023-10-03T09:00:00Z\" }] }\n                    { activities := [{ investigator := \"Alice\", action := \"opened file\", timestamp := \"2023-10-01T12:00:00Z\" },\n                                     { investigator := \"Bob\", action := \"closed case\", timestamp := \"2023-10-02T15:00:00Z\" },\n                                     { investigator := \"Alice\", action := \"opened file\", timestamp := \"2023-10-03T09:00:00Z\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { activities := [ { investigator := \"JohnDoe\", action := \"opened case\", timestamp := \"2023-10-01T12:00:00Z\" } ] } ∧ ¬ Spec.post { activities := [ { investigator := \"JohnDoe\", action := \"opened case\", timestamp := \"2023-10-01T12:00:00Z\" } ] } { activities := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { activities := [ { investigator := \"JohnDoe\", action := \"opened case\", timestamp := \"2023-10-01T12:00:00Z\" } ] } ∧ ¬ Spec.post { activities := [ { investigator := \"JohnDoe\", action := \"opened case\", timestamp := \"2023-10-01T12:00:00Z\" } ] } { activities := [] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that activity logs should be supported, meaning that the system should not remove or alter activities. The output below removes activities, which is not allowed.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 81.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ activities := x.activities }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.3.1.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Electronic questionnaires must be developed and validated.",
+      "text_predicate": "Requirement 2.3.1.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM FUNCTIONS AND BEHAVIORS > Case Investigation):\nElectronic questionnaires must be developed and validated.",
+      "lean_predicate": "structure Questionnaire where\n  id       : Nat\n  title    : String\n  questions: List String\n  answers  : List String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  questionnaires : List Questionnaire\n  deriving DecidableEq, Repr\n\nstructure Output where\n  validated : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.questionnaires.Nodup\n  post := fun i o => o.validated = true ↔\n    ∃ q ∈ i.questionnaires, q.questions.Nodup ∧ q.answers.Nodup\n\nexample : Spec.pre { questionnaires := [{ id := 1, title := \"Q1\", questions := [\"q1a\", \"q1b\"], answers := [\"a1\", \"a2\"] },\n                                          { id := 2, title := \"Q2\", questions := [\"q2a\"], answers := [\"a2\"] }] } ∧\n          Spec.post { questionnaires := [{ id := 1, title := \"Q1\", questions := [\"q1a\", \"q1b\"], answers := [\"a1\", \"a2\"] },\n                                          { id := 2, title := \"Q2\", questions := [\"q2a\"], answers := [\"a2\"] }] }\n                    { validated := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { questionnaires := [⟨1, \"Q1\", [\"Q1.1\"], [\"A1.1\"],⟩] } ∧ ¬ Spec.post { questionnaires := [⟨1, \"Q1\", [\"Q1.1\"], [\"A1.1\"],⟩] } { validated := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { questionnaires := [⟨1, \"Q1\", [\"Q1.1\"], [\"A1.1\"],⟩] } ∧ ¬ Spec.post { questionnaires := [⟨1, \"Q1\", [\"Q1.1\"], [\"A1.1\"],⟩] } { validated := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that electronic questionnaires must be developed and validated. A buggy system would return `validated = false` even though the questionnaires are not developed.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 12.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.3.1.5/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should provide a manual or automatic means of updating the status of case records as the case definition changes.",
+      "text_predicate": "Requirement 2.3.1.5/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM FUNCTIONS AND BEHAVIORS > Case Investigation):\nSystems supporting OM should provide a manual or automatic means of updating the status of case records as the case definition changes.",
+      "lean_predicate": "structure CaseRecord where\n  status : String\n  reason : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  records : List CaseRecord\n  newStatus : String\n  reason : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  records : List CaseRecord\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.records.Nodup\n  post := fun i o =>\n    o.records = i.records.map (fun cr => { cr with status := i.newStatus, reason := i.reason })\n\nexample : Spec.pre { records := [{ status := \"initial\", reason := \"\" }],\n                     newStatus := \"investigated\", reason := \"additional information\" } ∧\n          Spec.post { records := [{ status := \"initial\", reason := \"\" }],\n                      newStatus := \"investigated\", reason := \"additional information\" }\n                    { records := [{ status := \"investigated\", reason := \"additional information\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { records := [{ status := \"Open\", reason := \"Initial\" }], newStatus := \"Closed\", reason := \"Case resolved\" } ∧ ¬ Spec.post { records := [{ status := \"Open\", reason := \"Initial\" }], newStatus := \"Closed\", reason := \"Case resolved\" } { records := [{ status := \"Open\", reason := \"Case resolved\" }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { records := [{ status := \"Open\", reason := \"Initial\" }], newStatus := \"Closed\", reason := \"Case resolved\" } ∧ ¬ Spec.post { records := [{ status := \"Open\", reason := \"Initial\" }], newStatus := \"Closed\", reason := \"Case resolved\" } { records := [{ status := \"Open\", reason := \"Case resolved\" }] } := by\n  unfold Spec; decide",
+          "why": "The requirement forbids a system from not updating the status of case records",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 26.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.3.1.6/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should track the changes made to the status of case records as a result of changes in the case definition.",
+      "text_predicate": "Requirement 2.3.1.6/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM FUNCTIONS AND BEHAVIORS > Case Investigation):\nSystems supporting OM should track the changes made to the status of case records as a result of changes in the case definition.",
+      "lean_predicate": "structure CaseRecord where\n  status : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  originalStatus : String\n  newStatus      : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  originalStatus : String\n  newStatus      : String\n  changesLogged  : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.originalStatus ≠ \"\" ∧ i.newStatus ≠ \"\"\n  post := fun i o => o.originalStatus = i.originalStatus ∧\n                     o.newStatus = i.newStatus ∧\n                     (o.changesLogged = true ↔ i.originalStatus ≠ i.newStatus)\n\nexample : Spec.pre { originalStatus := \"open\", newStatus := \"closed\" } ∧\n          Spec.post { originalStatus := \"open\", newStatus := \"closed\" }\n                    { originalStatus := \"open\", newStatus := \"closed\", changesLogged := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { originalStatus := \"open\", newStatus := \"closed\" } ∧ ¬ Spec.post { originalStatus := \"open\", newStatus := \"closed\" } { originalStatus := \"open\", newStatus := \"closed\", changesLogged := false } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { originalStatus := \"open\", newStatus := \"closed\" } ∧ ¬ Spec.post { originalStatus := \"open\", newStatus := \"closed\" } { originalStatus := \"open\", newStatus := \"closed\", changesLogged := false } := by\n  unfold Spec; decide",
+          "why": "The requirement states that changes to the status should be logged, so a system that does not log the change when it should is incorrect.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 28.9,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.3.2.5.a/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "If the specimen/sample was created from another specimen/sample (e.g., aliquots, and new specimen types created from a source sample), laboratory results for the child specimens/samples must be linked to the corresponding parent specimen/sample.",
+      "text_predicate": "Requirement 2.3.2.5.a/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM FUNCTIONS AND BEHAVIORS > Linking):\nIf the specimen/sample was created from another specimen/sample (e.g., aliquots, and new specimen types created from a source sample), laboratory results for the child specimens/samples must be linked to the corresponding parent specimen/sample.",
+      "lean_predicate": "structure Specimen where\n  id          : Nat\n  parent      : Option Nat\n  labResults  : List Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\nstructure Output where\n  specimens : List Specimen\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.specimens.all (fun s => s.parent.isNone ∨ s.labResults ≠ [])\n  post := fun i o => ∀ s ∈ o.specimens,\n    (s.parent.isSome →\n      ∃ p ∈ i.specimens, p.id = s.parent.getD 0 ∧\n      s.labResults = p.labResults)\n\nexample : Spec.pre { specimens := [{ id := 1, parent := none, labResults := [100] }, { id := 2, parent := some 1, labResults := [200] }] } ∧ Spec.post { specimens := [{ id := 1, parent := none, labResults := [100] }, { id := 2, parent := some 1, labResults := [200] }] } { specimens := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 42.2,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { specimens := [] }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"If the specimen/sample was created from another specimen/sample (e.g., aliquots, and new specimen types created from a source sample), laboratory results for the child specimens/samples must be linked to the corresponding parent specimen/sample.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "weakened",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 5,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ specimens := [] }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.3.3.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should be able to create new contacts from existing case records, and should also identify the contact type.",
+      "text_predicate": "Requirement 2.3.3.3/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM FUNCTIONS AND BEHAVIORS > Contact Exposure Tracing):\nSystems supporting OM should be able to create new contacts from existing case records, and should also identify the contact type.",
+      "lean_predicate": "structure Contact where\n  name     : String\n  age      : Nat\n  contactType : String\n  deriving DecidableEq, Repr\n\nstructure CaseRecord where\n  patientName : String\n  patientAge  : Nat\n  contactType : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  caseRecords : List CaseRecord\n  newContacts : List Contact\n  deriving DecidableEq, Repr\n\nstructure Output where\n  caseRecords : List CaseRecord\n  newContacts : List Contact\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.caseRecords.Nodup && i.newContacts.Nodup\n  post := fun i o => \n    ∀ cr ∈ i.caseRecords, cr ∈ o.caseRecords ∧ cr = cr\n    ∧ \n    ∀ nc ∈ i.newContacts, ∃ cr ∈ i.caseRecords, nc.name = cr.patientName ∧ nc.age = cr.patientAge ∧ nc.contactType = cr.contactType\n\nexample : Spec.pre { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Family\" }],\n                     newContacts := [{ name := \"Alice\", age := 30, contactType := \"Family\" }] } ∧\n          Spec.post { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Family\" }],\n                      newContacts := [{ name := \"Alice\", age := 30, contactType := \"Family\" }] }\n                    { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Family\" }],\n                      newContacts := [{ name := \"Alice\", age := 30, contactType := \"Family\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Friend\" }], newContacts := [{ name := \"Bob\", age := 25 }] } ∧ ¬ Spec.post { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Friend\" }], newContacts := [{ name := \"Bob\", age := 25 }] } { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Friend\" }], newContacts := [{ name := \"Bob\", age := 25 }] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Friend\" }], newContacts := [{ name := \"Bob\", age := 25 }] } ∧ ¬ Spec.post { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Friend\" }], newContacts := [{ name := \"Bob\", age := 25 }] } { caseRecords := [{ patientName := \"Alice\", patientAge := 30, contactType := \"Friend\" }], newContacts := [{ name := \"Bob\", age := 25 }] } := by\n  unfold Spec; decide",
+          "why": "The output does not include the contactType for the new contacts, which is required by the specification.",
+          "outcome": "not usable: Fields missing: `contactType`\n\nHint: Add missing fields:\n  ,̲\n  ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲ ̲c̲o̲n̲t̲a̲c̲t̲T̲y̲p̲e̲ ̲:̲=̲ ̲_̲"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 69.1,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": true,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.4.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should allow for analytical searches based upon multiple criteria.",
+      "text_predicate": "Requirement 2.4.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > ANALYSIS, VISUALIZATION, AND REPORT GENERATION):\nSystems supporting OM should allow for analytical searches based upon multiple criteria.",
+      "lean_predicate": "structure Input where\n  criteria : List String\n  data     : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  results : List String\n  message : String\n  deriving DecidableEq, Repr\n\n-- an item may be returned: it matches all the criteria\ndef MatchCriteria (c : String) (d : String) : Bool :=\n  d.contains c\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.criteria.length > 0\n  post := fun i o =>\n    (∀ it ∈ o.results, it ∈ i.data ∧ i.criteria.all (fun c => MatchCriteria c it)) ∧\n    (o.message = \"No results were found.\" ↔ o.results = [])\n\nexample : Spec.pre { criteria := [\"c1\", \"c2\"], data := [\"d1\", \"d2\", \"c1d2\"] } ∧ Spec.post { criteria := [\"c1\", \"c2\"], data := [\"d1\", \"d2\", \"c1d2\"] } { results := [], message := \"No results were found.\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { criteria := [\"virus\"], data := [\"bacteria\", \"virus\"] } ∧ ¬ Spec.post { criteria := [\"virus\"], data := [\"bacteria\", \"virus\"] } { results := [\"bacteria\"], message := \"Results found.\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { criteria := [\"virus\"], data := [\"bacteria\", \"virus\"] } ∧ ¬ Spec.post { criteria := [\"virus\"], data := [\"bacteria\", \"virus\"] } { results := [\"bacteria\"], message := \"Results found.\" } := by\n  unfold Spec; decide",
+          "why": "The output should not say \"Results found.\" when no results match the criteria",
+          "outcome": "not usable: Tactic `decide` failed for proposition\n  ¬{ pre := fun i => i.criteria.length > 0,\n          post := fun i o =>\n            (∀ (it : String), it ∈ o.results → it ∈ i.data ∧ (i.criteria.all fun c => MatchCriteria c it) = true) ∧\n              (o.message = \"No results were found.\" ↔ o.results = []) }.post\n      { criteria := [\"virus\"], data := [\"bacteria\", \"virus\"] } { results := [\"bacteria\"], message := \"Results found.\" }\nbecause its `Decidable` instance\n  instDecidableNot\ndid not reduce to `isTrue` or `isFalse`.\n\nAfter unfolding the instances `decEq`, `decidable_of_decidable_of_iff`, `instDecidableAnd`, `instDecidableEqBitVec`, `instDecidableEqBool`, `instDecidableEqFin`, `instDecidableEqList`, `instDecidableEqNat`, `instDecidableEqString`, `instDecidableEqUInt8`, `instDecidableNot`, `instDecidableOr`, `BitVec.decEq`, `Bool.decEq`, `Classical.propDecidable`, `List.decidableBAll`, `List.hasDecEq`, `List.instDecidableMemOfLawfulBEq`, `Nat.decEq`, `Nat.decLe`, `Nat.decLt`, `String.decEq`, and `UInt8.decEq`, reduction got stuck at the `Decidable` instance\n  match { criteria := [\"virus\"], data := [\"bacteria\", \"virus\"] }.criteria.all fun c => MatchCriteria c \"bacteria\",\n    true with\n  | false, false => isTrue ⋯\n  | false, true => isFalse ⋯\n  | true, false => isFalse ⋯\n  | true, true => isTrue ⋯"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 17.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.4.2/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should have the ability to produce charts, maps, and graphs that illustrate OM data, such as epi-curves and the effect of vaccination or prophylaxis on the number of new cases (demonstrating the effectiveness in containing the health event) or maps that illustrate the number of cases by zip code.",
+      "text_predicate": "Requirement 2.4.2/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > ANALYSIS, VISUALIZATION, AND REPORT GENERATION):\nSystems supporting OM should have the ability to produce charts, maps, and graphs that illustrate OM data, such as epi-curves and the effect of vaccination or prophylaxis on the number of new cases (demonstrating the effectiveness in containing the health event) or maps that illustrate the number of cases by zip code.",
+      "lean_predicate": "structure Input where\n  casesByZip : List (ZipCode : String, Cases : Nat)\n  vaccinations : List (ZipCode : String, Vaccinated : Nat)\n  deriving DecidableEq, Repr\n\nstructure Output where\n  epiCurve : List (Day : Nat, NewCases : Nat)\n  mapData : List (ZipCode : String, Cases : Nat)\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.casesByZip.Nodup && i.vaccinations.Nodup\n  post := fun i o => \n    (∀ ⟨d, nc⟩ ∈ o.epiCurve, 0 ≤ d ∧ 0 ≤ nc) ∧\n    (∀ ⟨zc, c⟩ ∈ o.mapData, 0 ≤ c) ∧\n    (o.epiCurve.length = i.casesByZip.length) ∧\n    (o.mapData.length = i.casesByZip.length) ∧\n    (∀ ⟨d, nc⟩ ∈ o.epiCurve, ∃ ⟨zc, c⟩ ∈ i.casesByZip, c > 0 ∧\n      (nc = (i.casesByZip.filter (fun ⟨zc', c'⟩ => zc' = zc).map (fun ⟨_, c'⟩ => c').sum))) ∧\n    (∀ ⟨zc, c⟩ ∈ o.mapData, ∃ ⟨zc', c'⟩ ∈ i.casesByZip, zc' = zc ∧ c' = c)\n\nexample : Spec.pre { casesByZip := [{ ZipCode := \"12345\", Cases := 10 },\n                                     { ZipCode := \"67890\", Cases := 20 }],\n                     vaccinations := [{ ZipCode := \"12345\", Vaccinated := 50 },\n                                     { ZipCode := \"67890\", Vaccinated := 100 }] } ∧\n          Spec.post { casesByZip := [{ ZipCode := \"12345\", Cases := 10 },\n                                      { ZipCode := \"67890\", Cases := 20 }],\n                      vaccinations := [{ ZipCode := \"12345\", Vaccinated := 50 },\n                                      { ZipCode := \"67890\", Vaccinated := 100 }] }\n                    { epiCurve := [{ Day := 0, NewCases := 10 },\n                                   { Day := 1, NewCases := 20 }],\n                      mapData := [{ ZipCode := \"12345\", Cases := 10 },\n                                  { ZipCode := \"67890\", Cases := 20 }] } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 64.7,
+      "error": "<generated>:5:37: error: unexpected token ','; expected ')'\n<generated>:7:10: error: unexpected identifier; expected 'instance'\n<generated>:10:28: error: unexpected token ','; expected ')'\n<generated>:12:10: error: unexpected identifier; expected 'instance'\n<generated>:17:6: error: unexpected token '⟨'; expected '(', '[', '_', '{', '⦃' or identifier\n<generated>:27:21: error: `vaccinations` is not a field of structure `Input`\n<generated>:31:22: error: `vaccinations` is not a field of structure `Input`\n<generated>:35:22: error: `mapData` is not a field of structure `Output`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "syntax",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.4.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should generate electronic data dictionaries for dynamic data (or other user-defined data descriptions to assist with effective data exchange), line lists, activity logs, aggregate data, and call-back lists to assist the emergency response group and investigators in responding to and containing a health event.",
+      "text_predicate": "Requirement 2.4.3/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > ANALYSIS, VISUALIZATION, AND REPORT GENERATION):\nSystems supporting OM should generate electronic data dictionaries for dynamic data (or other user-defined data descriptions to assist with effective data exchange), line lists, activity logs, aggregate data, and call-back lists to assist the emergency response group and investigators in responding to and containing a health event.",
+      "lean_predicate": "structure Input where\n  dynamicData : List String\n  lineLists    : List String\n  activityLogs : List String\n  aggregateData : List String\n  callbackLists : List String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  dataDictionary : List String\n  lineList       : List String\n  activityLog    : List String\n  aggregateData  : List String\n  callbackList   : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.dynamicData.Nodup ∧ i.lineLists.Nodup ∧ i.activityLogs.Nodup ∧\n                 i.aggregateData.Nodup ∧ i.callbackLists.Nodup\n  post := fun i o => o.dataDictionary = i.dynamicData ∧\n                     o.lineList = i.lineLists ∧\n                     o.activityLog = i.activityLogs ∧\n                     o.aggregateData = i.aggregateData ∧\n                     o.callbackList = i.callbackLists\n\nexample : Spec.pre { dynamicData := [\"data1\", \"data2\"], lineLists := [\"list1\", \"list2\"],\n                     activityLogs := [\"log1\", \"log2\"], aggregateData := [\"agg1\", \"agg2\"],\n                     callbackLists := [\"cb1\", \"cb2\"] } ∧\n          Spec.post { dynamicData := [\"data1\", \"data2\"], lineLists := [\"list1\", \"list2\"],\n                      activityLogs := [\"log1\", \"log2\"], aggregateData := [\"agg1\", \"agg2\"],\n                      callbackLists := [\"cb1\", \"cb2\"] }\n                    { dataDictionary := [\"data1\", \"data2\"], lineList := [\"list1\", \"list2\"],\n                      activityLog := [\"log1\", \"log2\"], aggregateData := [\"agg1\", \"agg2\"],\n                      callbackList := [\"cb1\", \"cb2\"] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { dynamicData := [\"data1\", \"data2\"], lineLists := [\"list1\", \"list2\"], activityLogs := [\"log1\", \"log2\"], aggregateData := [\"agg1\", \"agg2\"], callbackLists := [\"cb1\", \"cb2\"] } ∧ ¬ Spec.post { dynamicData := [\"data1\", \"data2\"], lineLists := [\"list1\", \"list2\"], activityLogs := [\"log1\", \"log2\"], aggregateData := [\"agg1\", \"agg2\"], callbackLists := [\"cb1\", \"cb2\"] } { dataDictionary := [], lineList := [], activityLog := [], aggregateData := [], callbackList := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { dynamicData := [\"data1\", \"data2\"], lineLists := [\"list1\", \"list2\"], activityLogs := [\"log1\", \"log2\"], aggregateData := [\"agg1\", \"agg2\"], callbackLists := [\"cb1\", \"cb2\"] } ∧ ¬ Spec.post { dynamicData := [\"data1\", \"data2\"], lineLists := [\"list1\", \"list2\"], activityLogs := [\"log1\", \"log2\"], aggregateData := [\"agg1\", \"agg2\"], callbackLists := [\"cb1\", \"cb2\"] } { dataDictionary := [], lineList := [], activityLog := [], aggregateData := [], callbackList := [] } := by\n  unfold Spec; decide",
+          "why": "The requirement states that the system should generate electronic data dictionaries, line lists, activity logs, aggregate data, and call-back lists. A buggy system might return an empty list for all these fields.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 28.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.4.4/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Reports generated by systems supporting OM should clearly indicate the number of cases, the number of contacts per case, the number of cases with no known epi-link at the time of diagnosis, the laboratory results, and the number of vaccinations and/or treatments administered.",
+      "text_predicate": "Requirement 2.4.4/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > ANALYSIS, VISUALIZATION, AND REPORT GENERATION):\nReports generated by systems supporting OM should clearly indicate the number of cases, the number of contacts per case, the number of cases with no known epi-link at the time of diagnosis, the laboratory results, and the number of vaccinations and/or treatments administered.\nIgnore these non-formal words: clearly.",
+      "lean_predicate": "structure Case where\n  id         : Nat\n  contacts   : Nat\n  epiLink    : Bool\n  laboratory : String\n  vaccinations : Nat\n  treatments : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  cases : List Case\n  deriving DecidableEq, Repr\n\nstructure Output where\n  reports : List Case\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun _ => True\n  post := fun i o => o.reports.length = i.cases.length ∧\n                     ∀ c ∈ i.cases, c ∈ o.reports ∧\n                     o.reports.filter (fun c => c.epiLink) = [] ∧\n                     o.reports.filter (fun c => c.vaccinations > 0) = [] ∧\n                     o.reports.filter (fun c => c.treatments > 0) = []\n\nexample : Spec.pre { cases := [] } ∧ Spec.post { cases := [] } { reports := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { cases := [Case.id 1 0 false \"test\" 0 0] } ∧ ¬ Spec.post { cases := [Case.id 1 0 false \"test\" 0 0] } { reports := [] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { cases := [Case.id 1 0 false \"test\" 0 0] } ∧ ¬ Spec.post { cases := [Case.id 1 0 false \"test\" 0 0] } { reports := [] } := by\n  unfold Spec; decide",
+          "why": "The output does not include any cases with no known epi-link at the time of diagnosis, which the requirement mandates.",
+          "outcome": "not usable: failed to synthesize instance of type class\n  OfNat Case 1\nnumerals are polymorphic in Lean, but the numeral `1` cannot be used in a context where the expected type is\n  Case\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command."
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 20.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "could not test whether `post` rejects anything (no field types to vary)"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.4.11/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Health event data should be aggregated into a centralized data store (i.e., data warehouse) designed specifically to support analysis of events over time.",
+      "text_predicate": "Requirement 2.4.11/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > ANALYSIS, VISUALIZATION, AND REPORT GENERATION):\nHealth event data should be aggregated into a centralized data store (i.e., data warehouse) designed specifically to support analysis of events over time.",
+      "lean_predicate": "structure Event where\n  id          : Nat\n  name        : String\n  description : String\n  date        : String\n  location    : String\n  severity    : Nat\n  deriving DecidableEq, Repr\n\nstructure Input where\n  events : List Event\n  deriving DecidableEq, Repr\n\nstructure Output where\n  aggregatedEvents : List Event\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.events.Nodup\n  post := fun i o => o.aggregatedEvents.Nodup ∧\n                     o.aggregatedEvents.length = i.events.length ∧\n                     ∀ e ∈ o.aggregatedEvents, ∃ e' ∈ i.events, e.id = e'.id ∧\n                     e.name = e'.name ∧ e.description = e'.description ∧\n                     e.date = e'.date ∧ e.location = e'.location ∧ e.severity = e'.severity\n\nexample : Spec.pre { events := [{ id := 1, name := \"flu\", description := \"influenza\", date := \"2023-01-01\", location := \"city\", severity := 3 },\n                                 { id := 2, name := \"flu\", description := \"influenza\", date := \"2023-01-02\", location := \"city\", severity := 3 }] } ∧\n          Spec.post { events := [{ id := 1, name := \"flu\", description := \"influenza\", date := \"2023-01-01\", location := \"city\", severity := 3 },\n                                  { id := 2, name := \"flu\", description := \"influenza\", date := \"2023-01-02\", location := \"city\", severity := 3 }] }\n                    { aggregatedEvents := [{ id := 1, name := \"flu\", description := \"influenza\", date := \"2023-01-01\", location := \"city\", severity := 3 },\n                                           { id := 2, name := \"flu\", description := \"influenza\", date := \"2023-01-02\", location := \"city\", severity := 3 }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { events := [ { id := 1, name := \"Event1\", description := \"Desc1\", date := \"2023-01-01\", location := \"Loc1\", severity := 1 }, { id := 2, name := \"Event2\", description := \"Desc2\", date := \"2023-01-02\", location := \"Loc2\", severity := 2 } ] } ∧ ¬ Spec.post { events := [ { id := 1, name := \"Event1\", description := \"Desc1\", date := \"2023-01-01\", location := \"Loc1\", severity := 1 }, { id := 2, name := \"Event2\", description := \"Desc2\", date := \"2023-01-02\", location := \"Loc2\", severity := 2 } ] } { aggregatedEvents := [ { id := 1, name := \"Event1\", description := \"Desc1\", date := \"2023-01-01\", location := \"Loc1\", severity := 1 }, { id := 3, name := \"Event3\", description := \"Desc3\", date := \"2023-01-03\", location := \"Loc3\", severity := 3 } ] } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { events := [ { id := 1, name := \"Event1\", description := \"Desc1\", date := \"2023-01-01\", location := \"Loc1\", severity := 1 }, { id := 2, name := \"Event2\", description := \"Desc2\", date := \"2023-01-02\", location := \"Loc2\", severity := 2 } ] } ∧ ¬ Spec.post { events := [ { id := 1, name := \"Event1\", description := \"Desc1\", date := \"2023-01-01\", location := \"Loc1\", severity := 1 }, { id := 2, name := \"Event2\", description := \"Desc2\", date := \"2023-01-02\", location := \"Loc2\", severity := 2 } ] } { aggregatedEvents := [ { id := 1, name := \"Event1\", description := \"Desc1\", date := \"2023-01-01\", location := \"Loc1\", severity := 1 }, { id := 3, name := \"Event3\", description := \"Desc3\", date := \"2023-01-03\", location := \"Loc3\", severity := 3 } ] } := by\n  unfold Spec; decide",
+          "why": "The output does not aggregate events into a centralized data store as required",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 19.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ aggregatedEvents := x.events }",
+          "copy_ok": true,
+          "class": "copy-ok"
+        }
+      }
+    },
+    {
+      "id": "2.5/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "SYSTEM INTEGRATION AND DATA EXCHANGE Systems integration requirements specific to systems supporting OM are included in the section below and describe the types of data that OM should be able to send and receive.",
+      "text_predicate": "Requirement 2.5/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSYSTEM INTEGRATION AND DATA EXCHANGE Systems integration requirements specific to systems supporting OM are included in the section below and describe the types of data that OM should be able to send and receive.",
+      "lean_predicate": "structure Input where\n  outbreakId : Nat\n  affectedArea : String\n  patientCount : Nat\n  status : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  receivedOutbreakId : Nat\n  receivedAffectedArea : String\n  receivedPatientCount : Nat\n  receivedStatus : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.outbreakId ≠ 0 ∧ i.affectedArea ≠ \"\" ∧ 0 < i.patientCount\n  post := fun i o => (o.receivedOutbreakId = i.outbreakId) ∧\n                     (o.receivedAffectedArea = i.affectedArea) ∧\n                     (o.receivedPatientCount = i.patientCount) ∧\n                     (o.receivedStatus = \"IN PROGRESS\" ↔ i.status = \"IN PROGRESS\")\n\nexample : Spec.pre { outbreakId := 1, affectedArea := \"New York\", patientCount := 5, status := \"IN PROGRESS\" } ∧\n          Spec.post { outbreakId := 1, affectedArea := \"New York\", patientCount := 5, status := \"IN PROGRESS\" }\n                    { receivedOutbreakId := 1, receivedAffectedArea := \"New York\", receivedPatientCount := 5, receivedStatus := \"IN PROGRESS\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { outbreakId := 1, affectedArea := \"Test Area\", patientCount := 5, status := \"IN PROGRESS\" } ∧ ¬ Spec.post { outbreakId := 1, affectedArea := \"Test Area\", patientCount := 5, status := \"IN PROGRESS\" } { receivedOutbreakId := 1, receivedAffectedArea := \"Test Area\", receivedPatientCount := 5, receivedStatus := \"COMPLETED\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { outbreakId := 1, affectedArea := \"Test Area\", patientCount := 5, status := \"IN PROGRESS\" } ∧ ¬ Spec.post { outbreakId := 1, affectedArea := \"Test Area\", patientCount := 5, status := \"IN PROGRESS\" } { receivedOutbreakId := 1, receivedAffectedArea := \"Test Area\", receivedPatientCount := 5, receivedStatus := \"COMPLETED\" } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the status to be different when it should be the same.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 36.6,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ receivedOutbreakId := x.outbreakId, receivedAffectedArea := x.affectedArea, receivedPatientCount := x.patientCount, receivedStatus := x.status }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.5.1/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Contact information for key response partner organizations should be stored in a local instance of a public health directory for associating to a health event, as described in section 2.2.2 Health event Data of this document.",
+      "text_predicate": "Requirement 2.5.1/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nContact information for key response partner organizations should be stored in a local instance of a public health directory for associating to a health event, as described in section 2.2.2 Health event Data of this document.",
+      "lean_predicate": "structure ContactInfo where\n  organization : String\n  phone        : String\n  email        : String\n  address      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  healthEvents : List String\n  responsePartners : List ContactInfo\n  deriving DecidableEq, Repr\n\nstructure Output where\n  healthEvents : List String\n  responsePartners : List ContactInfo\n  associatedEvents : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.responsePartners.Nodup\n  post := fun i o => o.healthEvents = i.healthEvents ∧\n                     o.responsePartners = i.responsePartners ∧\n                     o.associatedEvents.length ≤ i.healthEvents.length ∧\n                     (∀ e ∈ o.associatedEvents, ∃ p ∈ i.responsePartners, p.organization = e)\n\nexample : Spec.pre { healthEvents := [\"E1\", \"E2\"], responsePartners := [{ organization := \"Org1\", phone := \"1234567890\", email := \"org1@example.com\", address := \"123 Main St\" }] } ∧ Spec.post { healthEvents := [\"E1\", \"E2\"], responsePartners := [{ organization := \"Org1\", phone := \"1234567890\", email := \"org1@example.com\", address := \"123 Main St\" }] } { healthEvents := [\"E1\", \"E2\"], responsePartners := [{ organization := \"Org1\", phone := \"1234567890\", email := \"org1@example.com\", address := \"123 Main St\" }], associatedEvents := [] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 4,
+      "seconds": 45.3,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { healthEvents := x.healthEvents, responsePartners := x.responsePartners, associatedEvents := [] }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Contact information for key response partner organizations should be stored in a local instance of a public health directory for associating to a health event, as described in section 2.2.2 Health event Data of this document.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "proof",
+          "fixups": [],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "proof",
+          "fixups": [],
+          "stopped": "the same failure 3 times"
+        },
+        {
+          "attempt": 2,
+          "stage": "returned"
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepts an output the requirement forbids: example : Spec.pre { healthEvents := [\"event1\", \"event2\"], responsePartners := [{ organization := \"OrgA\", phone := \"123\", email := \"a@orga.com\", address := \"OrgA Address\" }] } ∧ ¬ Spec.post { healthEvents := [\"event1\", \"event2\"], responsePartners := [{ organization := \"OrgA\", phone := \"123\", email := \"a@orga.com\", address := \"OrgA Address\" }] } { healthEvents := [\"event1\", \"event2\"], responsePartners := [{ organization := \"OrgA\", phone := \"123\", email := \"a@orga.com\", address := \"OrgA Address\" }], associatedEvents := [] } := by unfold Spec; decide\n\nThe rejected specification:\n```lean\nstructure ContactInfo where\n  organization : String\n  phone        : String\n  email        : String\n  address      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  healthEvents : List String\n  responsePartners : List ContactInfo\n  deriving DecidableEq, Repr\n\nstructure Output where\n  healthEvents : List String\n  responsePartners : List ContactInfo\n  associatedEvents : List String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.responsePartners.Nodup\n  post := fun i o => o.healthEvents = i.healthEvents ∧\n                     o.responsePartners = i.responsePartners ∧\n                     o.associatedEvents.length ≤ i.healthEvents.length ∧\n                     (∀ e ∈ o.associatedEvents, ∃ p ∈ i.responsePartners, p.organization = e)\n\nexample : Spec.pre { healthEvents := [\"E1\", \"E2\"], responsePartners := [{ organization := \"Org1\", phone := \"1234567890\", email := \"org1@example.com\", address := \"123 Main St\" }] } ∧ Spec.post { healthEvents := [\"E1\", \"E2\"], responsePartners := [{ organization := \"Org1\", phone := \"1234567890\", email := \"org1@example.com\", address := \"123 Main St\" }] } { healthEvents := [\"E1\", \"E2\"], responsePartners := [{ organization := \"Org1\", phone := \"1234567890\", email := \"org1@example.com\", address := \"123 Main St\" }], associatedEvents := [] } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "stopped": "the same failure 3 times",
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "compiles, but the generation loop's own checks failed: L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec: ```lean def Trivial (x : Input) : Output := { healthEvents := x.healthEvents, responsePartners := x.responsePartners, associatedEvents := ["
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ healthEvents := x.healthEvents, responsePartners := x.responsePartners, associatedEvents := [] }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "2.5.3/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to create and send messages for laboratory test requests.",
+      "text_predicate": "Requirement 2.5.3/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSystems supporting OM must be able to create and send messages for laboratory test requests.",
+      "lean_predicate": "structure TestRequest where\n  patientID : String\n  testType  : String\n  date      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  patientID : String\n  testType  : String\n  date      : String\n  message   : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sent : Bool\n  message : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.patientID ≠ \"\" ∧ i.testType ≠ \"\" ∧ i.date ≠ \"\"\n  post := fun i o => o.sent = true ↔\n    (i.message = \"Test request for patient \" ++ i.patientID ++ \" with test type \" ++ i.testType ++ \" on \" ++ i.date ++ \" sent successfully.\")\n\nexample : Spec.pre { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } ∧\n          Spec.post { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" }\n                    { sent := true, message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } ∧ ¬ Spec.post { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } { sent := false, message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent unsuccessfully.\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } ∧ ¬ Spec.post { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } { sent := false, message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent unsuccessfully.\" } := by\n  unfold Spec; decide",
+          "why": "The output does not indicate that the message was sent successfully, which the requirement mandates.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 1,
+      "seconds": 22.3,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05_feedback": "\n\nA previous specification for this entry was rejected by the checks:\n- `post` accepts an output the requirement forbids: example : Spec.pre { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } ∧ ¬ Spec.post { patientID := \"12345\", testType := \"BloodTest\", date := \"2023-10-01\", message := \"Test request for patient 12345 with test type BloodTest on 2023-10-01 sent successfully.\" } { sent := true, message := \"User signed in successfully.\" } := by unfold Spec; decide\n\nThe rejected specification:\n```lean\nstructure TestRequest where\n  patientID : String\n  testType  : String\n  date      : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  patientID : String\n  testType  : String\n  date      : String\n  message   : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sent : Bool\n  message : String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.patientID ≠ \"\" ∧ i.testType ≠ \"\" ∧ i.date ≠ \"\"\n  post := fun i o => o.sent = true ↔\n    (i.message = \"Test request for patient \" ++ i.patientID ++ \" with test type \" ++ i.testType ++ \" on \" ++ i.date ++ \" sent successfully.\")\n\nexample : Spec.pre { patientID := \"12345\", testType := \"flu\", date := \"2023-01-01\", message := \"Test request for patient 12345 with test type flu on 2023-01-01 sent successfully.\" } ∧\n          Spec.post { patientID := \"12345\", testType := \"flu\", date := \"2023-01-01\", message := \"Test request for patient 12345 with test type flu on 2023-01-01 sent successfully.\" }\n                    { sent := true, message := \"Test request for patient 12345 with test type flu on 2023-01-01 sent successfully.\" } := by\n  unfold Spec; decide\n```\n\nWrite a new specification that fixes these problems.",
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      },
+      "l05_rounds": 1
+    },
+    {
+      "id": "2.5.4/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should be able to receive, parse and process messages for laboratory test request responses, in accordance with PHIN Laboratory Test Order Response Message Implementation Guide, available at www.cdc.gov/phin.",
+      "text_predicate": "Requirement 2.5.4/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSystems supporting OM should be able to receive, parse and process messages for laboratory test request responses, in accordance with PHIN Laboratory Test Order Response Message Implementation Guide, available at www.cdc.gov/phin.",
+      "lean_predicate": "structure Input where\n  message : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  parsed : Bool\n  data   : Option String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.message ≠ \"\"\n  post := fun i o => o.parsed = true ↔\n    (i.message.toList.all Char.isAlphanum = true ∧\n     (o.data = some \"test\" ∨ o.data = some \"result\" ∨ o.data = some \"status\"))\n\nexample : Spec.pre { message := \"test123\" } ∧\n          Spec.post { message := \"test123\" }\n                    { parsed := true, data := some \"test\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { message := \"abc123\" } ∧ ¬ Spec.post { message := \"abc123\" } { parsed := true, data := some \"invalid\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { message := \"abc123\" } ∧ ¬ Spec.post { message := \"abc123\" } { parsed := true, data := some \"invalid\" } := by\n  unfold Spec; decide",
+          "why": "The output does not match any allowed data values according to the requirement",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 40.3,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { parsed := false, data := none }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Systems supporting OM should be able to receive, parse and process messages for laboratory test request responses, in accordance with PHIN Laboratory Test Order Response Message Implementation Guide, available at www.cdc.gov/phin.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "proof",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ],
+          "witness": "found by search"
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "proof",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ parsed := false, data := none }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.5.5/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to receive, parse and process messages for laboratory results.",
+      "text_predicate": "Requirement 2.5.5/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSystems supporting OM must be able to receive, parse and process messages for laboratory results.",
+      "lean_predicate": "structure LaboratoryResult where\n  patientID : Nat\n  testCode  : String\n  result    : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  message : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  parsed  : List LaboratoryResult\n  success : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.message ≠ \"\"\n  post := fun i o => (o.success = true ↔\n    i.message.toList.all (fun c => c.isAlphanum || c == ' ' || c == '-') ∧\n    i.message.splitOn \"-\" = List.mkv 3 (fun _ => String.empty) (fun p t r => \n      { patientID := p.toNat, testCode := t, result := r }) o.parsed)\n\nexample : Spec.pre { message := \"123456-A1-Positive\" } ∧\n          Spec.post { message := \"123456-A1-Positive\" }\n                    { parsed := [{ patientID := 123456, testCode := \"A1\", result := \"Positive\" }], success := true } := by\n  unfold Spec; decide",
+      "compiles": false,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 51.8,
+      "error": "<generated>:23:28: error(lean.unknownIdentifier): Unknown constant `List.mkv`\n<generated>:26:0: warning: declaration uses `sorry`\n",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "names",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 4,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "syntax",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "fail",
+        "problems": [
+          "does not compile"
+        ],
+        "flags": []
+      },
+      "l05_rounds": 2
+    },
+    {
+      "id": "2.5.7/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to exchange messages for confirmed, probable and suspect cases, and the other case classifications that are noted in the PHIN message implementation guide, with systems supporting surveillance, early event detection (EED), and other preparedness areas.",
+      "text_predicate": "Requirement 2.5.7/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSystems supporting OM must be able to exchange messages for confirmed, probable and suspect cases, and the other case classifications that are noted in the PHIN message implementation guide, with systems supporting surveillance, early event detection (EED), and other preparedness areas.",
+      "lean_predicate": "structure Case where\n  classification : String\n  details        : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  cases : List Case\n  deriving DecidableEq, Repr\n\nstructure Output where\n  cases : List Case\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.cases.length > 0\n  post := fun i o => o.cases.length = i.cases.length ∧\n                     ∀ c ∈ i.cases, c ∈ o.cases ∧\n                     (c.classification = \"confirmed\" ∨\n                      c.classification = \"probable\" ∨\n                      c.classification = \"suspect\" ∨\n                      c.classification = \"other\" ∨\n                      c.classification = \"unclassified\")\n\nexample : Spec.pre { cases := [{ classification := \"confirmed\", details := \"details1\" },\n                                { classification := \"probable\", details := \"details2\" },\n                                { classification := \"suspect\", details := \"details3\" }] } ∧\n          Spec.post { cases := [{ classification := \"confirmed\", details := \"details1\" },\n                                 { classification := \"probable\", details := \"details2\" },\n                                 { classification := \"suspect\", details := \"details3\" }] }\n                    { cases := [{ classification := \"confirmed\", details := \"details1\" },\n                                { classification := \"probable\", details := \"details2\" },\n                                { classification := \"suspect\", details := \"details3\" }] } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { cases := [Case.classification \"unclassified\" details \"details\"] } ∧ ¬ Spec.post { cases := [Case.classification \"unclassified\" details \"details\"] } { cases := [Case.classification \"invalid\" details \"details\"] } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { cases := [Case.classification \"unclassified\" details \"details\"] } ∧ ¬ Spec.post { cases := [Case.classification \"unclassified\" details \"details\"] } { cases := [Case.classification \"invalid\" details \"details\"] } := by\n  unfold Spec; decide",
+          "why": "The output includes a case with an invalid classification, which is not allowed by the requirement.",
+          "outcome": "not usable: Application type mismatch: The argument\n  \"unclassified\"\nhas type\n  String\nbut is expected to have type\n  Case\nin the application\n  Case.classification \"unclassified\""
+        }
+      ],
+      "checked": true,
+      "attempts": 3,
+      "seconds": 40.0,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.5.9/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to receive, parse and process messages for countermeasures that have been administered.",
+      "text_predicate": "Requirement 2.5.9/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSystems supporting OM must be able to receive, parse and process messages for countermeasures that have been administered.",
+      "lean_predicate": "structure Countermeasure where\n  id       : Nat\n  patient  : String\n  dose     : Nat\n  adminDate: String\n  deriving DecidableEq, Repr\n\nstructure Message where\n  countermeasures : List Countermeasure\n  deriving DecidableEq, Repr\n\nstructure Input where\n  countermeasures : List Countermeasure\n  deriving DecidableEq, Repr\n\nstructure Output where\n  processed : Bool\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.countermeasures.Nodup\n  post := fun i o => o.processed = true ↔\n    i.countermeasures.all (fun cm => \n      ∃ cm' ∈ i.countermeasures, cm.id = cm'.id ∧\n      cm.patient = cm'.patient ∧\n      cm.dose = cm'.dose ∧\n      cm.adminDate = cm'.adminDate)\n\nexample : Spec.pre { countermeasures := [{ id := 1, patient := \"P1\", dose := 100, adminDate := \"2023-01-01\" }] } ∧\n          Spec.post { countermeasures := [{ id := 1, patient := \"P1\", dose := 100, adminDate := \"2023-01-01\" }] }\n                    { processed := true } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": null,
+      "negative_verdict": "unknown",
+      "negative_examples": [],
+      "checked": false,
+      "attempts": 5,
+      "seconds": 54.1,
+      "error": "L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec:\n```lean\ndef Trivial (x : Input) : Output :=\n  { processed := true }\n```\nSo code verified against this spec need not do anything the requirement asks. The requirement says: \"Systems supporting OM must be able to receive, parse and process messages for countermeasures that have been administered.\". Add the conditions that tie each output field to the rule in the requirement (what it must be computed from, and when it differs from the input), so that `Trivial` no longer satisfies `post`. Do not drop the conditions you already have.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 3,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "names",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": [
+            "parenthesized a call before `.method` (e.g. `(xs.take 2).all`)"
+          ]
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        }
+      ],
+      "l05": {
+        "status": "flag",
+        "problems": [],
+        "flags": [
+          "compiles, but the generation loop's own checks failed: L0.5: `post` is too weak. The harness found this implementation, made only of copied input fields and fixed values, and Lean proved that it satisfies your spec: ```lean def Trivial (x : Input) : Output := { processed := true } ``` So code verified against this spec need not do anything the requireme"
+        ],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": true,
+          "witness": "{ processed := true }",
+          "copy_ok": false,
+          "class": "weak"
+        }
+      }
+    },
+    {
+      "id": "2.5.10/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM must be able to create and send messages for countermeasure administration requests.",
+      "text_predicate": "Requirement 2.5.10/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSystems supporting OM must be able to create and send messages for countermeasure administration requests.",
+      "lean_predicate": "structure Input where\n  countermeasure : String\n  dose           : Nat\n  patientID      : String\n  deriving DecidableEq, Repr\n\nstructure Output where\n  sent          : Bool\n  messageID     : String\n  messageContent: String\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.countermeasure ≠ \"\" ∧ 0 < i.dose ∧ i.patientID ≠ \"\"\n  post := fun i o => o.sent = true ∧\n    (o.messageID ≠ \"\" ∧\n     o.messageID.length ≤ 100 ∧\n     o.messageID.toList.all (fun c => c.isAlphanum) = true) ∧\n    o.messageContent = s!\"Countermeasure: {i.countermeasure}, Dose: {i.dose}, Patient ID: {i.patientID}\"\n\nexample : Spec.pre { countermeasure := \"vaccine\", dose := 2, patientID := \"P12345\" } ∧\n          Spec.post { countermeasure := \"vaccine\", dose := 2, patientID := \"P12345\" }\n                    { sent := true, messageID := \"MSG12345\", messageContent := \"Countermeasure: vaccine, Dose: 2, Patient ID: P12345\" } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": true,
+      "bad_example": "example : Spec.pre { countermeasure := \"TestCM\", dose := 10, patientID := \"P12345\" } ∧ ¬ Spec.post { countermeasure := \"TestCM\", dose := 10, patientID := \"P12345\" } { sent := true, messageID := \"\", messageContent := \"Countermeasure: TestCM, Dose: 10, Patient ID: P12345\" } := by\n  unfold Spec; decide",
+      "negative_verdict": "rejects",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { countermeasure := \"TestCM\", dose := 10, patientID := \"P12345\" } ∧ ¬ Spec.post { countermeasure := \"TestCM\", dose := 10, patientID := \"P12345\" } { sent := true, messageID := \"\", messageContent := \"Countermeasure: TestCM, Dose: 10, Patient ID: P12345\" } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the messageID to be empty or longer than 100 characters, and it must only contain alphanumeric characters.",
+          "outcome": "rejected"
+        }
+      ],
+      "checked": true,
+      "attempts": 2,
+      "seconds": 25.8,
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": [
+            "rewrote `s.all`/`s.any` on a String field to `s.toList.all`/`s.toList.any`"
+          ]
+        },
+        {
+          "attempt": 2,
+          "stage": "ok",
+          "fixups": []
+        }
+      ],
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    },
+    {
+      "id": "2.5.12/S1",
+      "kind": "requirement",
+      "verification": "lean",
+      "requirement_text": "Systems supporting OM should be able to provide the aggregate data necessary for health event monitoring to systems that support response tracking, such as the number of suspect cases, number of persons under isolation or quarantine, and the number of patients receiving countermeasures.",
+      "text_predicate": "Requirement 2.5.12/S1 (OUTBREAK MANAGEMENT FUNCTIONAL REQUIREMENTS > SYSTEM INTEGRATION AND DATA EXCHANGE):\nSystems supporting OM should be able to provide the aggregate data necessary for health event monitoring to systems that support response tracking, such as the number of suspect cases, number of persons under isolation or quarantine, and the number of patients receiving countermeasures.",
+      "lean_predicate": "structure SuspectCase where\n  id : Nat\n  date : String\n  location : String\n  status : String\n  deriving DecidableEq, Repr\n\nstructure IsolationQuarantine where\n  id : Nat\n  date : String\n  location : String\n  status : String\n  deriving DecidableEq, Repr\n\nstructure Countermeasure where\n  id : Nat\n  date : String\n  location : String\n  status : String\n  deriving DecidableEq, Repr\n\nstructure Input where\n  suspectCases : List SuspectCase\n  isolationsQuarantines : List IsolationQuarantine\n  countermeasures : List Countermeasure\n  deriving DecidableEq, Repr\n\nstructure Output where\n  suspectCasesCount : Nat\n  isolationsQuarantinesCount : Nat\n  countermeasuresCount : Nat\n  deriving DecidableEq, Repr\n\ndef Spec : Contract Input Output where\n  pre  := fun i => i.suspectCases.Nodup ∧ i.isolationsQuarantines.Nodup ∧ i.countermeasures.Nodup\n  post := fun i o => o.suspectCasesCount = i.suspectCases.length ∧\n                     o.isolationsQuarantinesCount = i.isolationsQuarantines.length ∧\n                     o.countermeasuresCount = i.countermeasures.length\n\nexample : Spec.pre { suspectCases := [{ id := 1, date := \"2023-01-01\", location := \"A\", status := \"suspect\" }],\n                     isolationsQuarantines := [{ id := 2, date := \"2023-01-02\", location := \"B\", status := \"isolated\" }],\n                     countermeasures := [{ id := 3, date := \"2023-01-03\", location := \"C\", status := \"administered\" }] } ∧\n          Spec.post { suspectCases := [{ id := 1, date := \"2023-01-01\", location := \"A\", status := \"suspect\" }],\n                      isolationsQuarantines := [{ id := 2, date := \"2023-01-02\", location := \"B\", status := \"isolated\" }],\n                      countermeasures := [{ id := 3, date := \"2023-01-03\", location := \"C\", status := \"administered\" }] }\n                    { suspectCasesCount := 1, isolationsQuarantinesCount := 1, countermeasuresCount := 1 } := by\n  unfold Spec; decide",
+      "compiles": true,
+      "rejects_bad_example": null,
+      "bad_example": "example : Spec.pre { suspectCases := [SuspectCase.id 1 date \"2023-10-01\" location \"New York\" status \"Suspect\"], isolationsQuarantines := [], countermeasures := [] } ∧ ¬ Spec.post { suspectCases := [SuspectCase.id 1 date \"2023-10-01\" location \"New York\" status \"Suspect\"], isolationsQuarantines := [], countermeasures := [] } { suspectCasesCount := 0, isolationsQuarantinesCount := 0, countermeasuresCount := 0 } := by\n  unfold Spec; decide",
+      "negative_verdict": "unknown",
+      "negative_examples": [
+        {
+          "example": "example : Spec.pre { suspectCases := [SuspectCase.id 1 date \"2023-10-01\" location \"New York\" status \"Suspect\"], isolationsQuarantines := [], countermeasures := [] } ∧ ¬ Spec.post { suspectCases := [SuspectCase.id 1 date \"2023-10-01\" location \"New York\" status \"Suspect\"], isolationsQuarantines := [], countermeasures := [] } { suspectCasesCount := 0, isolationsQuarantinesCount := 0, countermeasuresCount := 0 } := by\n  unfold Spec; decide",
+          "why": "The requirement does not allow the output to say that there are no suspect cases when there are actually suspect cases.",
+          "outcome": "not usable: failed to synthesize instance of type class\n  OfNat SuspectCase 1\nnumerals are polymorphic in Lean, but the numeral `1` cannot be used in a context where the expected type is\n  SuspectCase\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command."
+        }
+      ],
+      "checked": true,
+      "attempts": 5,
+      "seconds": 118.8,
+      "error": "L0.5: your spec accepts a forbidden behaviour: `Spec.post { suspectCases := [{ id := 1, date := \"2023-10-01\", location := \"City A\", status := \"Suspect\" }], isolationsQuarantines := [], countermeasures := [] } { suspectCasesCount := 1, isolationsQuarantinesCount := 0, countermeasuresCount := 0 }` holds, but the requirement forbids this output for this input (The requirement mandates that the system should provide the aggregate data necessary for health event monitoring, not just the counts of each category.). Make `post` say when the failure outcome happens (with `↔` or `if … then … else`), and put the state that decides it in `Input`. Do not weaken `pre` to exclude this input.",
+      "log": [
+        {
+          "attempt": 1,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 2,
+          "stage": "check",
+          "fixups": [],
+          "strategy": "fresh"
+        },
+        {
+          "attempt": 3,
+          "stage": "types",
+          "fixups": []
+        },
+        {
+          "attempt": 4,
+          "stage": "check",
+          "fixups": []
+        },
+        {
+          "attempt": 5,
+          "stage": "names",
+          "fixups": []
+        },
+        {
+          "attempt": 1,
+          "stage": "returned"
+        },
+        {
+          "attempt": 5,
+          "stage": "ok",
+          "fixups": [
+            "accepted after a once-only finding"
+          ]
+        }
+      ],
+      "weak_fallback": true,
+      "l05": {
+        "status": "pass",
+        "problems": [],
+        "flags": [],
+        "strength": {
+          "output_free": [],
+          "output_problems": [],
+          "unrealizable_inputs": [],
+          "trivial": false,
+          "witness": null,
+          "copy_ok": false,
+          "class": "strong"
+        }
+      }
+    }
+  ],
+  "l05_summary": {
+    "pass": 27,
+    "flag": 9,
+    "fail": 7
+  }
+}

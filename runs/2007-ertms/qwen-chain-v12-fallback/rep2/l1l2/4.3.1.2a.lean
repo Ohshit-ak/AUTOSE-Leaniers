@@ -1,0 +1,46 @@
+import ContractForge
+open ContractForge
+
+-- 4.3.1.2a: ETCS shall calculate the permitted speed for the train for all locations of the authorised movement.
+
+-- L0 spec
+
+structure Input where
+  location : Nat
+  speedLimit : Nat
+  permittedSpeed : Nat
+  deriving DecidableEq, Repr
+
+structure Output where
+  permittedSpeed : Nat
+  deriving DecidableEq, Repr
+
+def Spec : Contract Input Output where
+  pre  := fun i => i.location < i.speedLimit
+  post := fun i o => o.permittedSpeed = if i.location < i.speedLimit / 2 then i.permittedSpeed * 2
+                                           else if i.location < i.speedLimit then i.permittedSpeed
+                                           else 0
+
+example : Spec.pre { location := 0, speedLimit := 10, permittedSpeed := 80 } ∧ Spec.post { location := 0, speedLimit := 10, permittedSpeed := 80 } { permittedSpeed := 160 } := by
+  unfold Spec; decide
+
+-- L1 architecture (mode=single, success=True)
+
+-- not split (`post` is a single condition): the one component is `Spec` itself
+theorem po2 : Contract.Refines Spec Spec :=
+  ⟨fun _ h => h, fun _ _ _ h => h⟩
+
+-- L2 Spec (success=True)
+
+def SpecImpl (x : Input) : Output :=
+  { permittedSpeed := if x.location < x.speedLimit / 2 then x.permittedSpeed * 2
+                                           else if x.location < x.speedLimit then x.permittedSpeed
+                                           else 0 }
+
+theorem SpecImpl_ok : Spec.Satisfies SpecImpl := by
+  discharge_po3 [Spec, SpecImpl]
+
+-- end to end (checked=True)
+
+theorem system_ok : Spec.Satisfies SpecImpl :=
+  Contract.refines_sound po2 SpecImpl_ok

@@ -1,0 +1,307 @@
+[
+  {
+    "id": "4.1/I3",
+    "kind": "requirement",
+    "requirement_text": "In the fixed (static) mode of operation (base or data processing megacenter), the data management services shall have the capability of being tuned by on-site personnel to adjust for varying workloads and sizes of associated databases. These workloads and databases are expected to change more frequently and to a greater extent than for processing associated with deployed units",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ tuned := false, newWorkload := x.workload, newDatabaseSize := x.databaseSize }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { tuned := true,\n    newWorkload := if x.workload < 500 then x.workload + 100 else x.workload - 100,\n    newDatabaseSize := if x.databaseSize < 1000 then x.databaseSize + 200 else x.databaseSize - 200 }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "tuned",
+            "newWorkload",
+            "newDatabaseSize"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 14.2
+  },
+  {
+    "id": "4.1/I6",
+    "kind": "requirement",
+    "requirement_text": "End User Mode: Portion of XS services shall be used by various classes of users: data consumers, data and database managers, network information infrastructure resource managers. Some of these uses of the data management services will entail unique requirements that shall be fulfilled within the capability of XS services.",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ serviceUsed := true, uniqueRequirements := true, userClass := x.userClass }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single-not-decomposable",
+      "attempts": 2,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "not decomposable (every split was an identity)",
+      "code": "-- not split (not decomposable (every split was an identity)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩",
+      "failed_split": {
+        "error": "static: `ApplyUniqueRequirementsContract` never reads what `ComputeUserClassContract` computes (`m.uniqueRequirements`), so the two are not a chain. State `o` in terms of the intermediate result.",
+        "error_class": "identity",
+        "stages": [
+          "static",
+          "static",
+          "returned"
+        ],
+        "code": "structure Mid where\n  userClass : String\n  uniqueRequirements : Bool\n  deriving DecidableEq, Repr\n\ndef ComputeUserClassContract : Contract Input Mid where\n  pre  := fun i => i.userClass ∈ [\"data consumer\", \"data and database manager\", \"network information infrastructure resource manager\"]\n  post := fun i m => m.userClass = i.userClass ∧\n                     m.uniqueRequirements = true\n\ndef ApplyUniqueRequirementsContract : Contract Mid Output where\n  pre  := fun _ => True\n  post := fun m o => o.serviceUsed = true ∧\n                     (o.uniqueRequirements = true ↔\n                      (m.userClass = \"data consumer\" → o.userClass = \"data consumer\") ∧\n                      (m.userClass = \"data and database manager\" → o.userClass = \"data and database manager\") ∧\n                      (m.userClass = \"network information infrastructure resource manager\" → o.userClass = \"network information infrastructure resource manager\"))"
+      }
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { serviceUsed := true,\n    uniqueRequirements := decide (x.userClass = \"data consumer\" → \"data consumer\" = \"data consumer\") ∧\n                         decide (x.userClass = \"data and database manager\" → \"data and database manager\" = \"data and database manager\") ∧\n                         decide (x.userClass = \"network information infrastructure resource manager\" → \"network information infrastructure resource manager\" = \"network information infrastructure resource manager\"),\n    userClass := x.userClass }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [
+            "serviceUsed"
+          ],
+          "model": [
+            "uniqueRequirements",
+            "userClass"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 11.5
+  },
+  {
+    "id": "4.14.2/S2",
+    "kind": "requirement",
+    "requirement_text": "The Qualification Methods applied to the software shall include test, demonstration, analysis, and inspection (T, D, A, I).",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 0,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { qualified := decide ((x.testResults.all (fun s => s = \"passed\") ∧\n     x.demonstrations.all (fun s => s = \"successful\") ∧\n     x.analyses.all (fun s => s = \"valid\") ∧\n     x.inspections.all (fun s => s = \"compliant\"))) }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": true,
+        "fields": {
+          "harness": [
+            "qualified"
+          ],
+          "model": []
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 4.6
+  },
+  {
+    "id": "4.14.7/I4",
+    "kind": "requirement",
+    "requirement_text": "COE Chief Engineer's Role. The COE Chief Engineer will approve a single Point of Contact (POC) for a COI to manage the tags within that COI. The COE Chief Engineer will reserve ultimate authority to mediate any unresolved disputes within all COIs.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.disputesResolved = false ↔ i.disputesResolved = false`. Change the function so that they hold (the contract is locked). What to do: (1) set `disputesResolved := decide (¬ (x.disputesResolved = false))`. Counterexample (evaluated by Lean): for input `{ coeChiefEngineerApproval := true, pocForCOI := \"JohnDoe\", disputes := [\"\"], disputesResolved := true }` your function `SpecImpl` returns `{ approvedPOC := \"JohnDoe\", reservedAuthority := true, disputesResolved := false }`, which `Spec.post` rejects; false for this input: `o.disputesResolved = false ↔ i.disputesResolved = false`.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "check",
+          "check",
+          "check",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { approvedPOC := if x.coeChiefEngineerApproval = true then x.pocForCOI else x.pocForCOI,\n    reservedAuthority := true,\n    disputesResolved := decide (x.disputes.Nodup ∧ x.disputes.all (fun d => d ≠ \"\")) }",
+        "harness_only": false,
+        "counterexamples": [
+          "for input `{ coeChiefEngineerApproval := true, pocForCOI := \"JohnDoe\", disputes := [\"\"], disputesResolved := true }` your function `SpecImpl` returns `{ approvedPOC := \"JohnDoe\", reservedAuthority := true, disputesResolved := false }`, which `Spec.post` rejects; false for this input: `o.disputesResolved = false ↔ i.disputesResolved = false`.",
+          "for input `{ coeChiefEngineerApproval := true, pocForCOI := \"JohnDoe\", disputes := [\"\"], disputesResolved := true }` your function `SpecImpl` returns `{ approvedPOC := \"JohnDoe\", reservedAuthority := true, disputesResolved := true }`, which `Spec.post` rejects; false for this input: `o.disputesResolved = true ↔ i.disputes.Nodup ∧ i.disputes.all (fun d => d ≠ \"\")`.",
+          "for input `{ coeChiefEngineerApproval := true, pocForCOI := \"JohnDoe\", disputes := [\"\"], disputesResolved := true }` your function `SpecImpl` returns `{ approvedPOC := \"JohnDoe\", reservedAuthority := true, disputesResolved := false }`, which `Spec.post` rejects; false for this input: `o.disputesResolved = false ↔ i.disputesResolved = false`."
+        ],
+        "cex_found": 5,
+        "cex_tried": 5
+      }
+    ],
+    "seconds": 85.9
+  },
+  {
+    "id": "4.14.7/I5",
+    "kind": "requirement",
+    "requirement_text": "The COE Data Engineering Team's Role. Tags and semantics will be analyzed to identify opportunities to consolidate tags towards a single or a minimal number of representations. A \"market forces\" model can also guide COE Data Engineering in identifying the weak candidates from the strong.8",
+    "spec_check": {
+      "trivial": true,
+      "witness": "{ consolidatedTags := x.tags, length := 0 }",
+      "copy_ok": false,
+      "l05_class": "weak"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "no intermediate result (no output field of `post` is stated in terms of another)",
+      "code": "-- not split (no intermediate result (no output field of `post` is stated in terms of another)): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": false,
+        "attempts": 5,
+        "error": "L2: PO3 fails: for an input that satisfies `Spec.pre`, `SpecImpl` does not establish these parts of `Spec.post`: `o.consolidatedTags.length = 1 ∨\n                      o.consolidatedTags.length = i.tags.length`; `o.consolidatedTags.length = 1 →\n                      o.consolidatedTags.length = i.tags.length`. Change the function so that they hold (the contract is locked). What to do: (1) compute `consolidatedTags` from the input (count / compare / arithmetic) so that `o.consolidatedTags.length = 1 ∨ o.consolidatedTags.length = x.tags.length` holds; do not copy it unchanged. (2) compute `consolidatedTags` from the input (count / compare / arithmetic) so that `o.consolidatedTags.length = 1 → o.consolidatedTags.length = x.tags.length` holds; do not copy it unchanged.",
+        "error_class": "po3",
+        "stages": [
+          "check",
+          "check",
+          "names",
+          "names",
+          "names",
+          "returned"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { consolidatedTags := (x.tags.filter (fun t => decide (∃ t' ∈ x.tags, t = t'))).take x.tags.length,\n    length := (if (x.tags.filter (fun t => decide (∃ t' ∈ x.tags, t = t'))).length = 1 then\n                1\n              else\n                x.tags.length) }",
+        "harness_only": false,
+        "counterexamples": [],
+        "cex_found": 0,
+        "cex_tried": 3
+      }
+    ],
+    "seconds": 42.3
+  },
+  {
+    "id": "Include descriptive definitions AND synonyms for the Information Resource Definition./S1",
+    "kind": "requirement",
+    "requirement_text": "Initially, the Registry will not have keyword, thesaurus, or ontology support but it will have a substring search for a number of fields, including definition.",
+    "spec_check": {
+      "trivial": false,
+      "copy_ok": false,
+      "l05_class": "strong"
+    },
+    "l1": {
+      "success": true,
+      "mode": "single",
+      "attempts": 0,
+      "contracts": [
+        "Spec"
+      ],
+      "strength": null,
+      "error": "",
+      "error_class": null,
+      "stages": [],
+      "why_single": "`post` is a single condition",
+      "code": "-- not split (`post` is a single condition): the one component is `Spec` itself\ntheorem po2 : Contract.Refines Spec Spec :=\n  ⟨fun _ h => h, fun _ _ _ h => h⟩"
+    },
+    "l2": [
+      {
+        "contract": "Spec",
+        "success": true,
+        "attempts": 1,
+        "error": "",
+        "error_class": null,
+        "stages": [
+          "ok"
+        ],
+        "code": "def SpecImpl (x : Input) : Output :=\n  { found := decide (x.definition.length > 0 ∧ x.definition.toList.all (·.isAlphanum)),\n    definition := x.definition }\n\ntheorem SpecImpl_ok : Spec.Satisfies SpecImpl := by\n  discharge_po3 [Spec, SpecImpl]",
+        "harness_only": false,
+        "fields": {
+          "harness": [],
+          "model": [
+            "found",
+            "definition"
+          ]
+        }
+      }
+    ],
+    "system_theorem": "theorem system_ok : Spec.Satisfies SpecImpl :=\n  Contract.refines_sound po2 SpecImpl_ok",
+    "full_check": true,
+    "seconds": 5.1
+  }
+]

@@ -347,6 +347,22 @@ def run_spec(requirement: str, model: str, validate=None, entry=None) -> dict:
             r.update(success=True, weak_fallback=True)
             r["log"] = r.get("log", []) + [{"attempt": r.get("attempts"), "stage": "ok",
                                              "fixups": ["accepted after a once-only finding"]}]
+    # CF_WEAK_GROUND: the weak-spec repair must not buy strength with invented values. If the accepted
+    # spec still has constants the requirement does not state that the spec had not before the weak
+    # finding (it was sent back once for them), fall back to that earlier spec: weak, but not invented.
+    sl = getattr(validate, "spec_level", None)
+    added = sl.added_constants(r["code"]) if (r["success"] and r.get("code") and sl is not None
+                                              and hasattr(sl, "added_constants")) else []
+    if added and sl.before_repair():
+        from lean_runner import check_lean
+        from spec_checks import WEAK_ROUNDS
+        before = sl.before_repair()
+        if check_lean(before)["success"] and not _until_silent(full_check, before, WEAK_ROUNDS + 3):
+            r.update(code=before, ground_fallback={"invented": added})
+            r["log"] = r.get("log", []) + [{"attempt": r.get("attempts"), "stage": "ok",
+                                             "fixups": [f"weak repair invented {added[:4]}: spec before it kept"]}]
+        else:
+            r["ground_fallback"] = {"invented": added, "kept": "repair (the earlier spec no longer passes)"}
     r.update(checker.outcome(r["code"]) if checker
              else {"rejects_bad_example": None, "bad_example": None,
                    "negative_verdict": "unknown", "negative_examples": []})
